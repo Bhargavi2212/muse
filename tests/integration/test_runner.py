@@ -379,3 +379,61 @@ async def test_ember_dc_on_an_ac_listed_motor_gets_the_info_flag(
         "SELECT type, cause, status, source FROM flags WHERE field = 'motor_type'"
     ).fetchall()
     assert [tuple(f) for f in flags] == [("judgement", "other", "info", "code")]
+
+
+def _register(store: Store, catalog: str, **values: str) -> None:
+    rows = [
+        {"catalog": catalog, "field": f, "value": v, "source": "test register"} for f, v in values.items()
+    ]
+    store.add_register_rows(rows, sealed_lock=Path("never.lock"))  # type: ignore[arg-type]
+
+
+async def test_end_to_end_agent_normalise_compare_store_event(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    """Plan Q13 [D]: one sheet through agent → normalise → register compare → store → sheet_done."""
+    store, prep = _setup(settings, tmp_path, 1)
+    _register(store, "C000", enclosure="TEFC", frame="213T", phase="3")  # good_final: XPFC, frame/phase blank
+    await runner.Runner(store, RUN, concurrency=1, bus=_bus(settings)).run(prep.sheets)
+    sid = store.sheets(RUN)[0]["id"]
+    flags = store.conn.execute(
+        "SELECT field, type, cause, status, source FROM flags WHERE source = 'code' ORDER BY field"
+    ).fetchall()
+    assert [tuple(f) for f in flags] == [
+        ("enclosure", "register_mismatch", "other", "open", "code"),  # XPFC vs TEFC: explosion-proof differs
+        ("frame", "register_mismatch", "other", "open", "code"),
+        ("phase", "register_mismatch", "other", "open", "code"),
+    ]
+    regs = dict(
+        store.conn.execute("SELECT field, register_value FROM fields WHERE sheet_id = ?", (sid,)).fetchall()
+    )
+    assert regs["enclosure"] == "TEFC" and regs["voltage_v"] is None
+    done = [e for e in read_events(runner.events_path(settings.runs_dir, RUN)) if e["type"] == "sheet_done"]
+    assert done[0]["row"]["n_flags_queued"] == 4  # Ember's contradiction + 3 register mismatches
+
+
+async def test_register_compare_keeps_resolved_flags_and_the_motor_flag(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    from backlog import register
+
+    store, prep = _setup(settings, tmp_path, 1)
+    _register(store, "C000", enclosure="TEFC", frame="213T")
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    frame_flag = next(f for f in store.queue(RUN) if f["field"] == "frame")
+    store.resolve_flag(frame_flag["id"], "other")
+    store.conn.execute(
+        "INSERT INTO flags (sheet_id, field, type, cause, detail, chosen_value, chosen_page, other_value,"
+        " other_page, source, status) SELECT id, 'motor_type', 'judgement', 'other', 'd', 'DC', 1, 'AC', 0,"
+        " 'code', 'info' FROM sheets"
+    )
+    store.conn.commit()
+    _register(store, "C000", phase="1")  # a new register row arrives (e.g. the sealed keys after the lock)
+    assert register.compare_run(store, RUN) == (1, 2)  # enclosure again + phase; frame stays resolved
+    rows = store.conn.execute(
+        "SELECT field, status FROM flags WHERE source = 'code' ORDER BY field"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [("enclosure", "open"), ("frame", "other"), ("motor_type", "info"),
+                                        ("phase", "open")]  # fmt: skip
+    assert register.compare_run(store, RUN) == (1, 2)  # idempotent: no duplicates
+    assert store.conn.execute("SELECT COUNT(*) FROM flags WHERE source = 'code'").fetchone()[0] == 4

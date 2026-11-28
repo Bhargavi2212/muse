@@ -28,7 +28,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
-from backlog import agent, corpus, ember, intake, normalise
+from backlog import agent, corpus, ember, intake, normalise, register
 from backlog.errors import BudgetStop, ConfigError
 from backlog.events import Bus, Clock, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
@@ -80,7 +80,28 @@ def normalise_step(item: Finished) -> Finished:
     return item
 
 
-DEFAULT_STEPS: tuple[Step, ...] = (normalise_step,)  # U6 appends the register compare
+def register_step(store: Store) -> Step:
+    """Plan Q13 / U6: compare a done sheet with the register rows of its extracted catalog (TRD §2.5).
+
+    Only rows already in the store are seen: the dev keys, and the sealed keys only after the lock (03 §4).
+    """
+
+    def step(item: Finished) -> Finished:
+        if item.result.status != "done" or item.fields is None:
+            return item
+        catalog = item.sheet_extra.get("catalog_extracted") or register.register_catalog(item.ref.catalog)
+        rows = store.register_rows(catalog)
+        if rows:
+            item.fields = register.with_register_values(item.fields, rows)
+            item.code_flags = [*item.code_flags, *register.compare(item.fields, rows, item.page_texts)]
+        return item
+
+    return step
+
+
+def default_steps(store: Store) -> tuple[Step, ...]:
+    """The finish_sheet pipeline of a run: normalise, then register compare (plan Q13)."""
+    return (normalise_step, register_step(store))
 
 
 @dataclass(frozen=True)
@@ -106,14 +127,14 @@ class Runner:
         *,
         concurrency: int,
         bus: Bus | None = None,
-        steps: Sequence[Step] = DEFAULT_STEPS,
+        steps: Sequence[Step] | None = None,
         clock: Clock = time.monotonic,
     ) -> None:
         self.store = store
         self.run_id = run_id
         self.concurrency = concurrency
         self.bus = bus or Bus(None, clock=clock)
-        self.steps = list(steps)
+        self.steps = list(default_steps(store) if steps is None else steps)
         self.clock = clock
         self.paused_reason: str | None = None
         self._budget_stopped = False
@@ -417,7 +438,7 @@ async def run(
     concurrency: int,
     store: Store,
     bus: Bus | None = None,
-    steps: Sequence[Step] = DEFAULT_STEPS,
+    steps: Sequence[Step] | None = None,
 ) -> RunSummary:
     """07 §2.1 `runner.run`: run the stored sheets of `run_id` with Ctrl+C handled per plan Q10."""
     runner = Runner(store, run_id, concurrency=concurrency, bus=bus, steps=steps)

@@ -269,16 +269,41 @@ class Store:
                 _insert_flag(c, sheet_id, code_flag, "code")
             _refresh_states(c, sheet_id)
 
-    def replace_code_flags(self, sheet_id: int, flags: Sequence[CodeFlag]) -> None:
-        """Replace this sheet's unresolved code-made flags; resolved ones stay (TRD §2.6 register-compare)."""
+    def replace_code_flags(
+        self, sheet_id: int, flags: Sequence[CodeFlag], *, types: Sequence[str] | None = None
+    ) -> None:
+        """Replace this sheet's unresolved code-made flags (only of `types`, if given); resolved ones stay.
+
+        TRD §2.6 register-compare replaces the register flags and leaves e.g. normalise's motor-type flag.
+        """
+        sql = "DELETE FROM flags WHERE sheet_id = ? AND source = 'code' AND status IN ('open', 'info')"
+        args: list[Any] = [sheet_id]
+        if types is not None:
+            sql += f" AND type IN ({', '.join('?' for _ in types)})"
+            args += list(types)
         with self.tx() as c:
-            c.execute(
-                "DELETE FROM flags WHERE sheet_id = ? AND source = 'code' AND status IN ('open', 'info')",
-                (sheet_id,),
-            )
+            c.execute(sql, args)
             for f in flags:
                 _insert_flag(c, sheet_id, f, "code")
             _refresh_states(c, sheet_id)
+
+    def set_register_values(self, sheet_id: int, values: Mapping[str, str | None]) -> None:
+        """05 fields.register_value for this sheet's fields (plan Q17); a field not in `values` gets NULL."""
+        with self.tx() as c:
+            c.execute("UPDATE fields SET register_value = NULL WHERE sheet_id = ?", (sheet_id,))
+            for name, value in values.items():
+                _update(c, "fields", {"register_value": value}, "sheet_id = ? AND field = ?", sheet_id, name)
+
+    def field_rows(self, sheet_id: int) -> list[FieldRow]:
+        """The stored 15 field rows of a sheet (register-compare re-runs on these, TRD §2.6)."""
+        rows = self._rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", sheet_id)
+        return [
+            FieldRow(field=r["field"], value_raw=r["value_raw"], value_norm=r["value_norm"], unit=r["unit"],
+                     page=r["page"], from_image=bool(r["from_image"]), judgement=bool(r["judgement"]),
+                     register_value=r["register_value"],
+                     page_check=None if r["page_check"] is None else bool(r["page_check"]))
+            for r in rows
+        ]  # fmt: skip
 
     # --- review ---------------------------------------------------------------------------------------------
     def queue(self, run_id: str, *, type_: str | None = None, field: str | None = None) -> list[Row]:
