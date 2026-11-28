@@ -8,4 +8,5 @@ useDefault = true
 [allowlist]
 description = "Responses-API prompt cache labels are not secrets"
 regexTarget = "line"
-regexes = ['''["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["']''']
+# Anchored to the whole line, so a real secret on the same line is still reported.
+regexes = ['''^\s*["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["'],?\s*$''']

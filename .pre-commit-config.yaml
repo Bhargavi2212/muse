@@ -1,5 +1,6 @@
-# 07 §9. research/ is read-only disclosed code and eval/ must stay byte-exact (seals): excluded everywhere.
-exclude: ^(research/|archive/|eval/|docs/mockups/pages/)
+# 07 §9. research/ is read-only disclosed code (plan E5): excluded everywhere. eval/ must stay byte-exact
+# (seals), so only the fixers that rewrite files skip it; secret, PDF and size checks still cover eval/.
+exclude: ^(research/|archive/|docs/mockups/pages/)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -8,12 +9,12 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=500"]
       - id: end-of-file-fixer
-        exclude: ^docs/
+        exclude: ^(docs/|eval/)
       - id: trailing-whitespace
-        exclude: ^docs/
+        exclude: ^(docs/|eval/)
 
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.18.4
+    rev: v8.24.3  # same version as CI
     hooks:
       - id: gitleaks
 
