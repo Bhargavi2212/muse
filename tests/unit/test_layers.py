@@ -4,6 +4,7 @@ Every module under backlog/ must appear in LAYERS, so a new module can't slip pa
 """
 
 import ast
+import sys
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[2] / "backlog"
@@ -95,3 +96,38 @@ def test_imports_only_go_downward() -> None:
 def test_layer_rule_catches_an_upward_import(tmp_path: Path) -> None:
     tree = ast.parse("from backlog import agent\nimport backlog.store\nfrom backlog.cli import app\n")
     assert _imported_backlog_modules(tree, "physics") == {"agent", "store", "cli"}
+
+
+L0_THIRD_PARTY = {"dotenv", "pydantic"}  # 07 §2 L0: stdlib, pydantic; python-dotenv for config
+NETWORK_OR_DB = {"httpx", "requests", "aiohttp", "sqlite3", "socket", "urllib", "http"}  # 07 §2: L1 never
+
+
+def _external_imports(tree: ast.AST) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module.split(".")[0])
+    return names - {"backlog", "__future__"}
+
+
+def test_l0_and_l1_third_party_rules() -> None:
+    problems = []
+    for path in PACKAGE.rglob("*.py"):
+        layer = LAYERS[_top(path)]
+        external = _external_imports(ast.parse(path.read_text(encoding="utf-8")))
+        if layer <= 1 and external & NETWORK_OR_DB:
+            problems.append(f"{path.name} (L{layer}) imports network/DB: {sorted(external & NETWORK_OR_DB)}")
+        if layer == 0:
+            third_party = {m for m in external if m not in sys.stdlib_module_names} - L0_THIRD_PARTY
+            if third_party:
+                problems.append(f"{path.name} (L0) imports third-party {sorted(third_party)}")
+    assert not problems, "\n".join(problems)
+
+
+def test_third_party_rule_catches_network_in_l1() -> None:
+    assert _external_imports(ast.parse("import httpx\nfrom sqlite3 import connect\n")) & NETWORK_OR_DB == {
+        "httpx",
+        "sqlite3",
+    }

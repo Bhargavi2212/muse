@@ -1,6 +1,7 @@
 """Settings: paths from `.env` (04-TRD §1.3), prices, budget and limits (TRD §2.1, §5).
 
-Paths: `.env` at the repo root, then the process environment (which wins); an empty value means the default.
+Paths: `.env` at the repo root, then the process environment (which wins). An empty value in either place
+counts as unset: an empty environment variable falls through to `.env`, an empty `.env` value to the default.
 Relative paths resolve from the repo root. Nothing is opened at import or when Settings are built: a missing
 path raises ConfigError only when a command `require()`s it. The API key is not here; `ember.py` reads it.
 """

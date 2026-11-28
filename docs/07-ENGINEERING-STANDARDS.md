@@ -67,7 +67,7 @@ datasheet-backlog/
 ## 2. Backend layers (imports only go downward; a test enforces it)
 | Layer | Modules | May import | Never |
 |---|---|---|---|
-| L0 | config, errors, models, logging_setup | stdlib, pydantic | anything in backlog above L0 |
+| L0 | config, errors, models, logging_setup | stdlib, pydantic, python-dotenv (config only, to read `.env`) | anything in backlog above L0 |
 | L1 pure | physics, score, normalise, intake, prompt | L0 | network, DB, ember |
 | L2 I/O | ember, store, events | L0–L1 | agent, runner, api |
 | L3 | tools, agent | L0–L2 | store (agent returns a SheetResult; the runner stores it) |

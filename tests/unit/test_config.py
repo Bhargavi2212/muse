@@ -92,25 +92,33 @@ def test_constants() -> None:
 
 
 def test_sealed_keys_are_never_opened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """CLAUDE.md §2.5: importing config and building Settings never touches SEALED_KEYS."""
-    sealed = tmp_path / "sealed.json"
-    sealed.write_text("{}", encoding="utf-8")
+    """CLAUDE.md §2.5: importing config and building Settings (defaults too) never opens SEALED_KEYS."""
+    phase0 = tmp_path / "phase0"
+    default_sealed = phase0 / "eval" / "eval_keys_200.json"  # the TRD §1.3 default location
+    default_sealed.parent.mkdir(parents=True)
+    default_sealed.write_text("{}", encoding="utf-8")
+    explicit = tmp_path / "sealed.json"
+    explicit.write_text("{}", encoding="utf-8")
     opened: list[str] = []
     real_open = builtins.open
 
     def spy(file: Any, *args: Any, **kwargs: Any) -> Any:
-        opened.append(str(file))
+        opened.append(str(Path(file).resolve()) if isinstance(file, (str, Path)) else str(file))
         return real_open(file, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "open", spy)
     monkeypatch.setattr(io, "open", spy)
-    importlib.reload(config)
-    s = _load(f"SEALED_KEYS={sealed}\n", {}, tmp_path)
-    assert s.sealed_keys == sealed
-    config.use_settings(s)
-    config.get_settings()
-    assert str(sealed) not in opened
+    monkeypatch.setenv("PHASE0_DIR", str(phase0))
+    monkeypatch.delenv("SEALED_KEYS", raising=False)
+    importlib.reload(config)  # import-time side effects
     config.use_settings(None)
+    default_settings = config.get_settings()  # real loader, environment + repo .env
+    assert default_settings.sealed_keys == default_sealed
+    explicit_settings = _load(f"SEALED_KEYS={explicit}\n", {}, tmp_path)
+    assert explicit_settings.sealed_keys == explicit
+    config.use_settings(None)
+    assert str(default_sealed.resolve()) not in opened
+    assert str(explicit.resolve()) not in opened
 
 
 def test_settings_fixture_points_everything_at_tmp(settings: config.Settings, tmp_path: Path) -> None:
