@@ -39,7 +39,7 @@ datasheet-backlog/
 │  ├─ ember.py                  the only HTTP client to Meta: budget, retry, ledger, traces
 │  ├─ store.py                  SQLite schema + queries (05)
 │  ├─ tools.py                  the three tools + JSON definitions
-│  ├─ prompt.py                 builds agent-v3 text from research/phase0 + the 5 edits (TRD §2.4)
+│  ├─ prompt.py                 builds agent-v4 text from research/phase0 + the 6 edits (TRD §2.4)
 │  ├─ agent.py                  one sheet: request loop → SheetResult
 │  ├─ register.py               load + compare rules (TRD §2.5–2.6)
 │  ├─ runner.py                 async pool, pause/resume, events
@@ -83,7 +83,7 @@ score.score_sheet(pred: dict[str,str], key: dict[str,str], doc_text: str, *, unk
 score.page_check(value: str, page: int, page_texts: list[str], from_image: bool) -> bool | None   # None = blank value, not checked (Phase 1 plan Q8)
 intake.packet_text(pdf: Path) -> str            # byte-identical to Phase 0
 intake.info(pdf: Path) -> PdfInfo                # pages, has_text, sha256
-prompt.build_instructions() -> str               # agent-v3
+prompt.build_instructions() -> str               # agent-v4
 ember.call(payload: dict, *, purpose, run_id=None, sheet_id=None, turn=None, sheet_sha=None) -> dict   (async; sheet_sha names the trace file, TRD §4)
 agent.run_sheet(pdf: Path, *, run_id, sheet_id, motor_type_fallback) -> SheetResult   (async)
 register.compare(sheet: SheetResult, register_rows: list[RegisterRow], page_texts: list[str]) -> list[Flag]

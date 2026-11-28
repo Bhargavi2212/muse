@@ -13,7 +13,7 @@ Start run (UI or CLI: backlog run --corpus baldor-ac | --folder <path> [--trial 
         motor type from the manifests (AC / DC-or-unclear) → stored on the sheet; DC gets the DC physics branch (GATES Nov 28 10:05)
         page count, text layer yes/no, packet text (layout mode, every page)
   → estimate: n_sheets (all motor PDFs) × $0.00076 × 1.10 (10% margin for image pages and retries) → refuse if > budget left
-  → create run row (status=running, prompt_version=agent-v3, effort=minimal)
+  → create run row (status=running, prompt_version=agent-v4, effort=minimal)
   → worker pool (async, concurrency 32), per sheet:
         agent loop (04-TRD §2): every tool call is stored and emitted as SSE `tool_call`
         → normalise (04-TRD §2.5) → register compare (only register rows this run may see, §4)
@@ -32,7 +32,7 @@ Flags that never enter the queue (judgement, image_read, expected_variation, and
 
 ## 3. Evaluation flows
 ```
-eval-dev:     run (agent-v3) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
+eval-dev:     run (agent-v4) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
               → eval/dev_<commit>.md (summary table, per-field table, EVERY queued flag listed, cost) → commit as eval(...)
 full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen tag agent-v3
 eval-sealed:  needs the full run's run_id → verifies SHA-256 of keys + codes (eval/SEALS.md) → selects the 200 sealed

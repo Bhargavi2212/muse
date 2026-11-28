@@ -99,7 +99,7 @@ def test_all_sections_with_found_missing_and_extra() -> None:
     assert "| EJMM4107T-G | insulation_class | contradiction | other |" in md  # wrong cause = an extra flag
     assert "| expected_variation | other | 1 |" in md and "| image_read | other | 1 |" in md
     assert "| judgement | sync_speed | 1 |" in md
-    assert "agent-v3" in md and "abc1234" in md and "$0.1900" in md
+    assert "agent-v4" in md and "abc1234" in md and "$0.1900" in md
     assert "BROKEN" in md  # errors are listed, not hidden
 
 

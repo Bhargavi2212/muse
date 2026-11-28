@@ -52,7 +52,7 @@ This is the only phase that spends real money (~$2.70) and produces the numbers 
 - `run` prints the estimate and asks `y/N` before any API call (skip with `--yes`); refuses with uncommitted changes in `backlog/` or if `PROMPT_VERSION` ≠ the `agent-v3` tag's.
 
 ### U9. eval-sealed  `feat(eval)`
-- TRD §7: verify SHA-256 of `SEALED_KEYS` and `eval/eval_codes.json` against `eval/SEALS.md`; the run must be a full run with prompt `agent-v3` containing all 200 codes; score with the Phase 1 scorer; per-sheet `n_key_fields` / `unscored_fields`; write `eval/sealed_results.md` (overall, per field, AC vs DC, unscored list) and `eval/sealed.lock` (run id, commit, hashes, timestamp); refuse if the lock exists.
+- TRD §7: verify SHA-256 of `SEALED_KEYS` and `eval/eval_codes.json` against `eval/SEALS.md`; the run must be a full run with prompt `agent-v4` containing all 200 codes; score with the Phase 1 scorer; per-sheet `n_key_fields` / `unscored_fields`; write `eval/sealed_results.md` (overall, per field, AC vs DC, unscored list) and `eval/sealed.lock` (run id, commit, hashes, timestamp); refuse if the lock exists.
 - After Bhargavi runs it: copy the key file into `eval/` and commit (`eval(sealed): …`) so anyone can verify the hash.
 - Tests: wrong hash → refuse; lock present → refuse; run missing codes → refuse; the keys file is not opened by any other module (a test greps the package).
 

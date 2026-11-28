@@ -1,4 +1,6 @@
-"""agent-v3 = Phase 0 AGENT_INSTRUCTIONS + exactly the five TRD §2.4 edits (Phase 1 spec U8 prompt diff test).
+"""agent-v4 = Phase 0 AGENT_INSTRUCTIONS + exactly the six TRD §2.4 edits (Phase 1 spec U8 prompt diff test).
+
+agent-v3 had edits 1-5; edit 6 (the printed_zero rule) is agent-v4 (Bhargavi, Nov 28; GATES).
 
 Three independent sources must agree: the research copy (Phase 0 text), docs/04-TRD.md §2.4 (the edits as
 written by the planning session) and backlog/prompt.py.
@@ -41,7 +43,17 @@ def _trd_edits() -> dict[str, Any]:
     }
     fence = re.search(r"```\n(.*?)\n```", section, re.S)
     assert fence is not None
-    return {"1": spans[1][0], "2": spans[2][:2], "3": spans[3][0], "4": spans[4][:2], "5": fence.group(1)}
+    edit6 = re.search(r"^6\. .*$", section, re.M)  # after the step-4 block
+    assert edit6 is not None
+    six = re.findall(r"`([^`]+)`", edit6.group(0))
+    return {
+        "1": spans[1][0],
+        "2": spans[2][:2],
+        "3": spans[3][0],
+        "4": spans[4][:2],
+        "5": fence.group(1),
+        "6": [six[0], six[1]],
+    }
 
 
 def test_constant_is_the_phase0_text() -> None:
@@ -55,10 +67,11 @@ def test_edits_are_the_trd_text() -> None:
     assert trd["3"] == prompt.EDIT_3_APPEND
     assert trd["4"] == [prompt.EDIT_4_OLD, prompt.EDIT_4_NEW]
     assert trd["5"] == prompt.EDIT_5_STEP4
+    assert trd["6"] == [prompt.EDIT_6_ANCHOR, prompt.EDIT_6_APPEND]
 
 
-def test_build_is_phase0_plus_exactly_the_five_edits() -> None:
-    """Rebuild agent-v3 from the research text and the TRD strings only; must equal build_instructions()."""
+def test_build_is_phase0_plus_exactly_the_six_edits() -> None:
+    """Rebuild agent-v4 from the research text and the TRD strings only; must equal build_instructions()."""
     trd = _trd_edits()
     text = _phase0_agent_instructions()
     text = text.replace(" " + trd["1"], "")  # edit 1 (Q11: with its space)
@@ -67,14 +80,18 @@ def test_build_is_phase0_plus_exactly_the_five_edits() -> None:
     text = text.replace(insulation, insulation + " " + trd["3"])  # edit 3
     text = text.replace(trd["4"][0], trd["4"][1])  # edit 4
     text = text[: text.index("4. Return the final JSON.")] + trd["5"]  # edit 5: step 4 is the tail
+    assert text.count(trd["6"][0]) == 1
+    text = text.replace(trd["6"][0], trd["6"][0] + " " + trd["6"][1])  # edit 6 (agent-v4)
     assert prompt.build_instructions() == text
 
 
-def test_agent_v3_shape() -> None:
+def test_agent_v4_shape() -> None:
     text = prompt.build_instructions()
     assert "source_page" not in text
     assert "  " not in text.replace("\n\n", "\n")  # no double space left by edit 1
     assert text.count("motor_type") == 2  # edit 3 (field rule) and edit 4 (physics call)
     assert "flags = short notes" not in text
     assert text.endswith("Do not call tools you do not need.")
+    assert text.count("printed_zero") == 2  # the cause rule and the edit-6 limit on it
+    assert "otherwise other. Use printed_zero only when the rated or nameplate value itself" in text
     assert text.startswith(prompt.PHASE0_AGENT_INSTRUCTIONS[:60])

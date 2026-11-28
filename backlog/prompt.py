@@ -1,4 +1,4 @@
-"""Agent instructions agent-v3 (04-TRD §2.4): Phase 0's AGENT_INSTRUCTIONS with exactly five edits.
+"""Agent instructions agent-v4 (04-TRD §2.4): Phase 0's AGENT_INSTRUCTIONS with exactly six edits (v3 = 1-5).
 
 PHASE0_AGENT_INSTRUCTIONS is the agent2 text (GATES Nov 28 §8), copied from research/phase0 piece by piece;
 tests/unit/test_prompt.py checks it equals the research copy and that each edit is the TRD §2.4 text.
@@ -90,6 +90,12 @@ EDIT_5_STEP4 = (
     "A finding that touches two fields is two flags. "
     "Empty list only if every check passed and nothing above happened. Do not call tools you do not need."
 )
+# agent-v4 (Bhargavi, Nov 28; GATES): agent-v3 queued FDL3501M's load-table S.F. zeros as printed_zero.
+EDIT_6_ANCHOR = "nameplate_vs_spec when the nameplate and the specifications page disagree; otherwise other."
+EDIT_6_APPEND = (
+    "Use printed_zero only when the rated or nameplate value itself is printed as 0; an empty or 0 cell "
+    "in a load-table column (e.g. the S.F. column) is not a contradiction."
+)
 
 
 def _replace_once(text: str, old: str, new: str) -> str:
@@ -100,7 +106,7 @@ def _replace_once(text: str, old: str, new: str) -> str:
 
 
 def build_instructions() -> str:
-    """agent-v3 = Phase 0 AGENT_INSTRUCTIONS with the five TRD §2.4 edits, and nothing else."""
+    """agent-v4 = Phase 0 AGENT_INSTRUCTIONS with the six TRD §2.4 edits, and nothing else."""
     text = _replace_once(PHASE0_AGENT_INSTRUCTIONS, " " + EDIT_1_DELETE, "")
     text = _replace_once(text, EDIT_2_OLD, EDIT_2_NEW)
     text = _replace_once(text, _INSULATION, _INSULATION + " " + EDIT_3_APPEND)
@@ -108,4 +114,5 @@ def build_instructions() -> str:
     step4 = text[text.index(_STEP4_START) :]
     if not step4.endswith("Do not call tools you do not need."):
         raise ValueError("step 4 is not the end of the Phase 0 instructions")
-    return _replace_once(text, step4, EDIT_5_STEP4)
+    text = _replace_once(text, step4, EDIT_5_STEP4)
+    return _replace_once(text, EDIT_6_ANCHOR, EDIT_6_ANCHOR + " " + EDIT_6_APPEND)

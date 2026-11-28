@@ -21,8 +21,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Meta Model API, request per TRD §2.1
 BASE_URL = "https://api.meta.ai/v1"
 MODEL = "muse-ember-1.0"
-PROMPT_VERSION = "agent-v3"
-CACHE_KEY = "backlog-agent-v3"
+PROMPT_VERSION = "agent-v4"
+CACHE_KEY = "backlog-agent-v4"
 EFFORT = "minimal"
 MAX_OUTPUT_TOKENS = 8000
 MAX_TOOL_TURNS = 6
