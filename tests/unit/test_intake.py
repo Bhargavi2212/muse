@@ -6,7 +6,9 @@ import io
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
 from pypdf import PdfReader
+from pypdf._page import PageObject
 
 from backlog import intake
 
@@ -70,3 +72,19 @@ def test_manifest_motor_type(tmp_path: Path) -> None:
     assert intake.manifest_motor_type(" cem3207t-g ", m) == "AC"  # normalised like 03-APP-FLOW §4
     assert intake.manifest_motor_type("AP7401", m) == "unknown"  # DC-or-unclear list -> unknown (Q2)
     assert intake.manifest_motor_type("NOT-LISTED", m) is None
+
+
+def test_packet_text_falls_back_to_plain_extraction(
+    make_pdf: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Phase 0 behaviour: if layout extraction raises, use plain extraction for that page."""
+    real = PageObject.extract_text
+
+    def flaky(self: PageObject, *args: object, **kwargs: object) -> str:
+        if kwargs.get("extraction_mode") == "layout":
+            raise ValueError("layout mode failed")
+        return real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(PageObject, "extract_text", flaky)
+    text = intake.packet_text(make_pdf("p.pdf", ["Speed | 1775 RPM"]))
+    assert text.splitlines()[0] == "=== PAGE 1 ===" and "1775" in text

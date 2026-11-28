@@ -53,7 +53,7 @@ Everything after this (the paid full run, the sealed eval scored once, every num
 - Tests: search returns ≤15 lines with `pN:` prefixes and the "no lines" message; page out of range → "No such page. The packet has N pages."; definitions validate as JSON Schema.
 
 ### U6. Intake  `feat(intake)`
-- `sha256`, `dedupe`, `info` (pages, has_text), `packet_text` (**must equal** Phase 0's `packet_text` byte for byte), `page_pdf_b64(path, page)`, `manifest_motor_type(catalog) -> "AC" | "unknown" | None`.
+- `sha256`, `dedupe`, `info` (pages, has_text), `packet_text` (**must equal** Phase 0's `packet_text` byte for byte), `page_pdf_b64(path, page)`, `load_manifests(ac, dc) -> Manifests` + `manifest_motor_type(catalog, manifests) -> "AC" | "unknown" | None` (manifests passed in so intake stays pure, L1).
 - Tests: `packet_text` equals Phase 0's on 3 dev PDFs (skipped with a clear message if `BACKLOG_DEV_DIR` is missing); dedupe on two copies of a file; manifests load and the counts are 3,277 and 156 (skip if missing).
 
 ### U7. Ember client + budget  `feat(ember)`

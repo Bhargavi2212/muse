@@ -101,10 +101,12 @@ class Manifests:
 
     @property
     def n_ac(self) -> int:
+        """Number of catalogs in the AC manifest."""
         return len(self.ac)
 
     @property
     def n_dc(self) -> int:
+        """Number of catalogs in the DC-or-unclear manifest."""
         return len(self.dc_or_unclear)
 
 

@@ -34,9 +34,12 @@ def test_packet_text_is_byte_identical_to_phase0(code: str) -> None:
     assert intake.packet_text(SETTINGS.dev_dir / f"{code}.pdf") == phase0(code)
 
 
-@pytest.mark.skipif(not SETTINGS.corpus_manifest.is_file(), reason="CORPUS_MANIFEST not found")
+@pytest.mark.skipif(
+    not (SETTINGS.corpus_manifest.is_file() and SETTINGS.dc_manifest.is_file()), reason="manifests not found"
+)
 def test_real_manifests() -> None:
     m = intake.load_manifests(SETTINGS.corpus_manifest, SETTINGS.dc_manifest)
     assert (m.n_ac, m.n_dc) == (3277, 156)
+    assert intake.manifest_motor_type("1215W", m) == "AC"  # an AC motor
     assert intake.manifest_motor_type("AP7401", m) == "unknown"  # a DC motor
     assert intake.manifest_motor_type("ECTM3774T-G-AO", m) is None  # dev-only sheet, in neither list
