@@ -88,3 +88,10 @@ def test_packet_text_falls_back_to_plain_extraction(
     monkeypatch.setattr(PageObject, "extract_text", flaky)
     text = intake.packet_text(make_pdf("p.pdf", ["Speed | 1775 RPM"]))
     assert text.splitlines()[0] == "=== PAGE 1 ===" and "1775" in text
+
+
+def test_plain_text_joins_default_extraction(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("p.pdf", ["Eff 88", "", "Frame 213T"])
+    expected = " ".join((pg.extract_text() or "") for pg in PdfReader(str(pdf)).pages)
+    assert intake.plain_text(pdf) == expected
+    assert "88" in expected and "213T" in expected

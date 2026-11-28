@@ -64,6 +64,11 @@ def packet_text(pdf: Path) -> str:
     return "\n".join(out)
 
 
+def plain_text(pdf: Path) -> str:
+    """All pages, default extraction, joined by spaces: the text Phase 0's scorer searched (`in_document`)."""
+    return " ".join((page.extract_text() or "") for page in PdfReader(str(pdf)).pages)
+
+
 def page_texts(packet: str) -> list[str]:
     """Split a packet back into per-page text; index 0 = page 1 (for the page check, TRD §7)."""
     pages: list[list[str]] = []
