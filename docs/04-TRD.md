@@ -115,7 +115,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | POST | /runs/estimate | {corpus or folder} → found, AC / DC-or-unclear / not a motor datasheet, duplicates, with/without text, register rows matched, est $, budget left |
 | POST | /runs | start {corpus or folder, concurrency, trial_n?} → run id (refuses over budget) |
 | GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
-| GET | /runs/{id}/events | SSE: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done}` |
+| GET | /runs/{id}/events | SSE: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}` |
 | POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
 | GET | /runs/{id}/sheets?status=&cursor= | sheet rows (live feed, Errors filter) |
 | GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |

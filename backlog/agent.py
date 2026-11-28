@@ -13,6 +13,7 @@ final answer arrives after the stop turn).
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, cast
@@ -138,6 +139,20 @@ class _State:
     turns: int = 0
 
 
+OnToolCall = Callable[[ToolCall], None]
+
+
+def _notify(hook: OnToolCall | None, call: ToolCall, sheet_id: str) -> None:
+    if hook is None:
+        return
+    try:
+        hook(call)
+    except Exception:
+        log.exception(
+            "sheet %s: on_tool_call failed", sheet_id, extra={"sheet_id": sheet_id, "event": "hook_error"}
+        )
+
+
 async def _converse(
     pdf: Path,
     *,
@@ -145,6 +160,7 @@ async def _converse(
     sheet_id: str,
     motor_type_fallback: Literal["AC", "unknown"] | None,
     state: _State,
+    on_tool_call: OnToolCall | None = None,
 ) -> None:
     """The TRD §2.1 loop; fills `state`. EmberError ends it with state.error; anything else propagates."""
     packet = intake.packet_text(pdf)
@@ -199,16 +215,16 @@ async def _converse(
             if image is not None:
                 images.append(image)
             inputs.append({"type": "function_call_output", "call_id": call_id, "output": output})
-            state.calls.append(
-                {
-                    "turn": turn,
-                    "tool": name,
-                    "args": args,
-                    "result": output,
-                    "note": note,
-                    "ms": round((time.monotonic() - t0) * 1000),
-                }
-            )
+            call: ToolCall = {
+                "turn": turn,
+                "tool": name,
+                "args": args,
+                "result": output,
+                "note": note,
+                "ms": round((time.monotonic() - t0) * 1000),
+            }
+            state.calls.append(call)
+            _notify(on_tool_call, call, sheet_id)
         for page, b64 in images:
             inputs.append(
                 {
@@ -230,13 +246,23 @@ async def run_sheet(
     run_id: str,
     sheet_id: str,
     motor_type_fallback: Literal["AC", "unknown"] | None,
+    on_tool_call: OnToolCall | None = None,
 ) -> SheetResult:
-    """Run the agent on one sheet in an `ember.session`. BudgetStop/ConfigError propagate; else → error."""
+    """Run the agent on one sheet in an `ember.session`. BudgetStop/ConfigError propagate; else → error.
+
+    `on_tool_call(call)` runs after each tool (Phase 2 U4: live `tool_call` events); it never changes what
+    Ember is sent, and an exception in it is logged, not raised (events are a view, not the result).
+    """
     started = time.monotonic()
     state = _State()
     try:
         await _converse(
-            pdf, run_id=run_id, sheet_id=sheet_id, motor_type_fallback=motor_type_fallback, state=state
+            pdf,
+            run_id=run_id,
+            sheet_id=sheet_id,
+            motor_type_fallback=motor_type_fallback,
+            state=state,
+            on_tool_call=on_tool_call,
         )
     except (BudgetStop, ConfigError):  # run-level: the budget stop, or the ledger/config is broken
         raise

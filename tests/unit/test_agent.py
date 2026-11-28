@@ -298,3 +298,30 @@ async def test_config_error_stops_the_run_not_just_the_sheet(
     ):  # type: ignore[arg-type,return-value]
         with pytest.raises(ConfigError):
             await agent.run_sheet(sheet, run_id="r1", sheet_id="S1", motor_type_fallback=None)
+
+
+async def test_on_tool_call_changes_nothing_ember_is_sent(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, sheet: Path, fake_ember: Callable[..., Any]
+) -> None:
+    """Phase 2 U4: with or without the hook (even a failing one), the request bodies are byte-identical."""
+    responses = {("S1", 0): tool_response(("run_physics_check", DRAFT)), ("S1", 1): final_response()}
+    payloads: list[list[str]] = []
+    seen: list[Any] = []
+
+    def failing(call: Any) -> None:
+        seen.append(call)
+        raise RuntimeError("subscriber bug")
+
+    for hook in (None, seen.append, failing):
+        fake = fake_ember(responses)
+        monkeypatch.setattr(ember, "call", fake.call)
+        async with ember.session(
+            run_id="r1", api_key="test-key-0000", transport=httpx.MockTransport(lambda r: None)
+        ):  # type: ignore[arg-type,return-value]
+            result = await agent.run_sheet(
+                sheet, run_id="r1", sheet_id="S1", motor_type_fallback=None, on_tool_call=hook
+            )
+        assert result.status == "done"
+        payloads.append([json.dumps(c["payload"], sort_keys=True) for c in fake.calls])
+    assert payloads[0] == payloads[1] == payloads[2]
+    assert len(seen) == 2 and seen[0]["tool"] == "run_physics_check" and seen[0]["note"].startswith("check:")

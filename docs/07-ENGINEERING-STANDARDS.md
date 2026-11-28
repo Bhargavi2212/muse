@@ -89,7 +89,7 @@ prompt.build_instructions() -> str               # agent-v4
 ember.call(payload: dict, *, purpose, run_id=None, sheet_id=None, turn=None, sheet_sha=None) -> dict   (async; sheet_sha names the trace file, TRD §4)
 agent.run_sheet(pdf: Path, *, run_id, sheet_id, motor_type_fallback, on_tool_call=None) -> SheetResult   (async; on_tool_call(ToolCall) feeds live events, Phase 2)
 register.compare(sheet: SheetResult, register_rows: list[RegisterRow], page_texts: list[str]) -> list[Flag]
-runner.run(run_id, sheets: list[SheetRef], *, concurrency) -> RunSummary   (async)
+runner.run(run_id, sheets: dict[int, SheetRef], *, concurrency, store, bus=None, steps=()) -> RunSummary   (async; sheets = store id → ref, from runner.prepare)
 exports.write_all(run_id, out_dir: Path, *, include_queued=False) -> list[Path]
 ```
 
