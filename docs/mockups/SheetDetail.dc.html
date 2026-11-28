@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sheet detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#1747B8}a:hover{color:#0F347F}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.navlink{text-decoration:none;color:#4A535E;font-size:14px;font-weight:500;padding:8px 12px;border-radius:6px}
+.navlink:hover{background:#ECEEEA;color:#16191D}
+th{font-size:12px;color:#5B6470;font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid #DDE1DC;text-transform:uppercase;letter-spacing:.04em}
+td{padding:7px 10px;border-bottom:1px solid #ECEEEA;font-size:13px;vertical-align:top}
+.mk{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.m-ok{background:#EAF5EE;color:#155C37}
+.m-img{background:#E8F0FF;color:#123E9E}
+.m-jd{background:#F1ECFF;color:#4E2A9A}
+.turn{display:flex;gap:14px}
+.dot{flex:0 0 28px;height:28px;border-radius:14px;background:#16191D;color:#FFFFFF;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.call{border:1px solid #E1E4DF;border-radius:8px;padding:10px 12px;font-size:13px;background:#FFFFFF}
+.call .n{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:600}
+.res{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:#4A535E;margin-top:6px;line-height:1.5}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #16191D; min-height: 1240px; background: #F4F5F3">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 28px; background: #FFFFFF; border-bottom: 1px solid #DDE1DC">
+    <div style="display: flex; align-items: center; gap: 10px; margin-right: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16191D" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path><path d="M15 16l1.5 1.5L19 15" stroke="#1747B8"></path></svg>
+      <span style="font-weight: 700; font-size: 16px; letter-spacing: -0.01em">Datasheet Backlog</span>
+    </div>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px" aria-label="Main">
+      <a class="navlink" href="Main.dc.html">Start run</a>
+      <a class="navlink" href="LiveRun.dc.html">Live run</a>
+      <a class="navlink" href="ReviewQueue.dc.html">Review queue <span class="mono" style="background: #FFF1D6; color: #7A4600; border-radius: 10px; padding: 1px 7px; font-size: 12px">10</span></a>
+      <a class="navlink" href="Export.dc.html">Export</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4A535E">
+      <span>Budget</span>
+      <div style="width: 160px; height: 8px; background: #E6E8E4; border-radius: 4px" aria-hidden="true"><div style="width: 2%; height: 8px; background: #1747B8; border-radius: 4px"></div></div>
+      <span class="mono" style="color: #16191D">$0.18 of $8.00</span>
+    </div>
+  </header>
+
+  <main style="max-width: 1400px; margin: 0 auto; padding: 22px 28px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end">
+      <div>
+        <div style="font-size: 13px"><a href="LiveRun.dc.html">Dev set</a> <span style="color: #5B6470">/</span> sheet</div>
+        <h1 class="mono" style="margin: 4px 0 2px; font-size: 24px">ECS100T2H5EF4</h1>
+        <div style="font-size: 14px; color: #4A535E">5HP, 1800RPM, 3PH, 60HZ, 184T, TEFC, TOP · Baldor · 9 pages · text layer: yes, but the nameplate (p4) is a drawing</div>
+      </div>
+      <div class="mono" style="font-size: 13px; color: #4A535E; text-align: right; line-height: 1.6">
+        <div>$0.00130 · 14.4 s · 2 turns + answer</div>
+        <div>in 19,655 tok (12,380 cached) · out 1,046</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+        <div style="background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 10px; padding: 18px">
+          <div style="font-weight: 700; font-size: 15px; margin-bottom: 4px">What Ember did</div>
+          <div style="font-size: 13px; color: #4A535E; margin-bottom: 16px">Each step is a tool call Ember chose. Code ran the tool and returned the result.</div>
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <div class="turn">
+              <div class="dot">0</div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-size: 13px; color: #4A535E">The text layer has no ratings: no amps, efficiency or power factor. Ember asks to see pages.</div>
+                <div class="call"><span class="n">get_page_image</span><span class="mono">(page: 4)</span><div class="res">→ page 4 of 9 attached · nameplate drawing</div></div>
+                <div class="call"><span class="n">get_page_image</span><span class="mono">(page: 9)</span><div class="res">→ page 9 of 9 attached</div></div>
+              </div>
+            </div>
+            <div class="turn">
+              <div class="dot">1</div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-size: 13px; color: #4A535E">Ember drafts every field from what it read, then checks the draft.</div>
+                <div class="call"><span class="n">run_physics_check</span><span class="mono">(draft)</span>
+                  <div class="res">
+                    <div><span style="color: #4E2A9A; font-weight: 600">REVIEW</span> rated speed: 1800 rpm = synchronous speed 120·60/4</div>
+                    <div><span style="color: #155C37; font-weight: 600">PASS</span> power balance: 5 HP = 3,729 W out vs √3·230·10.5·0.973·0.937 = 3,814 W (ratio 0.98)</div>
+                    <div><span style="color: #155C37; font-weight: 600">PASS</span> efficiency, power factor, service factor, insulation, poles, frequency</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="turn">
+              <div class="dot" style="background: #1747B8">✓</div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+                <div style="font-size: 13px; color: #4A535E">Final answer: 15 fields, 9 notes. None needs a person.</div>
+                <div class="call" style="border-color: #DCD0FA; background: #FAF8FF">
+                  <span class="mk m-jd">⚖ judgement</span> <b>rated speed 1800 kept.</b> Page 4 says "FERRITE ASSISTED SYNCHRONOUS RELUCTANCE MOTOR" and "PERMANENT MAGNET MOTOR". A synchronous motor runs at synchronous speed.
+                </div>
+                <div class="call" style="border-color: #CBDAFB; background: #F7FAFF">
+                  <span class="mk m-img">image</span> <b>7 values read from the page 4 image, not in the text:</b> HP, volts, full-load amps, efficiency, power factor, service factor, insulation class.
+                </div>
+                <div class="call" style="border-color: #DCD0FA; background: #FAF8FF">
+                  <span class="mk m-jd">⚖ judgement</span> <b>NEMA design B kept as printed</b> (page 2), noting it's a reluctance / PM motor, not a NEMA induction design.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 10px; overflow: hidden">
+          <div style="padding: 12px 14px; font-weight: 700; font-size: 15px; border-bottom: 1px solid #DDE1DC">Fields</div>
+          <div style="overflow-x: auto">
+            <table style="border-collapse: collapse; width: 100%">
+              <thead><tr><th>Field</th><th>Value</th><th>Page</th><th>State</th></tr></thead>
+              <tbody>
+                <sc-for list="{{ fields }}" as="f" hint-placeholder-count="15">
+                  <tr><td>{{ f.name }}</td><td class="mono" style="font-weight: 600">{{ f.val }}</td><td class="mono">{{ f.page }}</td><td><span class="mk {{ f.cls }}">{{ f.mark }}</span></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section style="flex: 1 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 10px; overflow: hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #DDE1DC; flex-wrap: wrap; gap: 8px">
+          <span style="font-weight: 600; font-size: 14px">Page 4 · nameplate drawing <span style="font-weight: 400; color: #4A535E">(what Ember asked to see)</span></span>
+          <span style="font-size: 12px; color: #4A535E"><a href="https://www.baldor.com">open source PDF</a></span>
+        </div>
+        <div style="background: #EEF0EC; padding: 14px">
+          <div style="position: relative; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.12)">
+            <img src="/_blob/206177a68e869e9c9cb2cd648085554f" alt="ECS100T2H5EF4 page 4: EC-Titanium nameplate drawing with HP 5, nominal efficiency 93.7, PF 97.3%, SF 1.00, volts 230, FLA 10.5, RPM 1800, class F; text: ferrite assisted synchronous reluctance motor, permanent magnet motor" style="display: block; width: 100%; height: auto">
+            <div style="position: absolute; left: 19.6%; top: 34.4%; width: 34.6%; height: 17.4%; border: 2.5px solid #1747B8; border-radius: 4px; background: rgba(23,71,184,.06)"></div>
+            <div style="position: absolute; left: 19.6%; top: 30.2%; background: #1747B8; color: #FFFFFF; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px">7 values read here</div>
+            <div style="position: absolute; left: 58.6%; top: 23.4%; width: 27.4%; height: 7.8%; border: 2.5px solid #6A3FC1; border-radius: 4px"></div>
+            <div style="position: absolute; left: 54.8%; top: 51.2%; width: 29.4%; height: 5.8%; border: 2.5px solid #6A3FC1; border-radius: 4px"></div>
+            <div style="position: absolute; left: 54.8%; top: 57.6%; background: #6A3FC1; color: #FFFFFF; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px">why 1800 rpm is right</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = (name, val, page) => ({ name, val, page, cls: 'm-ok', mark: '✓ accepted' });
+    const im = (name, val) => ({ name, val, page: '4', cls: 'm-img', mark: 'from image' });
+    const jd = (name, val, page) => ({ name, val, page, cls: 'm-jd', mark: '⚖ judgement' });
+    return { fields: [
+      ok('Catalog number', 'ECS100T2H5EF4', '1'),
+      im('Rated power', '5 HP'),
+      im('Voltage', '230 V'),
+      ok('Frequency', '60 Hz', '2'),
+      im('Full-load current', '10.5 A'),
+      jd('Rated speed', '1800 rpm', '4'),
+      ok('Poles', '4', '2'),
+      ok('Frame', '184T', '2'),
+      ok('Enclosure', 'TEFC', '2'),
+      im('Efficiency', '93.7 %'),
+      im('Insulation class', 'F'),
+      im('Service factor', '1.00'),
+      im('Power factor', '97.3 %'),
+      ok('Phase', '3', '2'),
+      jd('NEMA design', 'B', '2')
+    ] };
+  }
+}
+</script>
+</body>
+</html>

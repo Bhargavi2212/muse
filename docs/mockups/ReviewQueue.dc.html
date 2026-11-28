@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F3}
+a{color:#1747B8}a:hover{color:#0F347F}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.navlink{text-decoration:none;color:#4A535E;font-size:14px;font-weight:500;padding:8px 12px;border-radius:6px}
+.navlink:hover{background:#ECEEEA;color:#16191D}
+.grp{font-size:12px;color:#5B6470;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:14px 14px 6px}
+.cause{font-size:12.5px;color:#4A535E;padding:4px 14px 6px;line-height:1.4}
+.item{display:flex;justify-content:space-between;gap:8px;padding:9px 14px;font-size:13px;border-left:3px solid transparent;cursor:pointer}
+.item:hover{background:#F8F9F7}
+.item.sel{background:#FFF8EA;border-left-color:#B86E00}
+.tab{font:inherit;font-size:13px;padding:8px 14px;border:1px solid #C9CEC8;background:#FFFFFF;color:#16191D;cursor:pointer}
+.act{font:inherit;font-size:14px;padding:11px 14px;border-radius:8px;border:1px solid #C9CEC8;background:#FFFFFF;color:#16191D;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;border:1px solid #C9CEC8;border-bottom-width:2px;border-radius:4px;padding:1px 6px;color:#4A535E;background:#FFFFFF}
+.src{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:0;border:1px solid #E6E8E4;border-radius:8px;overflow:hidden;font-size:13px}
+.src div{padding:9px 12px;border-bottom:1px solid #E6E8E4}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #16191D; min-height: 1120px; background: #F4F5F3">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 28px; background: #FFFFFF; border-bottom: 1px solid #DDE1DC">
+    <div style="display: flex; align-items: center; gap: 10px; margin-right: 12px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16191D" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path><path d="M15 16l1.5 1.5L19 15" stroke="#1747B8"></path></svg>
+      <span style="font-weight: 700; font-size: 16px; letter-spacing: -0.01em">Datasheet Backlog</span>
+    </div>
+    <nav style="display: flex; flex-wrap: wrap; gap: 4px" aria-label="Main">
+      <a class="navlink" href="Main.dc.html">Start run</a>
+      <a class="navlink" href="LiveRun.dc.html">Live run</a>
+      <a class="navlink" href="ReviewQueue.dc.html" style="background: #ECEEEA; color: #16191D">Review queue <span class="mono" style="background: #FFF1D6; color: #7A4600; border-radius: 10px; padding: 1px 7px; font-size: 12px">10</span></a>
+      <a class="navlink" href="Export.dc.html">Export</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4A535E">
+      <span>Budget</span>
+      <div style="width: 160px; height: 8px; background: #E6E8E4; border-radius: 4px" aria-hidden="true"><div style="width: 2%; height: 8px; background: #1747B8; border-radius: 4px"></div></div>
+      <span class="mono" style="color: #16191D">$0.18 of $8.00</span>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1060px">
+    <aside style="flex: 1 1 300px; max-width: 340px; min-width: 0; background: #FFFFFF; border-right: 1px solid #DDE1DC">
+      <div style="padding: 16px 14px 8px; display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-weight: 700; font-size: 16px">Needs a person</span>
+        <span class="mono" style="font-size: 13px; color: #4A535E">10 open</span>
+      </div>
+      <div style="padding: 0 14px 10px; display: flex; gap: 6px; flex-wrap: wrap">
+        <button type="button" class="tab" style="border-radius: 14px; padding: 4px 10px; font-size: 12px; background: #16191D; color: #FFFFFF; border-color: #16191D">All</button>
+        <button type="button" class="tab" style="border-radius: 14px; padding: 4px 10px; font-size: 12px">Enclosure</button>
+        <button type="button" class="tab" style="border-radius: 14px; padding: 4px 10px; font-size: 12px">Efficiency / PF</button>
+        <button type="button" class="tab" style="border-radius: 14px; padding: 4px 10px; font-size: 12px">Insulation</button>
+      </div>
+
+      <div class="grp">Sheet contradicts itself · 9</div>
+      <div class="cause"><b style="color: #16191D">Performance-page header says TEFC</b> while the spec page and nameplate say otherwise: <span class="mono">4 of 26</span> sheets</div>
+      <div class="item sel"><span class="mono" style="font-weight: 600">CCPX18346T</span><span>enclosure</span></div>
+      <div class="item"><span class="mono">AFM3529</span><span>enclosure</span></div>
+      <div class="item"><span class="mono">CESSWDM3546-5</span><span>enclosure</span></div>
+      <div class="item"><span class="mono">ECTM3774T-G-AO</span><span>enclosure</span></div>
+      <div class="cause"><b style="color: #16191D">Rating printed as 0</b> on the nameplate block: <span class="mono">2</span> sheets</div>
+      <div class="item"><span class="mono">CTM1763T</span><span>efficiency</span></div>
+      <div class="item"><span class="mono">CTM1763T</span><span>power factor</span></div>
+      <div class="item"><span class="mono">M1711T</span><span>efficiency</span></div>
+      <div class="item"><span class="mono">M1711T</span><span>power factor</span></div>
+      <div class="cause"><b style="color: #16191D">Nameplate vs spec page</b>: <span class="mono">1</span> sheet</div>
+      <div class="item"><span class="mono">EJMM4107T-G</span><span>insulation</span></div>
+
+      <div class="grp" style="margin-top: 8px">Disagrees with your register · 1</div>
+      <div class="cause">From the register compare (Phase 2)</div>
+      <div class="item"><span class="mono">CCPX18346T</span><span>enclosure</span></div>
+
+      <div class="grp" style="margin-top: 8px">Check failed · 0</div>
+      <div class="cause">No unresolved physics failures in the dev set</div>
+    </aside>
+
+    <section style="flex: 999 1 620px; min-width: 0; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 20px; align-content: flex-start">
+      <div style="width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+        <div>
+          <div style="font-size: 13px; color: #4A535E">Contradiction · 1 of 10</div>
+          <h1 style="margin: 2px 0 0; font-size: 22px; letter-spacing: -0.01em"><span class="mono">CCPX18346T</span> · Enclosure</h1>
+          <div style="font-size: 13px; color: #4A535E; margin-top: 2px">3HP, 1755//1465RPM, 3PH, 60HZ, 182TC, XPFC · 11 pages</div>
+        </div>
+        <div style="font-size: 13px; color: #4A535E"><span class="kbd">J</span> <span class="kbd">K</span> next / previous</div>
+      </div>
+
+      <div style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 10px; overflow: hidden">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #DDE1DC; flex-wrap: wrap; gap: 8px">
+          <div style="display: flex">
+            <button type="button" class="tab" style="border-radius: 6px 0 0 6px; {{ tabA }}" onClick="{{ pickA }}">Page A · p2 <span class="mono">XPFC</span></button>
+            <button type="button" class="tab" style="border-radius: 0 6px 6px 0; margin-left: -1px; {{ tabB }}" onClick="{{ pickB }}">Page B · p6 <span class="mono">TEFC</span></button>
+          </div>
+          <span style="font-size: 12px; color: #4A535E">Vendor PDF render · <a href="https://www.baldor.com">open source PDF</a></span>
+        </div>
+        <div style="background: #EEF0EC; padding: 14px">
+          <sc-if value="{{ showA }}" hint-placeholder-val="{{ true }}">
+            <div style="position: relative; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.12)">
+              <img src="/_blob/c0884f7482af6b43b224dd28800ac0d8" alt="CCPX18346T page 2, Specifications: Enclosure XPFC; hazardous area Class I Group C,D; Class II Group E,F,G; Division I" style="display: block; width: 100%; height: auto">
+              <div style="position: absolute; left: 56.5%; top: 12.6%; width: 8.4%; height: 3.4%; border: 2.5px solid #B86E00; border-radius: 4px; background: rgba(255,200,90,.18)"></div>
+              <div style="position: absolute; left: 3.6%; top: 25.4%; width: 60.6%; height: 5.4%; border: 2px dashed #1747B8; border-radius: 4px"></div>
+              <div style="position: absolute; left: 66%; top: 25.6%; background: #1747B8; color: #FFFFFF; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 4px">hazardous-area rating</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ showB }}" hint-placeholder-val="{{ false }}">
+            <div style="position: relative; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.12)">
+              <img src="/_blob/884d21dd3c9d0cc56542f3ce9fa194db" alt="CCPX18346T page 6, AC Induction Motor Performance Data: header says Enclosure TEFC" style="display: block; width: 100%; height: auto">
+              <div style="position: absolute; left: 74.6%; top: 16.8%; width: 10.6%; height: 3.6%; border: 2.5px solid #B86E00; border-radius: 4px; background: rgba(255,200,90,.18)"></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 10px; padding: 18px">
+          <div style="display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; background: #FFF1D6; color: #7A4600; padding: 4px 10px; border-radius: 12px">CONTRADICTION · performance-page header</div>
+          <div class="src" style="margin-top: 14px">
+            <div style="font-weight: 600; background: #F8F9F7">Value</div><div style="font-weight: 600; background: #F8F9F7">Where</div><div style="font-weight: 600; background: #F8F9F7">Means</div>
+            <div class="mono" style="font-weight: 700">XPFC</div><div>p2 spec, p5 nameplate</div><div>explosion-proof, fan-cooled</div>
+            <div class="mono" style="font-weight: 700; border-bottom: none">TEFC</div><div style="border-bottom: none">p6, p8 performance header</div><div style="border-bottom: none">standard, not explosion-proof</div>
+          </div>
+          <div style="margin-top: 16px">
+            <div style="font-size: 12px; font-weight: 700; color: #5B6470; letter-spacing: .05em; text-transform: uppercase">Ember's explanation</div>
+            <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.55">The specifications on page 2 and the nameplate on page 5 say XPFC. The performance-data headers on pages 6 and 8 say TEFC for the same motor type, 0632M. Page 2 also lists a hazardous-area rating (Class I Group C,D, Division I), which only an explosion-proof motor carries. Kept <b class="mono">XPFC</b>.</p>
+          </div>
+          <div style="margin-top: 14px; padding: 12px; background: #FDF3F1; border: 1px solid #F2D3CC; border-radius: 8px; font-size: 13.5px; line-height: 1.5">
+            <b>Your register says TEFC</b> (Baldor product database). It matches the performance-page mistake. A motor in a hazardous area would be recorded as a standard one.
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <button type="button" class="act" style="background: #1747B8; color: #FFFFFF; border-color: #1747B8; font-weight: 600"><span>Accept Ember's value · XPFC</span><span class="kbd" style="background: #2A5BD0; color: #FFFFFF; border-color: #6F8FE0">A</span></button>
+          <button type="button" class="act"><span>Use the other value · TEFC</span><span class="kbd">O</span></button>
+          <button type="button" class="act"><span>Edit value</span><span class="kbd">E</span></button>
+          <button type="button" class="act"><span>Not in document</span><span class="kbd">N</span></button>
+          <button type="button" class="act" style="border-style: dashed; color: #4A535E"><span>Skip</span><span class="kbd">→</span></button>
+        </div>
+        <div style="font-size: 12.5px; color: #4A535E">Every action is logged with before / after values and goes into the export's audit trail.</div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'a' }; }
+  renderVals() {
+    const a = this.state.tab === 'a';
+    const on = 'background: #16191D; color: #FFFFFF; border-color: #16191D;';
+    return {
+      showA: a, showB: !a,
+      tabA: a ? on : '', tabB: a ? '' : on,
+      pickA: () => this.setState({ tab: 'a' }),
+      pickB: () => this.setState({ tab: 'b' })
+    };
+  }
+}
+</script>
+</body>
+</html>
