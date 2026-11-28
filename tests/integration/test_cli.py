@@ -300,3 +300,39 @@ def test_show_export_refuse_bad_input(ws: config.Settings) -> None:
     assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
     assert _cli("show", "typo").exit_code == 2 and _cli("export", "typo").exit_code == 2
     assert _cli("run", "--resume", "dev-abc1234", "--corpus", "dev").exit_code == 2  # resume takes no corpus
+
+
+def test_resume_at_a_new_commit_rederives_and_records_both(
+    ws: config.Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backlog import runner
+
+    real = runner.Runner.finish_sheet
+    done: list[int] = []
+
+    def stop_after_two(self: Any, item: Any) -> Any:
+        out = real(self, item)
+        done.append(1)
+        if len(done) == 2:
+            self.pause("test")
+        return out
+
+    monkeypatch.setattr(runner.Runner, "finish_sheet", stop_after_two)
+    assert _cli("run", "--corpus", "baldor", "--yes", "--concurrency", "1").exit_code == 0
+    monkeypatch.setattr(commands, "require_clean", lambda repo: "fff9999")  # a fix was committed
+    resumed = _cli("run", "--resume", "full-abc1234", "--concurrency", "1")
+    assert (
+        resumed.exit_code == 0
+        and "re-derived 5 done sheets with commit fff9999 (they were derived by abc1234)" in resumed.output
+    )
+    status = _cli("status", "full-abc1234").output
+    assert (
+        "Ember calls by abc1234 (2 sheets), fff9999 (3 sheets)" in status
+        and "re-derived by fff9999" in status
+    )
+    assert _cli("export", "full-abc1234").exit_code == 0
+    report = (ws.data_dir / "exports" / "full-abc1234" / "report.md").read_text(encoding="utf-8")
+    assert "re-derived by fff9999" in report
+    monkeypatch.setattr(commands, "require_clean", lambda repo: "abc1234")  # back at the first commit
+    back = _cli("run", "--resume", "full-abc1234")
+    assert "re-derived 5 done sheets with commit abc1234 (they were derived by fff9999)" in back.output

@@ -86,7 +86,7 @@ def run_command(
                 "--resume takes no --corpus/--folder/--trial: the run's sheets are in the store"
             )
         if resume is not None:
-            return commands.resume(settings, resume, concurrency=concurrency, echo=typer.echo)
+            return commands.resume(settings, resume, concurrency=concurrency, echo=typer.echo, commit=commit)
         selection = commands.select(
             settings,
             corpus_name=corpus,

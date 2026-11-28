@@ -32,7 +32,7 @@ from backlog import agent, corpus, ember, intake, normalise, register
 from backlog.errors import BudgetStop, ConfigError
 from backlog.events import Bus, Clock, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
-from backlog.store import Store
+from backlog.store import Store, derived_sheet_columns
 
 log = logging.getLogger(__name__)
 
@@ -72,8 +72,12 @@ def normalise_step(item: Finished) -> Finished:
     final = item.result.final
     if item.result.status != "done" or final is None:
         return item
-    n = normalise.normalise_sheet(final, fallback=item.ref.motor_type_fallback, catalog_file=item.ref.catalog,
-                                  page_texts=item.page_texts)  # fmt: skip
+    n = normalise.normalise_sheet(
+        final,
+        fallback=item.ref.motor_type_fallback,
+        catalog_file=item.ref.catalog,
+        page_texts=item.page_texts,
+    )
     item.fields = n.fields
     item.code_flags = [*item.code_flags, *n.code_flags]
     item.sheet_extra = {**item.sheet_extra, **n.sheet_extra}
@@ -94,6 +98,32 @@ def register_step(store: Store) -> Step:
         if rows:
             item.fields = register.with_register_values(item.fields, rows)
             item.code_flags = [*item.code_flags, *register.compare(item.fields, rows, item.page_texts)]
+        return item
+
+    return step
+
+
+def keep_reviewed_step(store: Store) -> Step:
+    """Re-derivation only: fields with a resolved flag keep their reviewed row and derived columns."""
+
+    def step(item: Finished) -> Finished:
+        if item.fields is None:
+            return item
+        reviewed = {
+            r[0]
+            for r in store.conn.execute(
+                "SELECT field FROM flags WHERE sheet_id = ? AND status NOT IN ('open', 'info')",
+                (item.sheet_id,),
+            )
+        }
+        if not reviewed:
+            return item
+        stored = {f["field"]: f for f in store.field_rows(item.sheet_id)}
+        item.fields = [stored.get(f["field"], f) if f["field"] in reviewed else f for f in item.fields]
+        extra = dict(item.sheet_extra)
+        for name in reviewed & stored.keys():
+            extra.update(derived_sheet_columns(name, stored[name]["value_raw"]))
+        item.sheet_extra = extra
         return item
 
     return step
@@ -129,7 +159,9 @@ class Runner:
         bus: Bus | None = None,
         steps: Sequence[Step] | None = None,
         clock: Clock = time.monotonic,
+        commit: str = "",
     ) -> None:
+        self.commit = commit  # stored per sheet as ember_commit (runs.commits)
         self.store = store
         self.run_id = run_id
         self.concurrency = concurrency
@@ -245,6 +277,8 @@ class Runner:
         """Plan Q13: agent → normalise → register compare → store, then `sheet_done` and `cost` events."""
         for step in self.steps:
             item = step(item)
+        if self.commit:
+            item.sheet_extra = {**item.sheet_extra, "ember_commit": self.commit}
         self.store.write_result(
             item.sheet_id,
             item.result,
@@ -439,11 +473,59 @@ async def run(
     store: Store,
     bus: Bus | None = None,
     steps: Sequence[Step] | None = None,
+    commit: str = "",
 ) -> RunSummary:
     """07 §2.1 `runner.run`: run the stored sheets of `run_id` with Ctrl+C handled per plan Q10."""
-    runner = Runner(store, run_id, concurrency=concurrency, bus=bus, steps=steps)
+    runner = Runner(store, run_id, concurrency=concurrency, bus=bus, steps=steps, commit=commit)
     with sigint_handler(runner.on_sigint):
-        return await runner.run(sheets)
+        summary = await runner.run(sheets)
+    store.record_commits(run_id)
+    return summary
+
+
+def rederive(
+    store: Store,
+    run_id: str,
+    sheets: dict[int, SheetRef],
+    *,
+    commit: str,
+    steps: Sequence[Step] | None = None,
+) -> int:
+    """Re-run the code-only steps (normalise, register compare; $0) on every done sheet of the run with this
+    commit's code, from Ember's stored answers (Bhargavi, Nov 28: after a resume at a new commit).
+
+    A field a reviewer resolved keeps its reviewed value, and the sheet columns derived from it
+    (explosion_proof, catalog_extracted) follow the reviewed value, also for the register compare.
+    Each sheet is one transaction; runs.commits records the commit only after the last sheet, so an
+    interrupted re-derivation is simply done again by the next resume at that commit. Returns the count.
+    """
+    if steps is None:
+        chosen: list[Step] = [normalise_step, keep_reviewed_step(store), register_step(store)]
+    else:
+        chosen = list(steps)
+    n = 0
+    for s in store.sheets(run_id, status="done"):
+        ref = sheets.get(s["id"])
+        if ref is None or not s["final_json"]:
+            continue
+        result = SheetResult(
+            status="done",
+            final=json.loads(s["final_json"]),
+            raw=None,
+            tool_calls=[],
+            usage={"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0},
+            cost_usd=0.0,
+            seconds=0.0,
+            turns=0,
+        )
+        item = Finished(sheet_id=s["id"], ref=ref, result=result)
+        for step in chosen:
+            item = step(item)
+        if item.fields is not None:
+            store.rederive(s["id"], item.fields, item.code_flags, item.sheet_extra)
+            n += 1
+    store.record_commits(run_id, rederived=commit)
+    return n
 
 
 class sigint_handler:  # lower-case: used like a function in `with sigint_handler(...)`

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from backlog import config
-from backlog.errors import BacklogError, SealViolation
+from backlog.errors import BacklogError, ConfigError, SealViolation
 from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule
 from backlog.models import (
     ApiCallRow,
@@ -107,6 +107,7 @@ class Store:
         store = cls(conn, path)
         if not readonly:
             conn.execute("PRAGMA journal_mode = WAL")
+            _check_columns(conn, path)  # before the schema script: an old table would break its indexes
             conn.executescript(SCHEMA)
             if ledger is not None and ledger.is_file() and not store.api_calls_count():
                 store.import_ledger(ledger)
@@ -235,6 +236,7 @@ class Store:
             "seconds": result.seconds,
             "error": result.error,
             "finished_at": now(),
+            "final_json": json.dumps(final) if final else None,  # Ember's answer: re-derivation, sealed eval
             **(sheet_extra or {}),
         }
         rows = (fields if fields is not None else _raw_fields(final["fields"])) if final else []
@@ -271,6 +273,61 @@ class Store:
                 _insert_flag(c, sheet_id, code_flag, "code")
             _refresh_states(c, sheet_id)
 
+    def rederive(
+        self,
+        sheet_id: int,
+        fields: Sequence[FieldRow],
+        code_flags: Sequence[CodeFlag],
+        sheet_extra: Mapping[str, Any],
+    ) -> None:
+        """Replace a done sheet's code-derived data (fields, code flags, derived columns) from new code ($0).
+
+        Ember's flags, tool calls and totals stay. A field with a resolved flag keeps its reviewed row, and
+        no new code flag is made for it (Bhargavi, Nov 28: re-derivation after a resume at a new commit).
+        """
+        with self.tx() as c:
+            reviewed = {
+                r[0]
+                for r in c.execute(
+                    "SELECT field FROM flags WHERE sheet_id = ? AND status NOT IN ('open', 'info')",
+                    (sheet_id,),
+                )
+            }
+            c.execute(
+                "DELETE FROM flags WHERE sheet_id = ? AND source = 'code' AND status IN ('open', 'info')",
+                (sheet_id,),
+            )
+            for r in fields:
+                if r["field"] in reviewed:
+                    continue
+                c.execute("DELETE FROM fields WHERE sheet_id = ? AND field = ?", (sheet_id, r["field"]))
+                _insert(c, "fields", {**_pick(r, FIELD_COLUMNS), "sheet_id": sheet_id, "state": "blank"})
+            for f in code_flags:
+                if f["field"] not in reviewed:
+                    _insert_flag(c, sheet_id, f, "code")
+            if sheet_extra:
+                _update(c, "sheets", dict(sheet_extra), "id = ?", sheet_id)
+            _refresh_states(c, sheet_id)
+
+    def record_commits(self, run_id: str, *, rederived: str | None = None) -> dict[str, Any]:
+        """runs.commits: which commit made the Ember calls for how many sheets; which re-derived them all."""
+        run = self.run(run_id) or {}
+        record: dict[str, Any] = json.loads(run.get("commits") or "{}")
+        ember = {
+            r[0]: r[1]
+            for r in self.conn.execute(
+                "SELECT ember_commit, COUNT(*) FROM sheets WHERE run_id = ? AND ember_commit IS NOT NULL"
+                " GROUP BY 1",
+                (run_id,),
+            )
+        }
+        record["ember"] = ember
+        if rederived is not None:
+            record["rederived"] = {"commit": rederived, "at": now()}
+        with self.tx() as c:
+            _update(c, "runs", {"commits": json.dumps(record, sort_keys=True)}, "id = ?", run_id)
+        return record
+
     def replace_code_flags(
         self, sheet_id: int, flags: Sequence[CodeFlag], *, types: Sequence[str] | None = None
     ) -> None:
@@ -300,12 +357,19 @@ class Store:
         """The stored 15 field rows of a sheet (register-compare re-runs on these, TRD §2.6)."""
         rows = self.rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", sheet_id)
         return [
-            FieldRow(field=r["field"], value_raw=r["value_raw"], value_norm=r["value_norm"], unit=r["unit"],
-                     page=r["page"], from_image=bool(r["from_image"]), judgement=bool(r["judgement"]),
-                     register_value=r["register_value"],
-                     page_check=None if r["page_check"] is None else bool(r["page_check"]))
+            FieldRow(
+                field=r["field"],
+                value_raw=r["value_raw"],
+                value_norm=r["value_norm"],
+                unit=r["unit"],
+                page=r["page"],
+                from_image=bool(r["from_image"]),
+                judgement=bool(r["judgement"]),
+                register_value=r["register_value"],
+                page_check=None if r["page_check"] is None else bool(r["page_check"]),
+            )
             for r in rows
-        ]  # fmt: skip
+        ]
 
     # --- review ---------------------------------------------------------------------------------------------
     def queue(self, run_id: str, *, type_: str | None = None, field: str | None = None) -> list[Row]:
@@ -355,7 +419,7 @@ class Store:
                 norm, _unit = normalise_value(flag["field"], after)
                 values = {"value_raw": after, "value_norm": norm}
                 _update(c, "fields", values, "sheet_id = ? AND field = ?", *key)
-                derived = _derived_sheet_columns(flag["field"], after)
+                derived = derived_sheet_columns(flag["field"], after)
                 if derived:
                     _update(c, "sheets", derived, "id = ?", flag["sheet_id"])
             _insert(
@@ -501,6 +565,15 @@ def _pick(row: Mapping[str, Any], columns: Sequence[str]) -> dict[str, Any]:
     return {k: row[k] for k in columns}
 
 
+def describe_commits(run: dict[str, Any]) -> str:
+    """runs.commits for people: which commit made the Ember calls for how many sheets; the re-derivation."""
+    record = json.loads(run.get("commits") or "{}")
+    ember = ", ".join(f"{c} ({n} sheets)" for c, n in sorted(record.get("ember", {}).items())) or "none yet"
+    again = record.get("rederived")
+    tail = f"; all done sheets re-derived by {again['commit']} at {again['at']}" if again else ""
+    return f"Ember calls by {ember}{tail}"
+
+
 def open_store(settings: config.Settings) -> Store:
     """The product's store (05 §2: DATA_DIR/backlog.sqlite), with the ledger import of plan Q5."""
     return Store.open(settings.store_path, ledger=settings.ledger_path)
@@ -536,7 +609,22 @@ def _insert_flag(c: sqlite3.Connection, sheet_id: int, f: Flag | CodeFlag, sourc
     )
 
 
-def _derived_sheet_columns(field: str, value: str) -> dict[str, Any]:
+REQUIRED_COLUMNS = {"sheets": {"final_json", "ember_commit"}, "runs": {"commits", "commit_hash"}}
+
+
+def _check_columns(conn: sqlite3.Connection, path: Path) -> None:
+    """A store made by an older schema is refused clearly (no migrations framework, 05 / plan U1)."""
+    for table, needed in REQUIRED_COLUMNS.items():
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        missing = needed - have if have else set()  # a table not made yet is made by the schema script
+        if missing:
+            raise ConfigError(
+                f"{path} was made by an older version (no {table}.{', '.join(sorted(missing))}); "
+                "move it to archive/ and run again"
+            )
+
+
+def derived_sheet_columns(field: str, value: str) -> dict[str, Any]:
     """Sheet columns derived from a field (05 sheets; TRD §2.5): kept in step when a flag is resolved."""
     if field == "enclosure":
         return {"explosion_proof": explosion_proof(value)}

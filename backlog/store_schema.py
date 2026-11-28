@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, 
   corpus TEXT NOT NULL, prompt_version TEXT NOT NULL, effort TEXT NOT NULL, commit_hash TEXT NOT NULL,
   {_enum("status", "running paused paused_budget done failed")},
   n_found INTEGER NOT NULL DEFAULT 0, n_sheets INTEGER NOT NULL DEFAULT 0,
-  est_usd REAL NOT NULL DEFAULT 0, spent_usd REAL NOT NULL DEFAULT 0);
+  est_usd REAL NOT NULL DEFAULT 0, spent_usd REAL NOT NULL DEFAULT 0,
+  commits TEXT NOT NULL DEFAULT '{{}}');
 CREATE TABLE IF NOT EXISTS sheets (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
   sha256 TEXT NOT NULL, path TEXT NOT NULL, vendor TEXT NOT NULL DEFAULT '', catalog_file TEXT NOT NULL,
   catalog_extracted TEXT, pages INTEGER, has_text INTEGER, explosion_proof INTEGER,
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS sheets (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL 
   {_enum("status", "queued running retrying done error unsupported duplicate")},
   turns INTEGER, n_tool_calls INTEGER, input_tokens INTEGER, cached_tokens INTEGER, output_tokens INTEGER,
   reasoning_tokens INTEGER, cost_usd REAL, seconds REAL, error TEXT, finished_at TEXT,
+  final_json TEXT, ember_commit TEXT,
   UNIQUE(run_id, sha256));
 CREATE TABLE IF NOT EXISTS fields (sheet_id INTEGER NOT NULL REFERENCES sheets(id), field TEXT NOT NULL,
   value_raw TEXT NOT NULL, value_norm TEXT NOT NULL, unit TEXT NOT NULL, page INTEGER NOT NULL,

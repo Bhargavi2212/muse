@@ -21,7 +21,7 @@ from backlog import config
 from backlog.ember import public_trace
 from backlog.normalise import FIELD_UNITS, hp_to_kw
 from backlog.score import FIELDS
-from backlog.store import QUEUED_TYPES, Store
+from backlog.store import QUEUED_TYPES, Store, describe_commits
 
 MAXIMO_ATTRS = {  # TRD §4: ASSETATTRID per field, with MEASUREUNITID (plan Q9)
     "rated_power_hp": ("RATEDHP", "HP"),
@@ -205,6 +205,8 @@ def report_md(store: Store, run_id: str, sheets: Sequence[dict[str, Any]]) -> st
         "",
         f"Corpus `{run.get('corpus')}` · prompt {run.get('prompt_version')} · effort {run.get('effort')} · "
         f"commit `{run.get('commit_hash')}` · status {run.get('status')}",
+        "",
+        f"Commits: {describe_commits(run)}.",
         "",
         "## Summary",
         "| status | sheets |",

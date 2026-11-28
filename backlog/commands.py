@@ -7,6 +7,7 @@ sheets: it rebuilds them from the store.
 """
 
 import asyncio
+import json
 import random
 import subprocess
 from collections.abc import Callable
@@ -19,7 +20,7 @@ from backlog.errors import BudgetStop, ConfigError, DirtyTree
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
 from backlog.models import SheetRef
-from backlog.store import Store, open_store
+from backlog.store import Store, describe_commits, open_store
 
 Echo = Callable[[str], None]
 Confirm = Callable[[str], bool]
@@ -193,13 +194,17 @@ def start(
             est_usd=est,
         )
         prepared = runner.prepare(store, run_id, selection.refs, check_motor=selection.check_motor)
-        return _go(settings, store, run_id, prepared.sheets, concurrency, echo)
+        return _go(settings, store, run_id, prepared.sheets, concurrency, echo, commit=commit)
     finally:
         store.close()
 
 
-def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Echo) -> int:
-    """`backlog run --resume RUN_ID`: redo queued/running/retrying/error sheets of the stored run (03 §1)."""
+def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Echo, commit: str = "") -> int:
+    """`backlog run --resume RUN_ID`: redo queued/running/retrying/error sheets of the stored run (03 §1).
+
+    At a commit other than the run's (frozen files already checked, plan Q3), every done sheet is then
+    re-derived with this commit's code ($0) and runs.commits records both (Bhargavi, Nov 28).
+    """
     store = open_store(settings)
     try:
         run = store.run(run_id)
@@ -226,7 +231,12 @@ def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Ec
             f"resuming {run_id}: "
             f"{sum(1 for s in store.sheets(run_id) if s['status'] in runner.RUNNABLE)} sheets to do"
         )
-        return _go(settings, store, run_id, refs, concurrency, echo)
+        code = _go(settings, store, run_id, refs, concurrency, echo, commit=commit)
+        last = json.loads(run["commits"] or "{}").get("rederived", {}).get("commit") or run["commit_hash"]
+        if commit and commit != last:  # the stored sheets were derived by other code: derive them all again
+            n = runner.rederive(store, run_id, refs, commit=commit)
+            echo(f"re-derived {n} done sheets with commit {commit} (they were derived by {last})")
+        return code
     finally:
         store.close()
 
@@ -255,10 +265,14 @@ def _go(
     sheets: dict[int, SheetRef],
     concurrency: int,
     echo: Echo,
+    *,
+    commit: str,
 ) -> int:
     setup_logging(log_dir=settings.logs_dir, run_id=run_id)  # 07 §5
     bus = Bus(runner.events_path(settings.runs_dir, run_id))
-    summary = asyncio.run(runner.run(run_id, sheets, concurrency=concurrency, store=store, bus=bus))
+    summary = asyncio.run(
+        runner.run(run_id, sheets, concurrency=concurrency, store=store, bus=bus, commit=commit)
+    )
     echo(
         f"{run_id}: {summary.status} | {summary.by_status} | ${summary.spent_usd:.4f} spent | "
         f"${summary.per_sheet_usd:.5f}/sheet | {summary.cached_share:.0%} cached"
@@ -287,6 +301,7 @@ def status(settings: config.Settings, run_id: str | None, echo: Echo) -> int:
             raise ConfigError(f"no run {run_id} in the store")
         s = store.run_summary(run_id)
         echo(f"{run_id} | {run['status']} | commit {run['commit_hash']} | {run['prompt_version']}")
+        echo(f"commits: {describe_commits(run)}")
         echo(
             f"sheets {s['by_status']} | ${s['spent_usd']:.4f} spent | ${s['per_sheet_usd']:.5f}/sheet | "
             f"{s['cached_share']:.0%} cached"

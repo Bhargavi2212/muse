@@ -437,3 +437,60 @@ async def test_register_compare_keeps_resolved_flags_and_the_motor_flag(
                                         ("phase", "open")]  # fmt: skip
     assert register.compare_run(store, RUN) == (1, 2)  # idempotent: no duplicates
     assert store.conn.execute("SELECT COUNT(*) FROM flags WHERE source = 'code'").fetchone()[0] == 4
+
+
+async def test_each_sheet_records_the_commit_that_called_ember(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    store, prep = _setup(settings, tmp_path, 3)
+    first = runner.Runner(store, RUN, concurrency=1, commit="aaa1111")
+    first.bus.subscribe(lambda e: first.pause("test") if e["type"] == "sheet_done" else None)
+    await first.run(prep.sheets)
+    store.record_commits(RUN)
+    await runner.run(RUN, prep.sheets, concurrency=1, store=store, commit="bbb2222")
+    commits = dict(store.conn.execute("SELECT catalog_file, ember_commit FROM sheets").fetchall())
+    assert commits["C000"] == "aaa1111" and {commits["C001"], commits["C002"]} == {"bbb2222"}
+    assert json.loads(store.run(RUN)["commits"])["ember"] == {"aaa1111": 1, "bbb2222": 2}  # type: ignore[index]
+
+
+async def test_rederive_uses_this_commits_code_and_keeps_reviewed_fields(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    """Bhargavi, Nov 28: after a resume at a new commit every done sheet is re-derived ($0, no Ember call)."""
+    store, prep = _setup(settings, tmp_path, 2)
+    await runner.Runner(store, RUN, concurrency=1, commit="aaa1111").run(prep.sheets)
+    calls = store.api_calls_count()
+    flag = next(f for f in store.queue(RUN) if f["field"] == "enclosure" and f["catalog_file"] == "C000")
+    store.resolve_flag(flag["id"], "other")  # C000 enclosure reviewed → TEFC
+    store.conn.execute("UPDATE fields SET value_norm = 'stale' WHERE field = 'frame'")  # old code's output
+    store.conn.commit()
+    n = runner.rederive(store, RUN, prep.sheets, commit="bbb2222")
+    assert n == 2 and store.api_calls_count() == calls  # code only
+    rows = store.conn.execute(
+        "SELECT s.catalog_file, f.field, f.value_raw, f.value_norm FROM fields f"
+        " JOIN sheets s ON s.id = f.sheet_id WHERE f.field IN ('enclosure', 'frame') ORDER BY 1, 2"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("C000", "enclosure", "TEFC", "TEFC"),  # reviewed: kept
+        ("C000", "frame", "", ""),  # re-derived ('stale' gone)
+        ("C001", "enclosure", "XPFC", "TEFC"),
+        ("C001", "frame", "", ""),
+    ]
+    record = json.loads(store.run(RUN)["commits"])  # type: ignore[index]
+    assert record["rederived"]["commit"] == "bbb2222" and record["ember"] == {"aaa1111": 2}
+    ember_flags = store.conn.execute("SELECT COUNT(*) FROM flags WHERE source = 'ember'").fetchone()[0]
+    assert ember_flags == 2  # Ember's own flags are never touched
+    xp = dict(store.conn.execute("SELECT catalog_file, explosion_proof FROM sheets").fetchall())
+    assert xp == {"C000": 0, "C001": 1}  # review U-rederive: C000's reviewed TEFC keeps explosion_proof off
+
+
+def test_a_store_from_an_older_schema_is_refused(tmp_path: Path) -> None:
+    import sqlite3
+
+    from backlog.errors import ConfigError
+
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE sheets (id INTEGER PRIMARY KEY, run_id TEXT)")
+    with pytest.raises(ConfigError, match="older version"):
+        Store.open(path)
