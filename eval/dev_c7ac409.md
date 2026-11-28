@@ -39,13 +39,13 @@ Dev set (26 sheets; tuning set, not held out). Commit `c7ac409`. Strict scorer (
 | M1711T | efficiency_full_load_pct | contradiction / printed_zero | FOUND | 87.4 / 80.3 (p6) vs 0 (p6) |
 | M1711T | power_factor_pct | contradiction / printed_zero | FOUND | 84 / 52 (p6) vs 0 (p6) |
 
-EXTRA queued flags (4): check each against the PDF and mark real or false.
+EXTRA queued flags (4): check each against the PDF and mark real or false. Marked by Bhargavi, Nov 28: all 4 real.
 | sheet | field | type | cause | chosen (page) | other (page) | detail | real? |
 |---|---|---|---|---|---|---|---|
-| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p3) | Nameplate PF 70 on page 4 vs Power Factor 67 in specifications on page 3 (also 67 on performance page 5); keeping nameplate value. |  |
-| CESSWDM3546-5 | rated_speed_rpm | contradiction | nameplate_vs_spec | 1775 (p4) | 1770 (p3) | Nameplate RPM 1775 on page 4 vs Speed 1770 rpm in specifications on page 3 and RPM 1770 on performance page 5; keeping nameplate value. |  |
-| ECS101M0H1DC4 | full_load_current_a | contradiction | nameplate_vs_spec | 2.400 A @ 230.0 V / 1.200 A @ 460.0 V (p2) | 1.05 (p5) | Specifications Current @ Voltage page 2 gives 1.200 A @ 460.0 V, while performance header page 5 lists Amps 1.05 at 460 V. Kept specification rated value. |  |
-| ECS101M0H1DC4 | service_factor | contradiction | other | 1.15 (p3) | 1.00 (p5) | Specifications Service Factor page 3 is 1.15, performance header page 5 lists S.F. 1.00. Kept specifications rated value. |  |
+| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p3) | Nameplate PF 70 on page 4 vs Power Factor 67 in specifications on page 3 (also 67 on performance page 5); keeping nameplate value. | real (Bhargavi) |
+| CESSWDM3546-5 | rated_speed_rpm | contradiction | nameplate_vs_spec | 1775 (p4) | 1770 (p3) | Nameplate RPM 1775 on page 4 vs Speed 1770 rpm in specifications on page 3 and RPM 1770 on performance page 5; keeping nameplate value. | real (Bhargavi: spec p3 prints 1770 as the speed) |
+| ECS101M0H1DC4 | full_load_current_a | contradiction | nameplate_vs_spec | 2.400 A @ 230.0 V / 1.200 A @ 460.0 V (p2) | 1.05 (p5) | Specifications Current @ Voltage page 2 gives 1.200 A @ 460.0 V, while performance header page 5 lists Amps 1.05 at 460 V. Kept specification rated value. | real (Bhargavi) |
+| ECS101M0H1DC4 | service_factor | contradiction | other | 1.15 (p3) | 1.00 (p5) | Specifications Service Factor page 3 is 1.15, performance header page 5 lists S.F. 1.00. Kept specifications rated value. | real (Bhargavi) |
 
 ## 4. Info flags (not queued)
 | type | cause | count |
@@ -70,4 +70,4 @@ EXTRA queued flags (4): check each against the PDF and mark real or false.
 | all 9 expected flags FOUND | PASS |
 | 3 PM motors: judgement / sync_speed on rated_speed_rpm | PASS |
 | ECS100T2H5EF4: image_read flags | PASS |
-| every EXTRA flag hand-checked by Bhargavi | (to do) |
+| every EXTRA flag hand-checked by Bhargavi | done: 4 real |

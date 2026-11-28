@@ -290,3 +290,10 @@ Building the code with Claude Code is fine; no organizer confirmation needed. Mu
 
 ## Phase 2 spec v2 (planning session, Nov 28 14:10 ET)
 Reviewed Phase 2 v1 against the Phase 1 code, docs 01–07 and today's decisions; rewrote it as v2 (changes listed in its §8). Costs everywhere moved to agent-v4's measured $0.00096/sheet (3 dev runs; estimate constant $0.00100): full run ≈ $3.30 (limit $4.00), plan ≈ $4.49 total incl. $0.29 spent, ≈ $3.50 headroom under the $8 stop. 07 §2.1 gains `agent.run_sheet(..., on_tool_call=None)` for live tool_call events.
+
+## Decision Nov 28 (Bhargavi): agent-v4 frozen (3-run variance check, eval/dev_variance_agent-v4.md)
+- Three agent-v4 runs on the same code (ad862d3; runs at ad862d3, 002c128, c7ac409): strict 96.9% (369/381) in all three; avg $0.00106 / $0.00091 / $0.00089 per sheet, **$0.00096 over 78 sheets** ($0.0745 total); cached input 62% → 82% as the cache warmed.
+- **9 expected queued flags: 27/27.** Real extras, queued in: CESSWDM3546-5 PF 2/3, CESSWDM3546-5 rated speed 1/3 (nameplate 1775 vs spec 1770; marked real), ECS101M0H1DC4 current 2/3, ECS101M0H1DC4 SF 2/3. When not queued they were still reported, typed expected_variation (info).
+- **False queued flags: 1 of 35** (run 1, CXT31004T-5 enclosure TEFC vs truncated "TEF").
+- **Known limit:** CXT31004T-5 frame 405TC vs 405TSC queued 0/3 (agent-v3 caught it once). No agent-v5.
+- Frozen: PROMPT_VERSION agent-v4, tag `agent-v4` on ad862d3 (the code all three runs used). Ledger total $0.2875.
