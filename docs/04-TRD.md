@@ -45,12 +45,14 @@ input: [user: packet text + "Extract and check the rated data for this motor."] 
 ```
 Loop: if the response has `function_call` items → run each tool → append `{"type":"function_call","call_id","name","arguments"}` then `{"type":"function_call_output","call_id","output"}`; for `get_page_image` also append a user message with the single-page PDF as `input_file`. Repeat. No function calls → parse the final message. Max 6 tool turns, then one "stop using tools and return the final JSON" turn. Phase 0 (agent2) measured: 1.1 tool calls per sheet, max 3; `get_page_image` used on 1 of 26 sheets; `search_document` used 0 times in agent2 (6 times in agent v1), so its behaviour is ported but lightly tested.
 
-### 2.2 Tools (ported from phase0/agent_phase0.py unchanged)
+### 2.2 Tools (ported from phase0/agent_phase0.py; changes listed below the table)
 | Tool | Args | Returns |
 |---|---|---|
 | `run_physics_check` | the 15 fields + motor_type, as strings | list of {check, result: PASS/FAIL/REVIEW/SKIP, detail}. Checks: rated vs synchronous speed 120·f/poles over every pole count (within 0.5 rpm → REVIEW; 80–100% of a synchronous speed → PASS; else FAIL), power balance HP·745.7 / (√3 or 1)·V·I·PF·η in 0.88–1.12 on the first rating group (SKIP if voltages and currents can't be paired), current falls as voltage rises, efficiency 50–99%, PF 30–100%, SF 1.0–1.5, insulation A/B/F/H, poles even 2–12, frequency 50/60. **DC branch** (motor type DC, §2.3): power balance HP·745.7 / (V·I·η) in 0.88–1.12 when efficiency is printed, else SKIP; no synchronous-speed, PF, poles or frequency checks |
 | `search_document` | query | up to 15 lines `pN: line` containing the query (case-insensitive) |
 | `get_page_image` | page (1-based) | "Page N of M is attached in the next message." + the page as `input_file` |
+
+Changes from Phase 0 (Phase 1, recorded in GATES Nov 28 U4 note): (1) the physics check always reads efficiency and PF as fractions before the range checks (Phase 0 did so only inside the power-balance block, giving a false "9370.0%" FAIL on any sheet without PF); (2) `run_physics_check` also takes `motor_type`, with one sentence appended to its description: "motor_type: AC or DC as the sheet states it, or empty if it doesn't say." Everything else Ember sees from the tools is unchanged.
 
 Tests (fixtures from tests/fixtures/dev_drafts.json): on the 26 textv3 drafts → 0 FAIL, 3 REVIEW (CFSSP5M3615T-E-G, ECS100T2H5EF4, ECS101M0H1DC4). Planted errors (research/phase0/planted_errors.py, base = the 23 drafts with no FAIL/REVIEW): sync speed copied 23/23 · currents 230/460 swapped 14/16 (only drafts with ≥2 currents) · kW typed as HP (×0.746) 21/23 · efficiency min(99.9, eff+9) 10/23 · current ×10 21/23 · PF/efficiency swapped 0/23.
 

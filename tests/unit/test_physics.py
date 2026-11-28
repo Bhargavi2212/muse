@@ -23,14 +23,13 @@ def test_fixture_has_the_26_dev_drafts() -> None:
 
 def test_dev_drafts_as_ac_give_0_fail_and_exactly_the_3_pm_reviews() -> None:
     """GATES round 6: 0 false FAILs on 26 correct drafts; REVIEW = the 3 permanent-magnet motors."""
-    fails, reviews = [], set()
+    fails, reviews = [], []
     for code, draft in DRAFTS.items():
         checks = physics_check(draft, "AC")
         fails += [(code, c["check"]) for c in _results(checks, "FAIL")]
-        if _results(checks, "REVIEW"):
-            reviews.add(code)
+        reviews += [code for _ in _results(checks, "REVIEW")]
     assert fails == []
-    assert reviews == PM_MOTORS
+    assert sorted(reviews) == sorted(PM_MOTORS)  # exactly 3 REVIEW results, one per PM motor
 
 
 def _dc(**over: str) -> dict[str, str]:
@@ -74,7 +73,6 @@ def test_dc_has_no_ac_only_checks_and_never_reviews_1800_rpm() -> None:
         "power_factor_range",
         "poles_value",
         "frequency_value",
-        "current_falls_as_voltage_rises",
     }
     assert not _results(checks, "REVIEW")
     assert {"efficiency_range", "service_factor_value", "insulation_class_value"} <= names
@@ -92,7 +90,7 @@ def test_unknown_turns_ac_only_fails_into_skip() -> None:
     draft = dict(DRAFTS["AEM3783-4"], rated_speed_rpm="900")  # doesn't fit 4 poles at 60 Hz
     assert _by_check(physics_check(draft, "AC"), "rated_speed_vs_synchronous")[0]["result"] == "FAIL"
     (sync,) = _by_check(physics_check(draft, "unknown"), "rated_speed_vs_synchronous")
-    assert sync["result"] == "SKIP" and "motor type unknown" in sync["detail"]
+    assert sync == {"check": "rated_speed_vs_synchronous", "result": "SKIP", "detail": "motor type unknown"}
 
 
 def test_unknown_keeps_reviews_and_shared_fails() -> None:
@@ -123,3 +121,17 @@ def test_ranges_read_percent_even_when_power_balance_is_skipped() -> None:
     assert eff["result"] == "PASS" and eff["detail"] == "89.5% (expected 50-99%)"
     no_eff = dict(DRAFTS["AEM3783-4"], efficiency_full_load_pct="")
     assert _by_check(physics_check(no_eff, "AC"), "power_factor_range")[0]["result"] == "PASS"
+
+
+def test_dc_keeps_current_falls_as_voltage_rises() -> None:
+    """TRD §2.2 excludes only sync speed, PF, poles and frequency for DC."""
+    ok = physics_check(_dc(voltage_v="90/180", full_load_current_a="10/5"), "DC")
+    assert _by_check(ok, "current_falls_as_voltage_rises")[0]["result"] == "PASS"
+    bad = physics_check(_dc(voltage_v="90/180", full_load_current_a="5/10"), "DC")
+    assert _by_check(bad, "current_falls_as_voltage_rises")[0]["result"] == "FAIL"
+
+
+def test_unknown_keeps_a_current_check_fail() -> None:
+    """current_falls_as_voltage_rises holds for AC and DC, so it is not AC-only: its FAIL stays."""
+    draft = dict(DRAFTS["AEM3783-4"], voltage_v="230/460", full_load_current_a="4/8")
+    assert _by_check(physics_check(draft, "unknown"), "current_falls_as_voltage_rises")[0]["result"] == "FAIL"
