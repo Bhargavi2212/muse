@@ -214,3 +214,71 @@ async def test_budget_stop_is_not_swallowed(
     ):  # type: ignore[arg-type,return-value]
         with pytest.raises(BudgetStop):
             await agent.run_sheet(sheet, run_id="r1", sheet_id="S1", motor_type_fallback=None)
+
+
+async def test_unexpected_tool_crash_is_a_sheet_error_with_what_was_done(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any], sheet: Path
+) -> None:
+    def broken_tool(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("pypdf choked")
+
+    monkeypatch.setattr(agent, "run_tool", broken_tool)
+    fake = fake_ember({("S1", 0): tool_response(("get_page_image", {"page": 1}))})
+    result = await _run(monkeypatch, fake, sheet)
+    assert result.status == "error" and "RuntimeError" in (result.error or "")
+    assert result.turns == 1 and result.usage["input_tokens"] == 100
+
+
+async def test_damaged_pdf_is_a_sheet_error(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any], tmp_path: Path
+) -> None:
+    bad = tmp_path / "bad.pdf"
+    bad.write_bytes(b"%PDF-1.4 not really")
+    result = await _run(monkeypatch, fake_ember({}), bad)
+    assert result.status == "error" and result.error and result.turns == 0
+
+
+async def test_attached_page_is_the_requested_page(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any], sheet: Path
+) -> None:
+    import io
+
+    from pypdf import PdfReader
+
+    fake = fake_ember(
+        {("S1", 0): tool_response(("get_page_image", {"page": 2})), ("S1", 1): final_response()}
+    )
+    await _run(monkeypatch, fake, sheet)
+    attached = fake.calls[1]["payload"]["input"][-1]["content"][0]
+    assert attached["filename"] == f"{sheet.stem}_page2.pdf"  # Phase 0 named pages after the PDF
+    page = PdfReader(io.BytesIO(base64.b64decode(attached["file_data"].split(",", 1)[1]))).pages[0]
+    assert "Frame | 213T" in page.extract_text()  # page 2 of the sheet, not page 1
+
+
+async def test_tool_arguments_are_echoed_back_exactly(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any], sheet: Path
+) -> None:
+    body = {
+        "status": "completed",
+        "usage": USAGE,
+        "output": [{"type": "function_call", "call_id": "c0", "name": "search_document", "arguments": ""}],
+    }
+    fake = fake_ember({("S1", 0): body, ("S1", 1): final_response()})
+    await _run(monkeypatch, fake, sheet)
+    assert fake.calls[1]["payload"]["input"][1]["arguments"] == ""
+
+
+async def test_invalid_final_keeps_its_trace(settings: config.Settings, sheet: Path) -> None:
+    """Real ember.call (MockTransport): a bad final is a sheet error and its request/response trace stays."""
+    bad = final_response('{"fields": {}}')
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=bad)
+
+    async with ember.session(run_id="r1", api_key="test-key-0000", transport=httpx.MockTransport(handler)):
+        result = await agent.run_sheet(sheet, run_id="r1", sheet_id="S1", motor_type_fallback=None)
+    assert result.status == "error" and "schema" in (result.error or "")
+    traces = list((settings.traces_dir / "r1").glob("*.jsonl"))
+    assert len(traces) == 1
+    record = json.loads(traces[0].read_text(encoding="utf-8").splitlines()[0])
+    assert record["response"]["output"][0]["content"][0]["text"] == '{"fields": {}}'

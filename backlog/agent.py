@@ -3,19 +3,23 @@
 Loop ported from research/phase0/agent_phase0.py `run_sheet`: send the packet; for every function_call run the
 tool, echo the call and its output back; page images go in one user message after that turn's outputs; at most
 MAX_TOOL_TURNS tool turns, then one "stop using tools" turn. The final message must be valid schema agent-v3.
-One sheet's failure is a status=error result with its trace kept (07 §4); BudgetStop is raised to the caller.
+One sheet's failure is a status=error result with its trace kept (07 §4): API errors, a bad final answer, and
+any unexpected exception (logged with its traceback). BudgetStop and cancellation propagate to the caller.
+`turns` = API calls made for the sheet (Phase 0 counted distinct tool turns + 1; they differ only when no
+final answer arrives after the stop turn).
 """
 
 import json
 import logging
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, cast
 
 import jsonschema
 
 from backlog import config, ember, intake
-from backlog.errors import EmberError, SchemaError
+from backlog.errors import BudgetStop, EmberError, SchemaError
 from backlog.models import AgentFinal, SheetResult, ToolCall, Usage
 from backlog.prompt import build_instructions
 from backlog.tools import FIELDS, TOOLS, run_tool
@@ -120,28 +124,36 @@ def _add_usage(total: Usage, body: JsonObject) -> None:
     total["reasoning_tokens"] += int((out.get("reasoning_tokens") if isinstance(out, dict) else 0) or 0)
 
 
-async def run_sheet(
+@dataclass
+class _State:
+    """What one sheet's conversation has produced so far (kept even if it fails part-way)."""
+
+    usage: Usage = field(
+        default_factory=lambda: Usage(input_tokens=0, cached_tokens=0, output_tokens=0, reasoning_tokens=0)
+    )
+    calls: list[ToolCall] = field(default_factory=list)
+    raw: str | None = None
+    error: str | None = None
+    turns: int = 0
+
+
+async def _converse(
     pdf: Path,
     *,
     run_id: str,
     sheet_id: str,
     motor_type_fallback: Literal["AC", "unknown"] | None,
-) -> SheetResult:
-    """Run the agent on one sheet inside an `ember.session`. BudgetStop propagates; other failures → error."""
-    started = time.monotonic()
+    state: _State,
+) -> None:
+    """The TRD §2.1 loop; fills `state`. EmberError ends it with state.error; anything else propagates."""
     packet = intake.packet_text(pdf)
     sheet_sha = intake.sha256(pdf)
     inputs: list[object] = [{"role": "user", "content": [
         {"type": "input_text", "text": config.PACKET_TEXT_PREFIX + packet},
         {"type": "input_text", "text": USER_TASK},
     ]}]  # fmt: skip
-    usage: Usage = {"input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0}
-    calls: list[ToolCall] = []
-    raw: str | None = None
-    error: str | None = None
-    turns = 0
     for turn in range(config.MAX_TOOL_TURNS + 1):
-        turns = turn + 1
+        state.turns = turn + 1
         if turn == config.MAX_TOOL_TURNS:
             inputs.append({"role": "user", "content": [{"type": "input_text", "text": STOP_TOOLS}]})
         try:
@@ -154,7 +166,7 @@ async def run_sheet(
                 sheet_sha=sheet_sha,
             )
         except EmberError as exc:
-            error = str(exc)
+            state.error = str(exc)
             log.warning(
                 "sheet %s: Ember call failed on turn %d: %s",
                 sheet_id,
@@ -163,19 +175,19 @@ async def run_sheet(
                 extra={"sheet_id": sheet_id, "event": "sheet_api_error"},
             )
             break
-        _add_usage(usage, body)
+        _add_usage(state.usage, body)
         items = _items(body)
         function_calls = [i for i in items if i.get("type") == "function_call"]
         if not function_calls:
-            raw = _message_text(items)
+            state.raw = _message_text(items)
             break
         images: list[tuple[int, str]] = []
         for fc in function_calls:
             name, call_id = str(fc.get("name", "")), str(fc.get("call_id", ""))
-            arguments = str(fc.get("arguments") or "{}")
-            inputs.append({"type": "function_call", "call_id": call_id, "name": name, "arguments": arguments})
+            raw_args = fc.get("arguments", "{}")  # echoed back exactly as Ember sent it (Phase 0)
+            inputs.append({"type": "function_call", "call_id": call_id, "name": name, "arguments": raw_args})
             try:
-                args = json.loads(arguments)
+                args = json.loads(str(raw_args or "{}"))
             except json.JSONDecodeError:
                 args = {}
             args = args if isinstance(args, dict) else {}
@@ -186,7 +198,7 @@ async def run_sheet(
             if image is not None:
                 images.append(image)
             inputs.append({"type": "function_call_output", "call_id": call_id, "output": output})
-            calls.append(
+            state.calls.append(
                 {
                     "turn": turn,
                     "tool": name,
@@ -203,38 +215,63 @@ async def run_sheet(
                     "content": [
                         {
                             "type": "input_file",
-                            "filename": f"{sheet_id}_page{page}.pdf",
+                            "filename": f"{pdf.stem}_page{page}.pdf",
                             "file_data": f"data:application/pdf;base64,{b64}",
                         }
                     ],
                 }
             )
+
+
+async def run_sheet(
+    pdf: Path,
+    *,
+    run_id: str,
+    sheet_id: str,
+    motor_type_fallback: Literal["AC", "unknown"] | None,
+) -> SheetResult:
+    """Run the agent on one sheet inside an `ember.session`. BudgetStop propagates; other failures → error."""
+    started = time.monotonic()
+    state = _State()
+    try:
+        await _converse(
+            pdf, run_id=run_id, sheet_id=sheet_id, motor_type_fallback=motor_type_fallback, state=state
+        )
+    except BudgetStop:
+        raise
+    except Exception as exc:  # 07 §4: one sheet's failure never stops a run; recorded with its traceback
+        log.exception(
+            "sheet %s: unexpected %s",
+            sheet_id,
+            type(exc).__name__,
+            extra={"sheet_id": sheet_id, "event": "sheet_crash"},
+        )
+        state.raw, state.error = None, f"unexpected {type(exc).__name__}: {exc}"
     final: AgentFinal | None = None
-    if raw is not None:
+    if state.raw is not None:
         try:
-            final = parse_final(raw)
+            final = parse_final(state.raw)
         except SchemaError as exc:
-            error = str(exc)
-    elif error is None:
-        error = f"no final answer after {turns} turns"
-    session = ember.current_session()
+            state.error = str(exc)
+    elif state.error is None:
+        state.error = f"no final answer after {state.turns} turns"
     result = SheetResult(
         status="done" if final is not None else "error",
         final=final,
-        raw=raw,
-        tool_calls=calls,
-        usage=usage,
-        cost_usd=round(session.cost_for(sheet_id), 6),
+        raw=state.raw,
+        tool_calls=state.calls,
+        usage=state.usage,
+        cost_usd=round(ember.current_session().cost_for(sheet_id), 6),
         seconds=round(time.monotonic() - started, 1),
-        turns=turns,
-        error=error,
+        turns=state.turns,
+        error=state.error,
     )
     log.info(
         "sheet %s %s: %d turns, %d tool calls, $%.5f",
         sheet_id,
         result.status,
-        turns,
-        len(calls),
+        result.turns,
+        len(result.tool_calls),
         result.cost_usd,
         extra={"sheet_id": sheet_id, "event": "sheet_done"},
     )
