@@ -1,0 +1,167 @@
+# Datasheet Backlog: Technical Requirements (TRD) v2
+
+Doc 4 of 7 · aligned with 01-PRD v3.1, 02-UI/UX v2.1, 03-APP-FLOW v2, 05-BACKEND-SCHEMA v2, 06-IMPLEMENTATION-PLAN v2 · Nov 28, 2026
+Architecture, the Ember agent contract, normalisation and register rules, API, replay format, exports, budget and the evaluation harness. Tables: 05-BACKEND-SCHEMA. Rules for code: `../CLAUDE.md`.
+
+---
+
+## 1. Architecture
+
+### 1.1 Stack
+| Part | Choice | Why |
+|---|---|---|
+| Backend | Python 3.12 (uv), FastAPI + pydantic v2, httpx (async), pypdf (text), **pypdfium2** (page renders; pdftoppm isn't installed on Windows), openpyxl (XLSX), Typer (CLI), jsonschema | Phase 0 is Python; async fits fan-out |
+| Store | SQLite (WAL mode) | Zero setup; enough for 3,300 sheets; easy to ship to replay |
+| Live updates | Server-Sent Events | One-way stream is all the live view needs |
+| Frontend | React + Vite + TypeScript, Tailwind | Not Streamlit; static build for replay |
+| Page view | **PNG page renders** (served by the API in live mode, static files in replay). No pdf.js: replay doesn't host PDFs | One path for live and replay |
+| Replay hosting | Static site (Vercel or GitHub Pages) | $0 per visit, no key exposed |
+| CLI | `backlog` (Typer) | Runs, evals, exports without the UI |
+
+### 1.2 Repo layout
+The full tree, layer rules (who may import whom), public function signatures, web app structure and conventions are in **07-ENGINEERING-STANDARDS** §1–§8 (one source; not repeated here). CLI commands: `run | status | register-load | register-compare | export | eval-dev | eval-sealed | eval-xvendor | baseline | flag-sample | replay-export | serve`.
+
+### 1.3 Paths outside the repo (never committed; set in `.env`, defaults shown)
+| Name | Default | What |
+|---|---|---|
+| `PHASE0_DIR` | `../phase0` | Phase 0 workspace |
+| `BACKLOG_DEV_DIR` | `$PHASE0_DIR/data` | 26 dev PDFs + dev keys (`<catalog>.pdf`, `<catalog>.json`) |
+| `CORPUS_DIR` | `$PHASE0_DIR/cc/pdf` | 3,976 Baldor PDFs, named `<catalog>.pdf` |
+| `CORPUS_MANIFEST` | `$PHASE0_DIR/cc/manifest_ac_motors.txt` | the 3,277 AC motors (SHA-256 in GATES); in scope |
+| `DC_MANIFEST` | `$PHASE0_DIR/cc/manifest_unsupported.txt` (file name kept so its GATES hash still matches) | 156 DC-or-unclear motors; in scope since Nov 28 10:05; a fallback for motor type only (§2.3) |
+| `SEALED_KEYS` | `$PHASE0_DIR/eval/eval_keys_200.json` | **SEALED**; read only by eval-sealed and register-load --sealed after the lock |
+| `DATA_DIR` | `./data` (git-ignored) | SQLite, traces, page renders, exports, ledger |
+
+## 2. Ember agent contract
+
+### 2.1 Request (every turn)
+```
+POST https://api.meta.ai/v1/responses
+model: "muse-ember-1.0" · store: false · reasoning.effort: "minimal" · max_output_tokens: 8000
+prompt_cache_key: "backlog-agent-v3"     (shared prefix: instructions + tools)
+tools: [run_physics_check, search_document, get_page_image] · tool_choice: "auto"
+text.format: json_schema, strict: true, schema = §2.3
+input: [user: packet text + "Extract and check the rated data for this motor."] + prior function_call / function_call_output items
+```
+Loop: if the response has `function_call` items → run each tool → append `{"type":"function_call","call_id","name","arguments"}` then `{"type":"function_call_output","call_id","output"}`; for `get_page_image` also append a user message with the single-page PDF as `input_file`. Repeat. No function calls → parse the final message. Max 6 tool turns, then one "stop using tools and return the final JSON" turn. Phase 0 (agent2) measured: 1.1 tool calls per sheet, max 3; `get_page_image` used on 1 of 26 sheets; `search_document` used 0 times in agent2 (6 times in agent v1), so its behaviour is ported but lightly tested.
+
+### 2.2 Tools (ported from phase0/agent_phase0.py unchanged)
+| Tool | Args | Returns |
+|---|---|---|
+| `run_physics_check` | the 15 fields + motor_type, as strings | list of {check, result: PASS/FAIL/REVIEW/SKIP, detail}. Checks: rated vs synchronous speed 120·f/poles over every pole count (within 0.5 rpm → REVIEW; 80–100% of a synchronous speed → PASS; else FAIL), power balance HP·745.7 / (√3 or 1)·V·I·PF·η in 0.88–1.12 on the first rating group (SKIP if voltages and currents can't be paired), current falls as voltage rises, efficiency 50–99%, PF 30–100%, SF 1.0–1.5, insulation A/B/F/H, poles even 2–12, frequency 50/60. **DC branch** (motor type DC, §2.3): power balance HP·745.7 / (V·I·η) in 0.88–1.12 when efficiency is printed, else SKIP; no synchronous-speed, PF, poles or frequency checks |
+| `search_document` | query | up to 15 lines `pN: line` containing the query (case-insensitive) |
+| `get_page_image` | page (1-based) | "Page N of M is attached in the next message." + the page as `input_file` |
+
+Tests (fixtures from tests/fixtures/dev_drafts.json): on the 26 textv3 drafts → 0 FAIL, 3 REVIEW (CFSSP5M3615T-E-G, ECS100T2H5EF4, ECS101M0H1DC4). Planted errors (research/phase0/planted_errors.py, base = the 23 drafts with no FAIL/REVIEW): sync speed copied 23/23 · currents 230/460 swapped 14/16 (only drafts with ≥2 currents) · kW typed as HP (×0.746) 21/23 · efficiency min(99.9, eff+9) 10/23 · current ×10 21/23 · PF/efficiency swapped 0/23.
+
+### 2.3 Output schema (schema "agent-v3")
+```
+{
+  motor_type: { value: enum["AC","DC",""], page: integer },      // as the sheet states it; "" if it doesn't say
+  fields: { <field>: { value: string, page: integer } }          // the 15 scored fields:
+           (catalog_number, rated_power_hp, voltage_v, frequency_hz, full_load_current_a, rated_speed_rpm,
+            number_of_poles, frame, enclosure, efficiency_full_load_pct, insulation_class, service_factor,
+            power_factor_pct, phase, nema_design_code); value "" and page 0 when not printed
+  flags: [ { type: enum[contradiction, check_fail, judgement, image_read, expected_variation],
+             cause: enum[perf_header_enclosure, printed_zero, nameplate_vs_spec, sync_speed, other],
+             field: string, detail: string,
+             chosen_value: string, chosen_page: integer, other_value: string, other_page: integer } ]
+}
+```
+`register_mismatch` flags and `enclosure_naming` info flags are created by code (§2.5), never by Ember.
+**Motor type used by checks and exports** = Ember's `motor_type`; if "", the manifest's (AC list → AC; DC/unclear list → unknown, physics runs both branches and reports SKIP where they disagree). If Ember and the manifest disagree, code adds an info flag (type judgement, cause other, source code) with both.
+
+### 2.4 Instructions (PROMPT_VERSION "agent-v3"), exact text
+Built from research/phase0 (`AGENT_INSTRUCTIONS` = `INSTRUCTIONS_V3` + the agent block) with these edits, and nothing else:
+1. In the INSTRUCTIONS_V3 part, **delete**: `source_page = the page number where most values were found.`
+2. **Replace** `catalog_number = the catalog number printed in the packet header ('CUSTOMER INFORMATION PACKET <catalog number>'), never the motor type code like '3416M'.` **with** `catalog_number = the catalog number printed in the packet header ('CUSTOMER INFORMATION PACKET <catalog number>') or, on other vendors' sheets, the catalog or model number; never the motor type code like '3416M'.`
+3. **Append** after the insulation_class sentence: `motor_type = AC or DC as the sheet states it (phase count, VAC, 'DC', armature/field ratings); empty if the sheet does not say. For every field, also give the page number where you read the value (0 if it is not printed).`
+4. In step 2, **replace** `Call run_physics_check with your draft.` **with** `Call run_physics_check with your draft, including motor_type.`
+5. **Replace step 4 entirely** with:
+```
+4. Return the final JSON. flags = one entry per finding per field, each with a type and a cause:
+- contradiction: two places on the sheet print different values for the same property (not a nameplate value vs a load-table or test value). chosen_value/chosen_page = the value you keep and where; other_value/other_page = the other one. cause = perf_header_enclosure when a performance-data page header shows a different enclosure than the specifications page or nameplate; printed_zero when a rating is printed as 0 where a real value is expected (other_value '0', chosen_value = the value you used instead, e.g. from the 100% load column); nameplate_vs_spec when the nameplate and the specifications page disagree; otherwise other.
+- expected_variation: a nameplate/rated value vs a load-table or test value. Keep the nameplate value. cause = other.
+- judgement: a REVIEW you resolved by reading the sheet; detail cites the words and page that decided it. cause = sync_speed when the rated speed equals synchronous speed; otherwise other.
+- image_read: a value you could only read from a page image; chosen_page = that page. cause = other.
+- check_fail: a FAIL you could not resolve from the sheet. cause = other.
+A finding that touches two fields is two flags. Empty list only if every check passed and nothing above happened. Do not call tools you do not need.
+```
+Steps 1 and 3 are unchanged. Re-measured on the 26 dev sheets before freezing (06 Phase 1); the frozen commit is tagged `agent-v3`.
+
+### 2.5 Normalise and register compare
+- Units stored separately from values: HP (plus kW = HP × 0.7457), V, A, Hz, rpm, %. Multi-rating values keep their order ("230/460", "3.6/1.8"; "//" separates frequency groups).
+- **Enclosure:** `value_raw` as printed; `value_norm` = family (TEFC, TENV, TEAO, ODP, …) via the Phase 0 map (XPFC→TEFC, XPNV→TENV, OPSB/OPEN/DP→ODP); `sheets.explosion_proof` = code starts with XP.
+- **Register compare,** per field with a register row, rules in this order (first match wins):
+  1. Equal (numbers within the strict scorer's tolerances; text exact after case/space normalising) → nothing.
+  2. **Enclosure** (never reaches rule 3): same family **and** same explosion-proof status, different code → info flag, cause `enclosure_naming`. Family or explosion-proof differs → `register_mismatch` (queued). CCPX18346T: XPFC (explosion-proof) vs TEFC → queued.
+  3. **Load-table value** (only rated_speed_rpm, full_load_current_a, efficiency_full_load_pct, power_factor_pct): the register number appears in a load-characteristics / performance-test table row for the same property (a page whose text has "Load Characteristics" or "Performance", on a line starting with Speed / Line amperes / Efficiency / Power Factor) → `expected_variation`, info. Anywhere else on the sheet does not count.
+  4. Otherwise → `register_mismatch` (queued): chosen_value/page = the sheet's value; other_value = register value; other_page 0; detail names the register source.
+
+### 2.6 Register loading
+- `backlog register-load dev` → reads `$BACKLOG_DEV_DIR/<catalog>.json` (Baldor product JSON), maps labels → fields with Phase 0 `KEY_MAP`, joins multiple values with " ; " (same as Phase 0 `answer_key()`), source = "Baldor product database (saved Nov 26)".
+- `backlog register-load csv <file>` → columns `catalog,field,value,source` (for a plant's own register).
+- `backlog register-load --sealed` → refuses unless `eval/sealed.lock` exists; then same as dev from `$SEALED_KEYS`.
+- `backlog register-compare <run_id>` → re-runs §2.5 on stored results (code only, $0); replaces code-made flags, keeps resolved ones.
+
+## 3. API (FastAPI)
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /corpora | prepared corpora with sheet counts (baldor 3,433; dev 26; xvendor ~100, 49 keyed) |
+| POST | /runs/estimate | {corpus or folder} → found, AC / DC-or-unclear / not a motor datasheet, duplicates, with/without text, register rows matched, est $, budget left |
+| POST | /runs | start {corpus or folder, concurrency, trial_n?} → run id (refuses over budget) |
+| GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
+| GET | /runs/{id}/events | SSE: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done}` |
+| POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
+| GET | /runs/{id}/sheets?status=&cursor= | sheet rows (live feed, Errors filter) |
+| GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |
+| GET | /sheets/{id}/pages/{n}.png | page render (pypdfium2, cached) |
+| GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
+| GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags, grouped by type → cause, with counts |
+| POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → status + one audit row (Skip is UI-only) |
+| GET | /exports/{run}/{kind} | register.csv, register.xlsx, maximo.csv, queue.csv, report.md, trace.jsonl |
+| GET | /budget | spent (ledger), stop, left |
+| GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
+
+Agent-trail chip text = `tool_calls.note`, same strings as Phase 0: `check: all pass` · `check: 1 not passed [rated_speed_vs_synchronous:REVIEW]` · `search 'FLA' → 3 lines` · `page 4`; then one chip per flag (`⚖ judgement`, `🖼 image`, `⚠ contradiction`).
+
+## 4. Exports
+- **Register (CSV/XLSX):** one row per sheet: catalog, vendor, each field (normalised + unit), page per field, state per field, explosion_proof, flags count, source file sha256.
+- **Maximo spec CSV:** ASSETNUM (catalog no. until tags are matched), CLASSSTRUCTUREID ("MOTOR-AC" or "MOTOR-DC" by motor type), ASSETATTRID (RATEDHP, VOLTAGE, FLA, RPM, POLES, FRAME, ENCLOSURE, EFF, INSCLASS, SF, PF, PHASE, NEMADESIGN, FREQ), ALNVALUE, NUMVALUE, MEASUREUNITID. Single numeric value → NUMVALUE; multi-rating ("230/460") or text → ALNVALUE. Accepted values only by default.
+- **Queue CSV:** queued flags (open and resolved) with values, pages, actions.
+- **Report (MD):** run summary, cost, cached share, flags by type and cause.
+- **Public trace (trace.jsonl):** every API request/response with keys removed and the **packet text replaced by `{sha256, pages}`** (GATES Nov 28 §6). Full traces stay in `DATA_DIR/traces/`.
+
+## 5. Budget and reliability
+- Prices: input $0.10/M, cached input $0.004/M, output $0.50/M (reasoning counted in output).
+- Ledger opens at the Phase 0 spend, $0.1576. **Hard stop $8.00** in `ember.py`; estimate before every run (§3, ×1.10 margin); at the stop the run pauses and can't resume.
+- **Planned spend:** dev re-measure $0.03 · trial 100 $0.08 · full run 3,433 ≈ $2.61 · sealed $0 (scores full-run outputs) · cross-vendor 70 $0.06 · register explanations (P1) $0.10 · computer-use clip ≈ $0.10 · demo reruns $0.20 · spare $0.19 → **$3.37 + $0.16 Phase 0 = $3.53; $4.47 headroom; pumps TBD after the data hunt**. ($0.00076/sheet is the agent2 number; schema agent-v3 is confirmed by eval-dev.)
+- 90 s timeout; retry 429/500/503 with Retry-After; two hangs in a row → sheet status=error, retried at the end; every hang recorded as billed at **$0.002** (Phase 0 used $0.001; raised on purpose, agent calls are larger).
+- Concurrency 32 (rate limit 3,000 RPM; ~4 s per sheet → ~8 sheets/s → full run ~7 min). Back off on 429s.
+
+## 6. Replay format (`web/public/replay/`)
+| File | Shape |
+|---|---|
+| `run.json` | same as `GET /runs/{id}` + `recorded_at`, `duration_s` |
+| `events.jsonl` | the SSE events with `t` (seconds from start), in order |
+| `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
+| `queue.json` | same as `GET /queue?run=` |
+| `evidence.json` | same as `GET /evidence` |
+| `pages/<sheet_id>/<n>.png` + `pages.txt` | renders for the ~40 demo/evidence sheets only, each with its vendor PDF URL |
+
+## 7. Evaluation harness
+| Command | Set | Rules |
+|---|---|---|
+| `backlog eval-dev` | 26 dev sheets | Any number of times. Writes `eval/dev_<commit>.md`: summary table (same columns as Phase 0 summary.md), per-field table, page-check rate, **every queued flag**, cost/cached share. Committed as `eval(dev): …` |
+| `backlog eval-sealed --run <full_run_id>` | all 200 sealed | Verifies SHA-256 (eval/SEALS.md); run must have prompt_version agent-v3; scores that run's outputs ($0); reports per sheet how many fields had a key value (so a label the KEY_MAP doesn't know shows up as 'unscored', never silently); writes `eval/sealed_results.md` + `eval/sealed.lock`; refuses if the lock exists. **After the lock, the key file is committed** to `eval/` so anyone can check its SHA-256 against the seal |
+| `backlog eval-xvendor` | cross-vendor motor sheets (count: GATES, Bhargavi's decision) across 3 layouts: AutomationDirect template, WEG, TECO | Keys hand-written by Bhargavi, hashed and committed before the run; results reported per layout |
+| `backlog baseline` | dev + sealed + xvendor | Template parser: regex over Baldor "Label \| value" lines in the packet text; same scorer. Spec TBD in Phase 4 |
+| `backlog flag-sample --run <id>` | 30 random queued flags (seed 20261128) | Exports a CSV for hand checking against the PDF; precision published with page links |
+**Scorer** = Phase 0 strict scorer (exact value sets; extra-but-printed reported separately). **Page check** (new, reported separately, not part of accuracy): a value's numbers appear in the text of its stated page, or the field is marked from_image.
+
+## 8. Computer use (F17, Phase 5): Ember enters checked values into a real CMMS screen
+- **Tool:** Meta's built-in computer tool (`{"type":"computer", …}` in `tools`, per Meta's API docs as read by Claude Code on Nov 28; exact parameters to be confirmed from the docs before coding). Ember returns `computer_call` actions; our driver executes them and sends back `computer_call_output` with a screenshot. Limits per Meta's docs (to confirm): ~29 call/output pairs per stateless replay, screenshots ≤ 25 MiB.
+- **Driver:** `backlog/computer.py`, runs on Bhargavi's Windows machine: screenshot → action (click, type, key, scroll) → screenshot, nothing else; stops after N steps or on any dialog it doesn't expect.
+- **Target:** a **real** CMMS running locally with a test database (candidates: an open-source CMMS such as openMAINT or Atlas CMMS; chosen with Bhargavi in Phase 5). Never a fake page made to look like Maximo.
+- **Task:** open asset CEWDM4419T (created for the demo), fill the spec fields from the register export, save. Values come only from accepted fields.
+- **Every call goes through `ember.py`** (budget + ledger), every step is in the public trace (screenshots kept locally, hashed in the public trace). Budget ≈ $0.10.

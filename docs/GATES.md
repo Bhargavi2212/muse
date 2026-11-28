@@ -1,0 +1,255 @@
+# Muse Ember Hackathon: GATES.md (hackathon-gates v7)
+Run: Nov 26, 2026, 12:45 PM ET · Idea: Datasheet Backlog · Due Dec 2, 9:00 PM ET (6.3 days left)
+Rule: each step needs written evidence; missing evidence = FAIL.
+
+## Step 1: judging mode: ONLINE (async, Dec 3–6)  [PASS]
+Evidence: details page. Judged on a 3-min video, public repo, description, token trace, usage screenshot.
+
+## Step 2: prize list  [PASS]
+- Only 2 prizes, $2,500 each, no bonus/special slots. One project can win both.
+- TARGET: **Scale the Real World**: "solving a real, messy problem at a scale, speed, or unit cost that only works because of Ember."
+- Secondary: Best Frontier Build: "most impressive, technically ambitious or unexpected project built with Muse Ember."
+- Judging: Impact 30 / Use of Meta AI Tooling 25 / Demo 25 / Technical Depth 20.
+
+## Step 3: newest feature  [PASS]
+- Muse Ember (launched Nov 9): native PDF/image/audio/video input, reasoning effort minimal→max, strict JSON schema, prompt caching ($0.004/M cached input), Files API, tool calling. Muse Code (/export trajectory).
+- Sponsor pattern (Muse Ember cookbook): a planner model, then a fan-out of many small Ember workers. Use Ember in both roles (rule: Ember is the only model).
+
+## Step 4: candidates  [PASS, with a note]
+- (Scale the Real World) × (Ember fan-out over native PDFs) × (plant maintenance engineer with a datasheet backlog).
+- "Lives inside the sponsor's product": N/A (API event).
+
+## Step 5: kill test  [AT RISK]
+- Plain prompt / generic tool: one Ember call per sheet IS close to a plain prompt. The edge has to be the register-ready output (tag match, units, CFIHOS/Maximo format) + checks + measured accuracy.
+- **Cheap-model test (as the skill states it): "would it be just as affordable with a bigger model?"** For a one-time backlog of 2,000 sheets, a bigger model costs ~$30–100. A plant would pay that. So "only works because of Ember" is WEAK for a one-time cleanup.
+  - Makes it pass: frame it as **continuous** (every new or revised datasheet, every vendor package at handover, across many plants or an EPC's whole library) and show the per-sheet cost at that volume. Or run on a much larger corpus.
+- Existing tools: LlamaExtract, LandingAI, Reducto, Verdantis. Edge = the step after extraction (register + checks + import file) + price. Plausible, not proven.
+- Real data by deadline: **NO EVIDENCE YET.** No datasheet downloaded, no Ember call made.
+
+## Step 6: polish feasibility  [FAIL: no evidence]
+- Needed: working product, live link with a $0 replay, real numbers from our own runs, screenshots, clean docs.
+- Data feasibility: unproven (Grundfos/Baldor/Siemens bulk download, licence terms, answer-key source).
+- Hours: 6 days alongside other commitments. Not budgeted.
+- Action: Phase 0 today. Download 50 mixed sheets and run 5–20 through Ember: real cost per sheet, accuracy on known values, PDF/scan behaviour.
+
+## Step 7: best in lane  [FAIL: can't claim yet]
+Competitor review kept private (moved Nov 28, Bhargavi's decision): our lane is crowded, and the gates rule says that's fine if we're the best in it. Our edges: the industrial domain, standards-based import output, physics checks, an agent that finds contradictions.
+
+## Step 8: build order  [FAIL: behind]
+- "Judge-visible surface works by end of first quarter" = ~Nov 25 midday. We have no code and no data.
+- Recovery: day 1 (today/tomorrow) gives a real run on real sheets producing the register file, with a rough demo recorded. Deploy the replay link by Nov 29. Polish before features.
+
+## Steps 9–10: write-up and video  [LATER]
+Write-up 5–7k chars, 5+ screenshots, first line plain, Meta feature names exact, own measured numbers, target prize named. Video ~3 min, a full live end-to-end run on real data, feature names said aloud, own voice.
+
+## Correction to this morning's recommendation
+"What NOT to use" in v7: avoiding crowded lanes and judging by the cleverness of the idea both show no signal. Core truth: "choose the idea you can finish to production polish, not the most impressive one."
+→ "Ember writes a parser per vendor layout" is the clever option and adds build risk. Demote it to a STRETCH, tried only on the most templated vendor (Baldor TECH sheets) if Phase 0 goes well.
+→ Core plan: Ember reads every sheet natively (scans and bilingual included) at scale, Ember re-checks values that fail a physics check, code does the math and the import file. Win on polish + evidence + a live run.
+
+---
+## Phase 0 evidence (Nov 26, 1:30 PM): Steps 5–6 updated
+Data: 26 real Baldor/ABB motor info packets (8–10 pages each) from 9 categories. Answer key = Baldor's own product database (baldor.com/api/products/<id>), saved and fingerprint-checked. Total spend: **$0.0313** (41 calls).
+
+| What Ember got | Accuracy vs vendor data | Missing | Wrong | $/sheet | Input tokens |
+|---|---|---|---|---|---|
+| Full packet, effort minimal (5 sheets) | **97.3%** (72/74) | 0 | 2 | $0.0027 | ~26,000 |
+| Pages 1–2, minimal (5) | 82.4% | 12 | 1 | $0.0008 | ~5,900 |
+| Page 1 only, minimal (26) | 44.9% | 199 | 11 | $0.0004 | ~2,940 |
+| Page 1 only, low (5) | 45.9% | 40 | 0 | $0.0006 | ~2,940 |
+
+What it means:
+- **Page 1 is a cover sheet** (just the description line). The specs are mostly on page 3, sometimes page 2. "Missing" = Ember correctly left blank what isn't on the page. **It didn't guess**: 199 missing vs 11 wrong.
+- Of the 2 "wrong" on the full packet:
+  - CTM1763T efficiency: the datasheet prints 88 / 85.2 (two speeds); Baldor's database says 91.7, which **appears nowhere in the PDF**. Ember was right about the document; the vendor's database disagrees with the vendor's own datasheet. That's a real data-quality catch and a demo moment.
+  - CEWDM3546-H current: Ember gave the 230/460 V values; the key also lists 208 V. Partial.
+- Remaining page-1 errors are mostly naming: enclosure XPFC/XP/OPSB/OPEN (vendor codes) vs the database's TEFC/ODP. That's the normalisation layer's job. Ember read "N" from the description as a design code twice (a small guess).
+- Reasoning tokens at minimal: ~180 per call (≈60% of output); "low" doubles them for no gain here. **Use minimal.**
+- Speed: ~4–6 s per call, sequential. Rate limit 3,000 req/min, so 1,000 sheets in parallel takes minutes.
+
+Cost math (measured, not guessed):
+- Full packet: $0.0027/sheet → 1,000 sheets ≈ $2.70; 2,000 ≈ $5.40 (too close to the $8 stop).
+- Spec page only (code finds the page, Ember reads it): ≈ $0.0004–0.0005/sheet → 2,000 ≈ $1. **Next test.**
+
+Data access:
+- Baldor's site blocks scripted downloads. The PDFs came through the browser with the user saving them. A 1,000+ sheet run can't rely on scraping Baldor → **still OPEN for Step 6**: need a source that allows bulk use, or a smaller honest scale.
+
+Gate status now:
+- Step 5 (kill test): extraction works on real data with an independent answer key → PASS on "works with real data". The cheap-model argument still needs the "continuous" framing.
+- Step 6 (polish feasibility): accuracy and cost PROVEN on 26 sheets; bulk data source still UNPROVEN.
+
+### Bulk data source search (Nov 26, 1:40 PM): Step 6 still OPEN
+- Baldor/ABB: real datasheets + the vendor's own spec database (ideal answer key), but the site blocks scripted downloads. Fine for a hand-collected eval set (26 now); NOT a legitimate 1,000+ bulk source.
+- AAS-RAIL paper (arXiv 2609.07334): 200 datasheet ↔ Asset Administration Shell pairs from 4 manufacturers (electrical engineering + fluid power). The repo (github.com/janek-gross/aas-rail, MIT) has the code but NOT the data; the sample names show Wago and Festo. Lead: those manufacturers publish AASX "digital nameplate" files next to their PDFs, which would be a machine-readable answer key by industry standard. Terms and bulk access unchecked.
+- Stanford hardware datasheets (Zenodo 4558344): open archive of PDF datasheets (transistors, op-amps, circular connectors), 3.8 GB. Openly downloadable, but electronics, not plant equipment. Fallback only.
+- Next check: does Festo/Wago (or another vendor) allow bulk download of PDF + AASX? If not: an honest smaller scale (hundreds of sheets, collected by hand) + the "continuous" framing (cost per new sheet), not a 2,000-sheet scrape.
+
+### Bulk source FOUND (Nov 26, 2:00 PM): Common Crawl
+- Common Crawl = the public web archive; its terms allow reuse, and fetching from it doesn't touch vendor servers at all.
+- Its index lists Baldor's own datasheet packets: www.baldor.com/api/products/<id>/infopacket, archived as full PDFs (~0.5–1 MB; CC cuts files at 1 MB, and most packets fit). It also holds Baldor nameplate PDFs.
+- Measured: **85 unique motor packets in the latest crawl alone; 148 unique after 1.5 crawls.** ~100+ crawls exist → likely 1,000+ unique Baldor packets. Other vendors (Grundfos, WEG, KSB, Flowserve, Emerson) have so many PDFs that the index times out on a whole-domain query; they need page-by-page queries (doable from a script).
+- Bonus corpus: SafeDocs CC-MAIN-2021-31-PDF-UNTRUNCATED (≈8M PDFs refetched untruncated, public on digitalcorpora.org) for mixed/old/scanned vendor sheets.
+- Answer key at scale: the API JSON doesn't seem to be archived. Next check: Baldor /catalog/<id> HTML pages (server-rendered spec table) in CC. The index returned 503 when queried from the browser; retry from a script. The hand-collected 26 keys (vendor DB) stay the sealed eval set either way.
+- Plan: phase0/cc_collect.py on Bhargavi's PC: (1) list infopacket URLs across crawls with polite retries, (2) fetch each PDF as a WARC byte range from data.commoncrawl.org, (3) same for catalog pages. → Step 6 data feasibility becomes PROVEN once ≥1,000 sheets are on disk.
+
+## Phase 0 CLOSED (Nov 26, 2:00 PM): final numbers. Total spend $0.0854 (≈180 calls)
+| Setting | Accuracy vs Baldor DB | + name mapping | $/sheet | Input tok |
+|---|---|---|---|---|
+| Full packet (5 sheets) | 98.6% | 98.6% | $0.0027 | ~26,000 |
+| **2 spec pages picked by code + prompt v2 (26 sheets)** | **93.4%** | **94.8%** | **$0.00077** | ~6,250 |
+| 2 spec pages, prompt v1 | 92.1% | 93.4% | $0.00079 | ~6,150 |
+| 1 spec page | 80.6% | 81.9% | $0.0005 | ~3,265 |
+| Page 1 only | 45.7% | 47.2% | $0.0004 | ~2,940 |
+
+Chosen setting: **2 code-picked pages, prompt v2, effort minimal → ~$0.0008/sheet → 2,000 sheets ≈ $1.60.**
+11 of 15 fields at 25/25 or 26/26 (catalog no., HP, volts, Hz, FLA, frame, phase, design code, poles 25/26, SF 24/26, PF 22/23).
+
+What's left and why:
+- insulation_class missing on 11: it sits on a page the picker didn't choose → fix the page picker (add nameplate words), not the model.
+- Enclosure 5 = vendor codes (XPFC/OPSB/OPEN) → name mapping; 1 real error (TEAO read as TEFC).
+- Speed 1770 vs 1775, PF 67 vs 70: **both numbers are printed in the PDF** (nameplate vs performance test table). The datasheet holds two "right" answers; the database keeps one. The prompt needs "nameplate value".
+- Efficiency 88 vs 91.7 (CTM1763T): 91.7 is not in the PDF at all, so the vendor database contradicts the vendor datasheet. Demo moment.
+- Physics check case proven (spec v1): Ember gave 1800 rpm (synchronous) for a 4-pole 60 Hz motor; slip 0 is impossible → the check catches it.
+
+Reliability (matters for the live demo):
+- 1 of ~180 calls hung >180 s; several took 50–66 s; typical 5–10 s. → Parallel workers + 90 s timeout + retry; never block the demo on a single call.
+- The hung call WAS processed: on its retry, 6,260 of 6,278 input tokens came back cached. **Assume hung calls are billed.**
+- Prompt caching works on repeated PDF content (cached input $0.004/M).
+
+Gate status:
+- Step 5 kill test: works on real data with an independent answer key → PASS. Remaining: frame "continuous" use for the cheap-model argument.
+- Step 6 polish feasibility: accuracy + cost + reliability PROVEN. Bulk data: Common Crawl found, collection script pending → PARTIAL.
+
+## Phase 0 FINAL: method chosen (Nov 26, 2:05 PM). Total spend $0.1173
+| Method (26 real Baldor packets, effort minimal) | Raw | + name mapping | $/sheet | Avg s |
+|---|---|---|---|---|
+| **Whole packet as TEXT (code extracts it, layout mode)** | **97.4% (+2 doc≠DB)** | **99.0%** | **$0.00044** | **2.6** |
+| Field-cover pages as PDF/images, prompt v3 | 97.1% (+3 doc≠DB) | 98.7% | $0.00079 | 9.1 |
+| Full PDF (5 sheets) | 98.6% | 98.6% | $0.0027 | 5.6 |
+
+DECISION: core pipeline = code extracts the text layer of every page (pypdf layout mode, spaces collapsed) → Ember reads the whole packet as text with a strict JSON schema at effort minimal → code normalises names + runs physics/range checks → failures re-asked with page images → scanned PDFs (no text layer) go straight to images.
+- 2,000 sheets ≈ $0.90. Leaves >$8 of headroom for dev, ablations, escalations and live demos.
+- Why it works: Baldor packets are digital PDFs. As a PDF file, each page costs ~2,500 tokens (Ember renders page images); as text, the whole 10-page packet is ~1,700–3,400 tokens.
+- No timeouts or long calls in the text run (max 5 s), unlike the image runs (up to 66 s and 1 hang).
+
+Caveats to carry into the docs:
+- 26 sheets, one vendor (Baldor), all digital. Must re-measure on a larger, mixed set (other vendors, scans) before claiming a number in the write-up.
+- The image path (for scans and escalations) is measured only on digital pages so far.
+- Answer keys exist only for these 26 (vendor DB). For a larger eval: Baldor catalog pages via Common Crawl (pending), or hand-labelled + hash-sealed before running.
+
+## Scope decision (Nov 26, 3:30 PM): "add pumps / more equipment classes?" run against v7
+Corpus check: 400 random Common Crawl Baldor sheets = 329 AC motors + ~50 other motors + 14 DC motors + 4 grinders/gearmotors. Baldor = motors; other classes need other vendors.
+v7 verdict: NO to pumps in the core (said once).
+- Core truth "finish to production polish, not most impressive": pumps add impressiveness, not finishability.
+- Step 6: pump datasheets and pump answer keys unproven.
+- Step 8: already past first quarter with no code; polish before features.
+- Step 10: the full live run on real data is already covered by ~3,800 motors.
+- Only Step 7 (usefulness: plants are mixed) favours it.
+DECISION:
+1. Motors only, to production polish (3,800-sheet live run, sealed keys, baseline, replay site, video).
+2. Ember classifies each sheet first; non-motors flagged "unsupported type".
+3. Second/third MOTOR vendor (WEG, Siemens) if they're in Common Crawl: same schema and physics, different layouts/languages → "messy real-world" + a real job for vendor learning.
+4. Pumps = P2 stretch, revisit only if the motor build is polished and deployed by Dec 1.
+Override: none so far (if overridden, record the reason here).
+
+## Step 6 data: PASS (Nov 26, 4:00 PM)
+- Common Crawl fetch done: **3,976 Baldor datasheet PDFs** on disk (phase0/cc/pdf); 26 skipped as truncated by CC; 0 corrupt.
+- Classified from each packet's cover line: **3,433 motors** (HP/kW + RPM/DC), 543 other (drives, grinders, parts, odd descriptions). All have a text layer → the cheap text path works for all of them.
+- Projected cost to read all 3,433 motors with the chosen method: ≈ 3,433 × $0.00044 ≈ **$1.51**.
+- Answer keys: 26 sealed-quality keys now; ~200 more to fetch from Baldor product data via the browser (slow, human pace) for the sealed eval set.
+- Second vendor: 2021 SafeDocs corpus has almost no other-vendor motor datasheets (matches were mostly name noise). Lead: Siemens per-product datasheet service (mall.industry.siemens.com/spice/docuservice) in recent crawls; probe pending (`cc_collect.py siemens`).
+
+## Second vendor (Nov 26, 4:15 PM): not available in bulk
+- Siemens per-product datasheet service in Common Crawl, 12 recent crawls: 13 datasheets, all drives, 0 motors. SafeDocs 2021: almost no other-vendor motor datasheets (matches were name noise).
+- DECISION (as agreed if negative):
+  - Scale run = Baldor only, 3,433 real motors.
+  - Generalisation proof = a small mixed set (a few dozen sheets) from 3–4 other vendors (WEG, Siemens, Marathon/Regal, TECO, Nidec), incl. scans and a German/bilingual sheet, saved by hand from public manufacturer pages, with hand-written answer keys sealed by hash before scoring.
+  - The write-up says it plainly: large numbers on one vendor + a smaller cross-vendor proof.
+
+## SEALED answer keys (Nov 26, 21:18 UTC, before any Ember run on these motors)
+- phase0/eval/eval_keys_200.json: 200 Baldor motors (stratified: 1PH/3PH/DC, fractional→XL HP, multi-speed, 50 Hz), source = Baldor product data read via the browser at human pace.
+  SHA-256 **cbf3bc009401b5606768457212e2b1633132d6eba869e29f80e6a35882bf390c** (matches the hash computed in the browser at download).
+- phase0/eval_codes.json (which 200 motors, picked by seeded random stratified sampling, seed 20261126): SHA-256 8eb8e9a1b27a51e48f0c69327cd56c6a7424cfca493c63273a1b3c28bbe66a3b
+- The 26 Phase 0 keys (phase0/data/*.json, concatenated in sorted order): SHA-256 bf950c7c75ebe353f44dc4873b764529d4ec463dedc10784596b09c01381733b. NOT held out: they were used to tune the prompt and the page picker; report them as the dev set.
+- Rule: the 200-key set is scored ONCE with the frozen product pipeline; failures stay in the results.
+- Siemens follow-up (4:30 PM): the old Siemens online-store datasheet service is retired (13 drive sheets in 12 crawls). Its replacement, SiePortal, builds product pages from authenticated data feeds: the product result never renders and the spec feed returns 401 without a login → not archivable, not used. Siemens/WEG sheets for the mixed set come only from openly posted copies (distributor sites), saved by hand.
+- FINAL data plan: Baldor at scale (3,433 motors) + 200 sealed keys + a small hand-collected cross-vendor set.
+
+## Phase 0 round 6 — Ember as an agent with tools (Nov 27)
+
+Scorer made STRICT first (exact value sets, no substring / "any number" passes). Re-scored all earlier runs; old lenient files kept in phase0/runs/*_lenient_nov26.*.
+Physics check tested free before any spend: 0 false FAILs on 26 correct drafts (3 REVIEW = permanent-magnet motors at synchronous speed, correctly undecidable by code); planted-error catch rates: sync speed copied 23/23, 230/460 currents swapped 14/16, kW typed as HP 21/23, current x10 21/23, efficiency digit slip 10/23, PF/eff swapped 0/23 (not catchable by physics; do not claim).
+
+| method (26 dev sheets, effort minimal) | strict accuracy | +enclosure mapping | $/sheet | cached input | tool calls/sheet |
+|---|---|---|---|---|---|
+| textv3 (single call) | 96.3% | 97.9% | 0.00044 | – | – |
+| agent (tools, prompt v1) | 96.9% | 98.4% | 0.00079 | 64% | 1.4 |
+| agent2 (tools, flags required) | 96.9% | 98.4% | 0.00076 | 64% | 1.1 |
+
+- Tool calling reliable: 26/26 sheets called run_physics_check with tool_choice "auto"; 26/26 final answers.
+- Accuracy gain over textv3 is within noise. The agent's value is NOT read accuracy; it is what the score can't see:
+  - ECS100T2H5EF4: nameplate is a drawing with no text layer; agent opened page images and read 7 fields (eff 93.7, PF 97.3%, SF 1.00, 230 V, FLA 10.5 A ...) — verified by eye against page 4. Answer key has none of these fields.
+  - 3/3 permanent-magnet motors at 1800 rpm: kept, each with a flag citing the printed motor type.
+  - Sheets contradicting themselves (verified in PDF text): EJMM4107T-G insulation F (spec) vs H (nameplate); 4 sheets where the performance-data page header says Enclosure TEFC while spec/nameplate say TEAO/TENV/XPFC (AFM3529, CCPX18346T, CESSWDM3546-5, ECTM3774T-G-AO); CTM1763T and M1711T print NEMA Nom. Eff. 0 and Power Factor 0.
+  - The 6 'wrong' enclosures vs the vendor database are this same pattern: the vendor DB says TEFC where the nameplate says XPFC. The vendor's own database inherits the performance-page error.
+- Flag noise: agent2 also flags expected nameplate-vs-test-table differences (1775 vs 1770 rpm). Product needs a flag TYPE so only real contradictions reach the review queue.
+- Projected full run: 3,433 x $0.00076 ≈ $2.60.
+- Decision: the product pipeline is the agent (agent2 prompt). Spend to date: $0.1576.
+
+## Correction (Nov 27): cross-vendor data
+The `cc/extra/` folders (~4,400 files) are mostly manuals and brochures, not datasheets. Real cross-vendor motor datasheets: ~70 (Leeson, Marathon, IronHorse, others). Treated as a small P1 set with 30 hand-written sealed keys, reported separately. Not "4,000 cross-vendor sheets".
+
+## Docs status (Nov 27)
+01-PRD v3, 02-UIUX v2, 03-BUILD-SPEC v1 written Nov 27; split back into the standard 6-doc set (03 App Flow, 04 TRD, 05 Backend Schema, 06 Implementation Plan) on Nov 28. Superseded versions archived.
+
+
+## Decisions Nov 28, 10:00 ET (declared BEFORE any Ember run on the sealed 200)
+Inputs: Claude Code's doc review + an independent reviewer (4 blockers, 13 major). Decisions:
+1. **Corpus = AC motors only, by a fixed rule.** A motor (cc/catalog_kinds.json kind=motor, 3,433) is AC if its catalog description contains `<digit>PH` or `<digits>VAC` (regex `\dPH\b|\d\s*VAC\b`, case-insensitive). Result: **3,277 AC**, 156 unsupported (121 clearly DC, 35 unclear), excluded at intake with status `unsupported`.
+   - phase0/cc/manifest_ac_motors.txt SHA-256 de432c2f51a45fbc1d893af2c47f7a772fe2657aac0ad976c6ee8b98b53ca8d6
+   - phase0/cc/manifest_unsupported.txt SHA-256 251f12e3585f46c3bd7693ec04029d752e06b03cbfe0bc872f1c9cef4a5af5e9
+   - Sealed 200: **185 AC are scored**, 15 excluded by this rule. The 26 dev motors are all AC (14 of them are in the CC corpus).
+2. **Sealed eval = scoring the full run's saved outputs** for the 185 (no second Ember run, $0). The full run must use the frozen pipeline (tag `agent-v3`); the scoring commit is tagged `sealed-eval`.
+3. **Register comparison only where a register exists:** 26 dev sheets now; the 200 sealed keys become a register only after the sealed scoring lock exists (`backlog register-load --sealed` refuses otherwise). The full-run headline is the sheets' own contradictions.
+4. **Enclosure compare:** queue a register_mismatch only if the enclosure family or explosion-proof status differs; code-only differences (OPSB vs ODP) are logged as info.
+5. **Register value printed elsewhere on the sheet as a test/load-table value** → expected_variation (info), not a mismatch.
+6. **Public trace:** packet text replaced by its SHA-256 + page count; prompts, tool calls and tokens kept. Full traces stay local.
+7. **Planted-error test** saved as phase0/planted_errors.py (reproduces all 6 rates exactly; efficiency slip = min(99.9, eff + 9); base = 23 drafts with no FAIL/REVIEW; current swap only on 16 drafts with ≥2 currents).
+8. **Prompt base:** the current `AGENT_INSTRUCTIONS` in phase0/agent_phase0.py IS the agent2 text (v1 was edited in place before the agent2 run; the `PROMPT_VERSION` dict in that file is a stale leftover). It already contains INSTRUCTIONS_V3. Product prompt name: `agent-v3`.
+9. **Budget (unified):** planned $3.15 (dev re-measure $0.03 · trial 100 $0.08 · full run 3,277 ≈ $2.49 · sealed $0 · cross-vendor $0.06 · register explanations $0.10 · demo reruns $0.20 · spare $0.19) + Phase 0 $0.16 = **$3.31**; $4.69 headroom under the $8 stop. Hung calls assumed billed at $0.002 (raised from Phase 0's $0.001 on purpose: agent calls are larger).
+10. Phase 0's `download()` in run_phase0.py was tried once against baldor.com with an identifying User-Agent ("Datasheet Backlog research; contact: github…"); it was blocked. All 226 answer keys and 26 dev PDFs were then saved by hand in the browser. The research copy keeps the function with this note.
+
+## Decision Nov 28, 10:00 ET: online judging has no Q&A
+Judges score the write-up, video and repo without asking questions, so every likely objection must be answered in the material. The biggest one is "one vendor, one layout: a template parser could do this". Changes: cross-vendor set promoted from "first cut" to P0 at 15 sheets (keys hand-written by Bhargavi, sealed before the run); baseline-vs-agent shown in the video; write-up gets a visible Honest limits section. New cut order: F12 → Evidence polish → cross-vendor beyond 15.
+
+## Rule Nov 28, 10:00 ET (Bhargavi)
+Nothing is cut without asking her first. Cuts made before this rule (pumps, DC motors, vendor playbook, scan path as a separate feature, the computer-use clip) are listed for her review; forced ones (Siemens login, 226-motor register, no real scanned/German sheet) can't be reversed without new data.
+
+## Decision Nov 28, 10:05 ET (Bhargavi): everything back in scope
+Bhargavi reviewed the earlier cuts and chose to restore all of them. Claude's one disagreement, recorded: pumps have no data on disk (the 543 non-motor Baldor files are servo motors, encoders, grinders; no vendor folder holds pump datasheets), so pumps start with a data hunt and risk motor polish. Decisions:
+1. **DC motors back in.** Corpus = all **3,433** motors (manifest_ac_motors.txt + manifest_unsupported.txt together). The physics check gains a DC branch (power balance HP·745.7 ≈ V·I·η, no synchronous-speed check; SKIP for anything AC-only). Maximo class MOTOR-AC or MOTOR-DC by the same description rule. The **sealed eval scores all 200** (no exclusions). This replaces Nov 28 decision 1's exclusion; the rule is changed before any sealed run, and both manifests keep their hashes.
+2. **Cross-vendor: all ~70 real motor sheets**, with hand-written keys (Bhargavi), hashed and committed before the run.
+3. **Computer-use clip** (≈15 s of Ember entering checked values into a real maintenance-system screen) in Phase 5. Needs a real CMMS screen (trial or open-source), never a fake one.
+4. **Pumps back in**, gated: Phase P0 = a free data hunt (Sunday, ~2 h, $0) for real pump datasheets + answer keys not written by us. Build (schema, hydraulic physics, keys, screens, demo scene) only after Phase 3, with Bhargavi deciding on the hunt's results. No pump numbers are claimed until measured.
+5. Vendor playbook learning and a separate scan path stay merged into the agent's tools (they were duplicates, not removed capabilities).
+Budget: full run 3,433 × $0.00076 ≈ $2.61; total plan ≈ $3.50 + pumps (TBD after the hunt); stop stays $8.
+
+## Doc fixes Nov 28, 10:30 ET (Claude Code review #2)
+- Prompt agent-v3 exact text written in 04-TRD §2.4 (word-for-word edits to the Phase 0 text, incl. cause rules).
+- motor_type is read by Ember from the sheet (schema + run_physics_check arg); manifests are only a fallback. Reason: the description classifier calls some real AC motors "unclear" (e.g. ECTM3774T-G-AO).
+- DC untested before scoring: trial 100 must include >= 10 DC sheets checked by hand before the full run; eval-sealed reports unscored fields per sheet.
+- Register rule 3 narrowed to load-table/test rows for 4 numeric fields; enclosure never reaches rule 3 (keeps CCPX18346T queued).
+- Seal made checkable: after the lock, the sealed key file is committed.
+- Ledger invariant fixed: eval-dev also writes api_calls rows.
+- "unsupported" now means only a non-motor PDF in a folder run; UNSUPPORTED_MANIFEST renamed DC_MANIFEST (file name unchanged, hash unchanged).
+- Computer use given a technical contract (04-TRD §8); Meta feature names aligned (Tool calling, Structured output).
+- Cross-vendor reality (checked on disk by Claude Code): ~100 real motor sheets in 3 layouts (AutomationDirect template x66 across 5 brands, WEG x26, TECO x8), not 70 layouts. Count to key: Bhargavi's decision (pending).
+
+## Decision Nov 28, 10:30 ET (Bhargavi): cross-vendor keys
+Run the agent on all ~100 real cross-vendor motor sheets; hand-key and score 49: all 26 WEG, all 8 TECO, 15 AutomationDirect-template sheets (3 per brand: Leeson, Marathon, IronHorse, LS, Toshiba). Results reported per layout. All ~100 count for flags / contradictions / image reads; only the 49 are scored, and the write-up says so. TECO n=8 is stated as small. ~735 values, ~4-5 h of keying (Mon).
+
+## Alignment check Nov 28, 10:45 ET (planning session)
+Fixed: CLAUDE.md tags/scopes (pumps, computer); stale $2.74 and "~70" lines; Phase 2 loads the dev register before the full run (R0); PRD §11 + UIUX §7 demo now include the baseline-vs-agent scene, a cross-vendor sheet and the computer-use step (≈175 s). Added 06 §1.2: Bhargavi's non-code actions with deadlines (organizers' answer on Claude Code use: today; Muse Code decision; engineer quote; keys; Usage screenshot).
+
+## Nov 28, ~11:00 ET: engineering standards
+Bhargavi: the docs were vague on folder structure and build practice. Added 07-ENGINEERING-STANDARDS (full repo tree, import layers enforced by a test, public signatures, Python 3.12 + uv + ruff + mypy strict, error hierarchy + exit codes, logging rules, test pyramid with fake_ember, web app structure, API → generated TS types, pre-commit + gitleaks, CI, Windows setup, definition of done). TRD §1.2 now points to it. Phase 1 spec U1 expanded; Claude Code's Phase 1 plan reviewed in phases/PHASE-1-plan-review.md.

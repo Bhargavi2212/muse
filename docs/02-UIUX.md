@@ -1,0 +1,98 @@
+# Datasheet Backlog: UI/UX v2.1
+
+Doc 2 of 7 · aligned with 01-PRD v3.1 (features F1–F15, flags §7, demo §11), 03-APP-FLOW v2, 04-TRD v2 · Nov 28, 2026. Visual mockups of these screens (approved Nov 28) are in `docs/mockups/`; they win over this text where they differ in layout only.
+Rule from the hackathon's banned list: **a dashboard can't be the main feature.** The product is the checked register, the review queue and the import file. Screens exist to (a) start and watch the agents work, (b) let a person resolve real contradictions with the pages beside them, (c) hand over the files. Every screen maps to a demo scene.
+
+---
+
+## 1. Design principles
+1. **The record, not the chart.** The main object on screen is always a datasheet value with its state and its page.
+2. **Show the agent working.** Ember's tool calls (check, search, look at page) are visible per sheet, live and afterwards. This is the product's core, and the 25% "Use of Meta AI tooling" score: never hide it behind a spinner.
+3. **Show the evidence.** Every value links to its page. A queued flag is never shown without the page(s) beside it; a contradiction shows **both** pages.
+4. **States:** `accepted` ✓ · `flagged` ⚠ (in the queue) · `blank` — (not in the document). Marks on accepted values: `from image` 🖼 and `judgement` ⚖ (logged with Ember's reason, not queued).
+5. **Only real problems reach the queue:** flag types `contradiction`, `register_mismatch`, `check_fail`. `judgement`, `image_read` and `expected_variation` are visible on the sheet, never queued (PRD §7).
+6. **Money is visible.** $ spent, $/sheet, cached share, budget left, the $8 stop line.
+7. **Plain engineering language.** "Nameplate says XPFC (explosion-proof); performance page and vendor database say TEFC" beats "mismatch: enclosure".
+8. **Dense and keyboard-first**, like CMMS and spreadsheets: tables, shortcuts, monospace numbers, units always shown.
+
+## 2. Users
+| User | Job on screen |
+|---|---|
+| Priya, reliability engineer | Start a run, clear the queue, export the import file |
+| Judge / visitor (no API key) | Watch the replay of the real run, open the demo sheets, check the evidence |
+
+## 3. Screen map
+```
+[1 Start run] → [2 Live run] → [3 Review queue] ⇄ [4 Sheet detail] → [5 Export]
+                                       ↑
+                          [6 Evidence]  (sealed eval, baseline, flag precision, cost) — for judges
+Replay mode: the same screens, driven by the recorded real run, no API calls ($0).
+```
+
+## 4. Screens
+
+### 4.1 Start run
+- **Source:** a folder of PDFs, or a prepared corpus: "Baldor motors (3,433: AC + DC)", "Dev set (26)", "Other vendors (3 layouts)" once keyed. (The sealed eval is scored from the full run, not started here.)
+- **Existing register (optional):** CSV of current values to compare against (demo default: the vendor-database extract for the 26 dev motors; the 200 sealed motors are added only after the sealed eval is locked). Shows how many sheets in the run have a register row.
+- **Before Start:** sheets found, AC / DC-or-unclear / duplicates, with/without text layer, register rows matched, **estimated cost** (sheets × $0.00076 × 1.10 margin), budget left before $8. Start is disabled if the estimate exceeds the budget left.
+- **Settings (collapsed):** concurrency (default 32), effort (minimal), trial size (default 20; Phase 2 uses 100).
+
+### 4.2 Live run (demo scene 2)
+A top strip + a live feed. Not a dashboard grid.
+- **Top strip (one line):** sheets done / total · sheets/s · **$ spent · $/sheet · cached %** · queued flags by type · budget bar with the $8 line.
+- **Live feed:** newest sheets scroll in. Each row: catalog no. · HP · volts · amps · rpm · eff · encl … then the **agent trail**: small chips in call order, e.g. `✓ check: all pass` or `🖼 page 4 → ✓ check: 1 REVIEW → ⚖ kept 1800`. Cells colored by state; queued flags show a type chip.
+- Clicking a row opens 4.4 Sheet detail in a side panel.
+- **When the run finishes**, the top strip becomes the run summary (sheets, $ total, $/sheet, cached %, flags by type, errors) with links to Review queue, Export and Evidence.
+- States: API slow → banner "Ember is slow right now; still running"; timeout → retry, never lost; near the budget → amber bar, the $8 stop is final (status "Budget stop reached", no resume). Pause / resume by the user; a crashed run continues with `backlog run --resume`. Rows can show "retrying"; an Errors filter lists failed sheets.
+
+### 4.3 Review queue (demo scenes 3, 6)
+- **Left:** queued flags grouped by type (`contradiction`, `register_mismatch`, `check_fail`), then by `cause` (04-TRD §2.3); counts; filters (type, field, cause, vendor). A **pattern line** per cause group when it repeats, e.g. "Performance-page header says TEFC while the nameplate disagrees: N% of sheets" (N computed from the run).
+- **Right, split:** page view | flag card.
+  - **Page view:** a PNG render of the page (no in-browser PDF viewer), with the value's line highlighted where the text position is known. For a contradiction: tabs **Page A / Page B** = `chosen_page` / `other_page` (e.g. spec page 2 "XPFC" / performance page 6 "TEFC"). For a register_mismatch: the sheet page + the register value and its source. In replay, sheets without renders show the source text line and a link to the vendor PDF.
+  - **Flag card:** field · the conflicting values with their sources · Ember's explanation in plain words · the value Ember chose for the register and why.
+  - Actions: **Accept Ember's value** (A) · **Use the other value** (O) · **Edit** (E) · **Not in document** (N). **Skip** (→) only moves to the next flag; it changes nothing and isn't logged.
+- Every action is logged (when, before/after) and goes into the export's audit trail.
+
+### 4.4 Sheet detail (demo scenes 4, 5)
+- Header: catalog no., description line, vendor, file, pages, text layer yes/no.
+- **Fields table:** value as printed · normalized value + unit · state + marks (🖼 ⚖) · page · Ember's note.
+- **Agent timeline:** turn by turn. Each tool call with its input and result, e.g. "turn 0: get_page_image(4) → page attached", "turn 1: run_physics_check → rated_speed REVIEW: 1800 = synchronous speed". Then the final flags with types. This is where a judge sees Ember decide.
+- Cost line: input / cached / output / reasoning tokens, $, seconds. Link to the raw trace JSON.
+
+### 4.5 Export (demo scene 6)
+- **Register (CSV, XLSX)** · **Maximo spec import CSV** · **Review queue CSV** · **Run report + token trace (JSON / MD)**.
+- Preview of the Maximo CSV's first rows (ASSETNUM, CLASSSTRUCTUREID, ASSETATTRID, ALNVALUE, NUMVALUE, MEASUREUNITID).
+- Option: accepted values only, or include queued values marked "unverified".
+
+### 4.6 Evidence (for judges; demo scene 7)
+- Sealed eval: strict accuracy, coverage, per-field table; SHA-256 of the key file + link to the first commit that contains it.
+- Flags found in the full run, by type; flag precision on the 30-flag hand-checked sample, each with page links.
+- Baseline (template parser) vs agent on the same sets.
+- Physics check tests (false FAILs, planted-error catch rates, including the 0/23 we can't catch).
+- Cost: total, $/sheet, cached share, tokens by type; Usage-page screenshot.
+- Ablations from Phase 0. Reached from the run summary (4.2, when the run finishes), not the home screen.
+
+## 5. Replay mode (public link)
+- The deployed site opens in replay: the recorded full run plays back at 1× or 20×, $0 spend. Label: "Replay of a real run on <date> · 3,433 sheets · $X.XX".
+- Page renders are included only for the demo and evidence sheets (~40), each with a link to the vendor's PDF. No bulk hosting of vendor PDFs.
+- Live mode needs an API key (Bhargavi's machine only).
+
+## 6. Visual language
+- Light, industrial neutral, one accent. Monospace numbers; units always shown.
+- Colorblind-safe, always icon + label: accepted ✓ green · flagged ⚠ amber · blank — grey · from image 🖼 blue · judgement ⚖ violet.
+- Table rows 28–32 px. No charts on the main screens; Evidence may use one bar chart.
+
+## 7. Demo scene ↔ screen (PRD §11)
+| Scene | Screen | Real sheet |
+|---|---|---|
+| 1 Problem | 4.3 card (register says TEFC) | CCPX18346T |
+| 2 The run | 4.2 Live run (or replay at 20×) | all 3,433 |
+| 3 Contradiction | 4.3 with Page A / Page B | CCPX18346T + pattern line |
+| 4 Ember looks | 4.4 agent timeline | ECS100T2H5EF4 |
+| 5 Ember decides | 4.4 timeline + ⚖ note | ECS100T2H5EF4 / ECS101M0H1DC4 |
+| 6 Not a regex | 4.6 Evidence (baseline vs agent) + 4.3 Page A/B | CCPX18346T + one WEG sheet |
+| 7 Review, export, CMMS | 4.3 → 4.5 → the real CMMS (computer use, 04-TRD §8) | two queue items, Maximo CSV, CEWDM4419T |
+| 8 Numbers | 4.6 Evidence | sealed eval, cross-vendor per layout, full run |
+
+## 8. Out of scope
+Accounts, multi-user, schema editing in the UI, mobile, live write to a real CMMS.

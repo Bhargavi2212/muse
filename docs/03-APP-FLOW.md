@@ -1,0 +1,77 @@
+# Datasheet Backlog: App Flow v2
+
+Doc 3 of 7 · aligned with 01-PRD v3.1, 02-UI/UX v2.1, 04-TRD v2, 05-BACKEND-SCHEMA v2, 06-IMPLEMENTATION-PLAN v2 · Nov 28, 2026
+How a run, a review, the evals and a replay move through the system. Screens: 02-UIUX. Architecture and contracts: 04-TRD. Rules for code: `../CLAUDE.md`.
+
+---
+
+## 1. Run lifecycle
+```
+Start run (UI or CLI: backlog run --corpus baldor-ac | --folder <path> [--trial N])
+  → intake (per PDF):
+        sha256 → duplicate in this run? → status=duplicate, skipped
+        motor type from the manifests (AC / DC-or-unclear) → stored on the sheet; DC gets the DC physics branch (GATES Nov 28 10:05)
+        page count, text layer yes/no, packet text (layout mode, every page)
+  → estimate: n_sheets (all motor PDFs) × $0.00076 × 1.10 (10% margin for image pages and retries) → refuse if > budget left
+  → create run row (status=running, prompt_version=agent-v3, effort=minimal)
+  → worker pool (async, concurrency 32), per sheet:
+        agent loop (04-TRD §2): every tool call is stored and emitted as SSE `tool_call`
+        → normalise (04-TRD §2.5) → register compare (only register rows this run may see, §4)
+        → store fields + flags → SSE `sheet_done`
+        budget check before every API call; at the $8 project stop → run status=paused_budget (final; no resume)
+  → run done: summary (counts by status, flags by type and cause, cost, cached share) → exports available
+Pause button → status=paused (workers finish their current sheet). Resume → status=running.
+Crash or Ctrl-C → `backlog run --resume <run_id>`: sheets with status=done|unsupported|duplicate are skipped (unsupported now means only: a PDF in a folder run that is not a motor datasheet); running/retrying/error are redone.
+```
+
+## 2. Review flow
+Queue = flags with type ∈ {contradiction, register_mismatch, check_fail} and status=open.
+User picks: **Accept Ember's value** · **Use the other value** · **Edit** · **Not in document** → flag status (accepted | other | edited | not_in_doc) + field value updated → exactly one audit row → exports reflect it.
+**Skip** only moves to the next flag (no status change, no audit row).
+Flags that never enter the queue (judgement, image_read, expected_variation, and code-only enclosure naming differences) are stored with status `info` and shown on Sheet detail.
+
+## 3. Evaluation flows
+```
+eval-dev:     run (agent-v3) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
+              → eval/dev_<commit>.md (summary table, per-field table, EVERY queued flag listed, cost) → commit as eval(...)
+full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen tag agent-v3
+eval-sealed:  needs the full run's run_id → verifies SHA-256 of keys + codes (eval/SEALS.md) → selects the 200 sealed
+              sheets from that run (no new Ember calls, $0) → strict score → eval/sealed_results.md + eval/sealed.lock
+              → refuses forever after the lock exists
+register-load --sealed: refuses unless eval/sealed.lock exists → loads the 200 sealed keys as register rows
+              → `backlog register-compare <run_id>` re-runs the compare (code only, $0) on the full run
+```
+
+## 4. Register (what a run may compare against)
+- Register rows come from vendor-database answer keys, loaded by `backlog register-load` (04-TRD §2.6).
+- Always available: the 26 dev keys. After the sealed lock: the 200 sealed keys. Nothing else exists (Baldor blocks scripted access; the 226 were saved by hand).
+- Matching: register `catalog` = the sheet's extracted `catalog_number` (normalised: upper-case, spaces removed). Corpus PDFs are named `<catalog>.pdf`, so a mismatch between file name and extracted catalog number is itself logged.
+- A sheet with no register row gets no register_mismatch flags (it is not an error).
+
+## 5. Replay flow
+`backlog replay-export <run_id>` → `web/public/replay/` (format in 04-TRD §6) + page PNGs for the demo/evidence sheets (~40, listed in `replay/pages.txt`) → static build → deployed.
+The frontend uses a **ReplayAdapter** (reads the JSON, plays `events.jsonl` on a timer, 1× or 20×) instead of the **LiveAdapter** (FastAPI + SSE). Same components and shapes for both.
+In replay, queued flags on sheets without page renders show the source line from the text (`search_document`-style snippet) and a link to the vendor's PDF instead of the page.
+
+## 6. Screen flow (02-UIUX §3)
+```
+Start run ──Start──▶ Live run ──run done──▶ Review queue ⇄ Sheet detail ──▶ Export
+    │                   │ click row ──▶ Sheet detail (side panel)
+    │                   ├ Pause ──▶ paused ──Resume──▶ Live run
+    │                   └ $8 stop ──▶ "Budget stop reached" (final)
+    └ estimate > budget left ──▶ Start disabled, message with the numbers
+Run summary ──▶ Evidence (judges)
+Replay site: opens on Live run playing the recorded run; every other screen reads the recorded data.
+```
+
+## 7. Error and edge flows
+| Situation | What happens | What the user sees |
+|---|---|---|
+| Meta API call > 90 s | Retry once (sheet status=retrying); two hangs → status=error, retried at the end of the run; every hang recorded as billed | Row shows "retrying"; banner if p95 latency > 20 s |
+| 429 / 5xx | Back off with Retry-After | Banner only if it lasts > 1 min |
+| No final answer after the turn limit | status=error, trace kept | Row ⚠ "no answer", in the Errors filter |
+| No text layer | Agent gets an empty packet + page count; it uses get_page_image | Sheet detail: "text layer: none" |
+| Duplicate PDF | status=duplicate, skipped | Start screen: "N duplicates skipped" |
+| DC / unclear motor (manifest) | Runs with the DC physics branch; Maximo class MOTOR-DC | Start screen: "N DC / unclear (DC checks)" |
+| $8 budget stop | status=paused_budget, nothing lost, no resume | Amber bar at the $8 line; "Budget stop reached" |
+| Extracted catalog ≠ file name | Logged on the sheet; register match uses the extracted value | Sheet detail note |
