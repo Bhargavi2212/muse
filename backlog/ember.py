@@ -1,10 +1,16 @@
 """The only HTTP client to the Meta Responses API (CLAUDE.md §2.3; 04-TRD §2.1, §4, §5; 05 §2-3).
 
-Every call: reserve budget (BudgetStop if it could pass the $8.00 stop), POST with a 90 s timeout, retry
-429/500/503 with Retry-After, write one ledger line and call `on_api_call(row)` for every billed or
-assumed-billed attempt, and append the full request/response to the sheet's trace file (local only).
-Hangs (timeouts, dropped connections) are assumed billed at $0.002; two hangs on one call raise EmberHang.
-Any other failure is assumed billed at $0.001 (Phase 1 plan Q4). One httpx.AsyncClient per run: `session()`.
+Budget: before EVERY attempt (retries included) the attempt's worst case is reserved: all MAX_OUTPUT_TOKENS of
+output plus a deliberately high input estimate from the payload size. BudgetStop is raised before sending if
+spent + everything in flight + that worst case would pass the $8.00 stop, so spend can't pass it even with
+32 calls in parallel. After the attempt the reserve is released and the real (or assumed) cost recorded.
+Every billed or assumed-billed attempt writes exactly one ledger line and calls `on_api_call(row)`:
+- success: the cost from `usage` (Phase 0 formula);
+- a hang (timeout, dropped connection, or the call cancelled in flight): $0.002 assumed; two hangs in a row
+  on one call raise EmberHang;
+- any other failure (non-200, unreadable 200 body, 429/500/503 still failing on the last attempt): $0.001
+  assumed (Phase 1 plan Q4). 429/500/503 before the last attempt are retried with Retry-After, not billed.
+Error bodies are redacted before they reach a trace file or an exception. One process per DATA_DIR ledger.
 """
 
 import asyncio
@@ -16,45 +22,63 @@ import json
 import logging
 import os
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import httpx
 from dotenv import dotenv_values
 
 from backlog import config
 from backlog.errors import BudgetStop, ConfigError, EmberError, EmberHang
-from backlog.logging_setup import register_secret
+from backlog.logging_setup import MIN_SECRET_LEN, redact, register_secret
 from backlog.models import ApiCallRow, Purpose
 
 log = logging.getLogger(__name__)
 
-RETRY_STATUSES = frozenset({429, 500, 503})
-MAX_HANGS = 2
-ERROR_BODY_CHARS = 300
-PAGE_IN_FILENAME = re.compile(r"_page(\d+)\.pdf$")
-
+JsonObject = dict[str, object]
 OnApiCall = Callable[[ApiCallRow], None]
+
+RETRY_STATUSES = frozenset({429, 500, 503})
+MAX_HANGS_IN_A_ROW = 2
+MAX_RETRY_WAIT_S = 60.0  # cap on Retry-After so a reservation isn't held for minutes
+ERROR_BODY_CHARS = 300
+TRACE_BODY_CHARS = 2000
+CHARS_PER_TOKEN_FLOOR = 2  # real text is ~4 chars/token; 2 over-estimates input tokens on purpose
+PAGE_IN_FILENAME = re.compile(r"_page(\d+)\.pdf$")
+PACKET_MARKER = "=== PAGE 1 ==="
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
-def cost(usage: dict[str, Any]) -> float:
+def _int(value: object) -> int:
+    return value if isinstance(value, int) else 0
+
+
+def _details(usage: Mapping[str, object], key: str) -> Mapping[str, object]:
+    value = usage.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def cost(usage: Mapping[str, object]) -> float:
     """Phase 0 cost formula: uncached input + cached input + output (reasoning tokens are part of output)."""
-    cached = (usage.get("input_tokens_details") or {}).get("cached_tokens", 0) or 0
+    cached = _int(_details(usage, "input_tokens_details").get("cached_tokens"))
     out = max(
-        usage.get("output_tokens", 0), (usage.get("output_tokens_details") or {}).get("reasoning_tokens", 0)
+        _int(usage.get("output_tokens")),
+        _int(_details(usage, "output_tokens_details").get("reasoning_tokens")),
     )
-    return float(
-        (usage.get("input_tokens", 0) - cached) * config.PRICE_IN
-        + cached * config.PRICE_CACHED
-        + out * config.PRICE_OUT
-    )
+    uncached = _int(usage.get("input_tokens")) - cached
+    return uncached * config.PRICE_IN + cached * config.PRICE_CACHED + out * config.PRICE_OUT
+
+
+def worst_case_cost(payload: Mapping[str, object]) -> float:
+    """Upper bound for one attempt: every output token, and input estimated high from the JSON size."""
+    input_tokens = len(json.dumps(payload)) / CHARS_PER_TOKEN_FLOOR
+    worst = input_tokens * config.PRICE_IN + config.MAX_OUTPUT_TOKENS * config.PRICE_OUT
+    return max(worst, config.HANG_COST_USD, config.ERROR_COST_USD)
 
 
 def load_api_key(env_file: Path) -> str:
@@ -63,6 +87,8 @@ def load_api_key(env_file: Path) -> str:
     key = (from_file or os.environ.get("MODEL_API_KEY") or "").strip().strip('"').strip("'")
     if not key:
         raise ConfigError(f"No MODEL_API_KEY: put one line MODEL_API_KEY=<key> in {env_file}")
+    if len(key) < MIN_SECRET_LEN:
+        raise ConfigError(f"MODEL_API_KEY looks wrong: only {len(key)} characters")
     return key
 
 
@@ -77,8 +103,8 @@ class Ledger:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.reserved = 0.0
-        if not path.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not path.exists() or not path.read_text(encoding="utf-8").strip():
             self._append(
                 {
                     "ts": _now(),
@@ -87,33 +113,38 @@ class Ledger:
                     "note": "Phase 0 spend (phase0/runs/ledger.jsonl), Nov 27, 2026",
                 }
             )
-        self._spent = sum(
-            float(json.loads(line)["cost_usd"])
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        )
+        self._spent = 0.0
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                self._spent += float(json.loads(line)["cost_usd"])
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                raise ConfigError(
+                    f"ledger {path} line {n} is damaged; fix it by hand before spending"
+                ) from exc
 
     @property
     def spent(self) -> float:
         return self._spent
 
-    def reserve(self) -> None:
-        """Hold the per-call reserve, or raise BudgetStop if the call could pass the stop (TRD §5)."""
-        if self._spent + self.reserved + config.RESERVE_PER_CALL_USD > config.BUDGET_STOP_USD:
+    def reserve(self, amount: float) -> None:
+        """Hold `amount` for one attempt, or raise BudgetStop if it could pass the stop (TRD §5)."""
+        if self._spent + self.reserved + amount > config.BUDGET_STOP_USD:
             raise BudgetStop(
-                f"spent ${self._spent:.4f} + in flight ${self.reserved:.4f}; "
-                f"the stop is ${config.BUDGET_STOP_USD:.2f}"
+                f"spent ${self._spent:.4f} + in flight ${self.reserved:.4f} + next ${amount:.4f} "
+                f"would pass the ${config.BUDGET_STOP_USD:.2f} stop"
             )
-        self.reserved += config.RESERVE_PER_CALL_USD
+        self.reserved += amount
 
-    def release(self) -> None:
-        self.reserved = max(0.0, self.reserved - config.RESERVE_PER_CALL_USD)
+    def release(self, amount: float) -> None:
+        self.reserved = max(0.0, self.reserved - amount)
 
     def record(self, row: ApiCallRow) -> None:
         self._append({"kind": "api_call", **row})
         self._spent += row["cost_usd"]
 
-    def _append(self, row: dict[str, Any]) -> None:
+    def _append(self, row: Mapping[str, object]) -> None:
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
 
@@ -126,6 +157,7 @@ class Session:
     client: httpx.AsyncClient
     ledger: Ledger
     key: str
+    data_dir: Path
     traces_dir: Path
     on_api_call: OnApiCall | None = None
     by_sheet: dict[str, float] = field(default_factory=dict)
@@ -158,6 +190,7 @@ async def session(
             client=client,
             ledger=Ledger(settings.ledger_path),
             key=key,
+            data_dir=settings.data_dir,
             traces_dir=settings.traces_dir,
             on_api_call=on_api_call,
         )
@@ -177,26 +210,33 @@ def current_session() -> Session:
 
 def _retry_after(response: httpx.Response, attempt: int) -> float:
     try:
-        return float(response.headers.get("Retry-After", ""))
+        wait = float(response.headers.get("Retry-After", ""))
     except ValueError:
-        return float(5 * (attempt + 1))  # Phase 0 back-off
+        wait = float(5 * (attempt + 1))  # Phase 0 back-off
+    return min(max(wait, 0.0), MAX_RETRY_WAIT_S)
 
 
 async def call(
-    payload: dict[str, Any],
+    payload: JsonObject,
     *,
     purpose: Purpose,
     run_id: str | None = None,
     sheet_id: str | None = None,
     turn: int | None = None,
     sheet_sha: str | None = None,
-) -> dict[str, Any]:
-    """POST /responses once (with retries). Returns the response body or raises BudgetStop / EmberError."""
+) -> JsonObject:
+    """POST /responses (with retries). Returns the response body or raises BudgetStop / EmberError."""
     s = current_session()
-    s.ledger.reserve()
     run = run_id or s.run_id
+    trace_path = s.traces_dir / run / f"{sheet_sha or '_no_sheet'}.jsonl"
+    trace_ref = (
+        trace_path.relative_to(s.data_dir).as_posix()
+        if trace_path.is_relative_to(s.data_dir)
+        else str(trace_path)
+    )
+    worst = worst_case_cost(payload)
 
-    def record(cost_usd: float, http_status: int | str, usage: dict[str, Any], billed_assumed: bool) -> None:
+    def record(cost_usd: float, http_status: int | str, usage: JsonObject, assumed: bool) -> None:
         row: ApiCallRow = {
             "ts": _now(),
             "cost_usd": cost_usd,
@@ -206,7 +246,8 @@ async def call(
             "sheet_id": sheet_id,
             "turn": turn,
             "http_status": http_status,
-            "assumed_billed": billed_assumed,
+            "assumed_billed": assumed,
+            "trace_ref": trace_ref,
         }
         s.ledger.record(row)
         if sheet_id is not None:
@@ -214,10 +255,9 @@ async def call(
         if s.on_api_call is not None:
             s.on_api_call(row)
 
-    def trace(response: dict[str, Any]) -> None:
-        path = s.traces_dir / run / f"{sheet_sha or '_no_sheet'}.jsonl"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
+    def trace(response: Mapping[str, object]) -> None:
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
+        with trace_path.open("a", encoding="utf-8") as fh:
             fh.write(
                 json.dumps(
                     {
@@ -232,28 +272,40 @@ async def call(
                 + "\n"
             )
 
-    try:
-        hangs, last_status = 0, None
-        for attempt in range(config.MAX_ATTEMPTS):
+    def unbilled_body_error(r: httpx.Response, why: str) -> EmberError:
+        record(config.ERROR_COST_USD, r.status_code, {}, True)
+        trace({"http_status": r.status_code, "body": redact(r.text)[:TRACE_BODY_CHARS]})
+        return EmberError(why)
+
+    hangs_in_a_row = 0
+    for attempt in range(config.MAX_ATTEMPTS):
+        last = attempt == config.MAX_ATTEMPTS - 1
+        wait = 0.0
+        s.ledger.reserve(worst)  # before every attempt, retries included (CLAUDE.md §2.3)
+        try:
             try:
                 r = await s.client.post(
                     "/responses", json=payload, headers={"Authorization": f"Bearer {s.key}"}
                 )
-            except httpx.TransportError as exc:  # timeouts and dropped connections: assume billed
-                hangs += 1
+            except (httpx.TransportError, asyncio.CancelledError) as exc:  # in flight: assume billed
                 record(config.HANG_COST_USD, type(exc).__name__, {}, True)
                 trace({"error": type(exc).__name__})
+                if isinstance(exc, asyncio.CancelledError):
+                    raise
+                hangs_in_a_row += 1
                 log.warning(
                     "Ember call hung (%s), attempt %d",
                     type(exc).__name__,
                     attempt + 1,
                     extra={"sheet_id": sheet_id, "event": "api_hang"},
                 )
-                if hangs >= MAX_HANGS:
-                    raise EmberHang(f"{MAX_HANGS} hangs in a row ({type(exc).__name__})") from exc
+                if hangs_in_a_row >= MAX_HANGS_IN_A_ROW:
+                    raise EmberHang(f"{MAX_HANGS_IN_A_ROW} hangs in a row ({type(exc).__name__})") from exc
+                if last:
+                    raise EmberError(f"gave up after {config.MAX_ATTEMPTS} attempts (last: a hang)") from exc
                 continue
-            if r.status_code in RETRY_STATUSES:
-                last_status = r.status_code
+            hangs_in_a_row = 0
+            if r.status_code in RETRY_STATUSES and not last:
                 wait = _retry_after(r, attempt)
                 log.info(
                     "Ember HTTP %d, retrying in %.0f s",
@@ -261,51 +313,85 @@ async def call(
                     wait,
                     extra={"sheet_id": sheet_id, "event": "api_retry"},
                 )
-                await asyncio.sleep(wait)
-                continue
-            if r.status_code != 200:
-                record(config.ERROR_COST_USD, r.status_code, {}, True)
-                trace({"http_status": r.status_code, "body": r.text[:2000]})
-                raise EmberError(f"HTTP {r.status_code}: {r.text[:ERROR_BODY_CHARS]}")
-            body: dict[str, Any] = r.json()
-            usage = body.get("usage") or {}
-            record(cost(usage), 200, usage, False)
-            trace(body)
-            return body
-        record(config.ERROR_COST_USD, last_status or "no response", {}, True)
-        raise EmberError(f"gave up after {config.MAX_ATTEMPTS} attempts (last HTTP {last_status})")
-    finally:
-        s.ledger.release()
+            elif r.status_code != 200:
+                body_text = redact(r.text)[:ERROR_BODY_CHARS]
+                log.warning(
+                    "Ember HTTP %d: %s",
+                    r.status_code,
+                    body_text,
+                    extra={"sheet_id": sheet_id, "event": "api_error"},
+                )
+                raise unbilled_body_error(r, f"HTTP {r.status_code}: {body_text}")
+            else:
+                try:
+                    body = r.json()
+                except json.JSONDecodeError as exc:
+                    raise unbilled_body_error(r, "HTTP 200 with a body that is not JSON") from exc
+                if not isinstance(body, dict):
+                    raise unbilled_body_error(r, "HTTP 200 with a JSON body that is not an object")
+                usage = body.get("usage")
+                usage = usage if isinstance(usage, dict) else {}
+                record(cost(usage), 200, usage, False)
+                trace(body)
+                return body
+        finally:
+            s.ledger.release(worst)
+        await asyncio.sleep(wait)
+    raise AssertionError("unreachable: the last attempt returns or raises")
 
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def public_trace(record: dict[str, Any]) -> dict[str, Any]:
-    """The published trace (TRD §4): vendor packet text → {sha256, pages}; page PDFs → {sha256, page} (Q5)."""
-    out = copy.deepcopy(record)
-    for item in (out.get("request") or {}).get("input", []):
-        content = item.get("content") if isinstance(item, dict) else None
-        if not isinstance(content, list):
+def _redact_parts(content: list[object]) -> None:
+    for i, part in enumerate(content):
+        if not isinstance(part, dict):
             continue
-        for i, part in enumerate(content):
-            if part.get("type") == "input_text" and str(part.get("text", "")).startswith(
-                config.PACKET_TEXT_PREFIX
-            ):
-                text = str(part["text"])
-                content[i] = {
-                    "type": "input_text",
-                    "redacted_packet": {"sha256": _sha(text), "pages": text.count("=== PAGE ")},
-                }
-            elif part.get("type") == "input_file" and "file_data" in part:
-                m = PAGE_IN_FILENAME.search(str(part.get("filename", "")))
-                content[i] = {
-                    "type": "input_file",
-                    "filename": part.get("filename"),
-                    "redacted_file": {
-                        "sha256": _sha(str(part["file_data"])),
-                        "page": int(m.group(1)) if m else None,
-                    },
-                }
+        kind = part.get("type")
+        if kind == "input_text" and PACKET_MARKER in str(part.get("text", "")):
+            text = str(part["text"])
+            content[i] = {
+                "type": "input_text",
+                "redacted_packet": {"sha256": _sha(text), "pages": text.count("=== PAGE ")},
+            }
+        elif kind == "input_file" and "file_data" in part:
+            m = PAGE_IN_FILENAME.search(str(part.get("filename", "")))
+            content[i] = {
+                "type": "input_file",
+                "filename": part.get("filename"),
+                "redacted_file": {
+                    "sha256": _sha(str(part["file_data"])),
+                    "page": int(m.group(1)) if m else None,
+                },
+            }
+        elif kind == "input_image" and "image_url" in part:
+            content[i] = {"type": "input_image", "redacted_image": {"sha256": _sha(str(part["image_url"]))}}
+
+
+def public_trace(record: Mapping[str, object]) -> JsonObject:
+    """The published trace (TRD §4): vendor text and pages become hashes; prompts, tool calls and tokens stay.
+
+    Redacted: the packet text (→ {sha256, pages}), page PDFs (→ {sha256, page}, Q5), images, and the output
+    of search_document calls (raw sheet lines → {sha256, lines}). Ember's own drafts and final answer stay.
+    """
+    out: JsonObject = copy.deepcopy(dict(record))
+    request = out.get("request")
+    items = request.get("input") if isinstance(request, dict) else None
+    if not isinstance(items, list):
+        return out
+    search_calls = {
+        str(i.get("call_id"))
+        for i in items
+        if isinstance(i, dict) and i.get("type") == "function_call" and i.get("name") == "search_document"
+    }
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        content = item.get("content")
+        if isinstance(content, list):
+            _redact_parts(content)
+        if item.get("type") == "function_call_output" and str(item.get("call_id")) in search_calls:
+            text = str(item.get("output", ""))
+            item["output"] = {"redacted_search": {"sha256": _sha(text), "lines": len(text.splitlines())}}
     return out

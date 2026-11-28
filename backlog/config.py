@@ -38,7 +38,6 @@ BUDGET_STOP_USD = 8.00
 OPENING_BALANCE_USD = 0.1576  # Phase 0 ledger total, Nov 27
 HANG_COST_USD = 0.002  # every hang/timeout is assumed billed at this
 ERROR_COST_USD = 0.001  # any other failed call, assumed billed (Phase 1 plan Q4)
-RESERVE_PER_CALL_USD = 0.002  # held per in-flight call so parallel calls can't pass the stop
 EST_USD_PER_SHEET = 0.00076  # agent2, 26 dev sheets (GATES round 6)
 ESTIMATE_MARGIN = 1.10  # image pages and retries (03-APP-FLOW §1)
 

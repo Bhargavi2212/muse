@@ -92,6 +92,7 @@ class ApiCallRow(TypedDict):
     turn: int | None
     http_status: int | str
     assumed_billed: bool
+    trace_ref: str
 
 
 @dataclass(frozen=True)

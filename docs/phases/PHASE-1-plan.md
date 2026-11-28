@@ -134,7 +134,7 @@ Checked before writing (free, no API):
 ### U7. Ember client + budget
 - `backlog/ember.py` (L2) **[B5]:**
   - `async call(payload, *, purpose, run_id=None, sheet_id=None, turn=None, sheet_sha=None) -> dict` (Q15), using one `httpx.AsyncClient` per run via `async with ember.session(run_id)` (internal; 07 §3).
-  - Budget reserve, then `BudgetStop`. Retries on 429/500/503. Hang → $0.002, then `EmberHang` on the second. Other errors → $0.001 + `EmberError`.
+  - Budget: before every attempt (retries too) reserve its worst case (all 8,000 output tokens + a high input estimate), then `BudgetStop` if it could pass $8.00 (review of U7: one fixed $0.002 reserve per call could overshoot). Retries on 429/500/503. Hang → $0.002, then `EmberHang` on the second. Other errors → $0.001 + `EmberError`.
   - One ledger line, then `on_api_call(row: ApiCallRow)`; the opening line is written once.
   - Full trace with no `Authorization`; `public_trace()` hashes the packet text and page `file_data` (Q5).
   - Key from `.env`, then the environment; only the last 4 chars go to the CLI's output.

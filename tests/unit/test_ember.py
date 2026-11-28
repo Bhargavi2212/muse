@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -148,7 +149,7 @@ async def test_budget_stop_makes_no_request(settings: config.Settings) -> None:
 
 async def test_reserve_stops_two_parallel_calls_from_overshooting(settings: config.Settings) -> None:
     ember.Ledger(settings.ledger_path)
-    room = config.RESERVE_PER_CALL_USD * 1.5  # room for one in-flight call, not two
+    room = ember.worst_case_cost(PAYLOAD) * 1.5  # room for one in-flight attempt, not two
     with settings.ledger_path.open("a", encoding="utf-8") as fh:
         fh.write(
             json.dumps(
@@ -289,3 +290,164 @@ def test_no_key_in_logs(
     caplog.set_level("DEBUG", logger="backlog")
     asyncio.run(run())
     assert "test-key-1234" not in caplog.text
+
+
+def _fill_ledger(settings: config.Settings, room: float) -> None:
+    """Leave exactly `room` dollars under the stop."""
+    ember.Ledger(settings.ledger_path)
+    filler = config.BUDGET_STOP_USD - config.OPENING_BALANCE_USD - room
+    with settings.ledger_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"kind": "api_call", "cost_usd": filler}) + "\n")
+
+
+async def test_retry_after_a_hang_needs_budget_too(settings: config.Settings) -> None:
+    """Review blocker: a retry is a new request and must pass the budget check; spend never passes $8.00."""
+    _fill_ledger(settings, ember.worst_case_cost(PAYLOAD) * 1.2)  # room for one attempt, not two
+    seen: list[httpx.Request] = []
+    with pytest.raises(BudgetStop):
+        await _call(settings, [httpx.ReadTimeout, httpx.Response(200, json=OK_BODY)], seen)
+    assert len(seen) == 1
+    assert ember.Ledger(settings.ledger_path).spent <= config.BUDGET_STOP_USD
+
+
+async def test_spend_never_passes_the_stop_with_many_parallel_calls(settings: config.Settings) -> None:
+    _fill_ledger(settings, 0.05)
+    big = {"input_tokens": 20000, "output_tokens": 8000}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={**OK_BODY, "usage": big})
+
+    async def one(i: int) -> None:
+        with contextlib.suppress(BudgetStop):
+            await ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id=f"S{i}", turn=0)
+
+    async with ember.session(run_id="r1", api_key="test-key-0000", transport=httpx.MockTransport(handler)):
+        await asyncio.gather(*(one(i) for i in range(32)))
+    assert ember.Ledger(settings.ledger_path).spent <= config.BUDGET_STOP_USD
+
+
+def test_worst_case_covers_a_full_output() -> None:
+    assert ember.worst_case_cost(PAYLOAD) >= config.MAX_OUTPUT_TOKENS * config.PRICE_OUT
+
+
+async def test_hang_counter_resets_after_a_response(settings: config.Settings) -> None:
+    """TRD §5: two hangs IN A ROW. hang, 503, hang, 200 succeeds; both hangs billed, the 503 not."""
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    responses = [httpx.ReadTimeout, httpx.Response(503), httpx.ReadTimeout, httpx.Response(200, json=OK_BODY)]
+    await _call(settings, responses, seen, rows)
+    assert [r["http_status"] for r in rows] == ["ReadTimeout", "ReadTimeout", 200]
+
+
+async def test_retries_ending_on_a_hang_are_billed_once(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    with pytest.raises(EmberError):
+        await _call(
+            settings, [httpx.Response(503)] * (config.MAX_ATTEMPTS - 1) + [httpx.ReadTimeout], seen, rows
+        )
+    assert [r["cost_usd"] for r in rows] == [config.HANG_COST_USD]
+
+
+async def test_unreadable_200_is_billed_and_raises(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    with pytest.raises(EmberError, match="not JSON"):
+        await _call(settings, [httpx.Response(200, content=b"<html>gateway</html>")], seen, rows)
+    assert len(rows) == 1 and rows[0]["cost_usd"] == config.ERROR_COST_USD
+
+
+async def test_cancelled_call_is_recorded_as_billed(settings: config.Settings) -> None:
+    started = asyncio.Event()
+
+    async def never(request: httpx.Request) -> httpx.Response:
+        started.set()
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    rows: list[Any] = []
+    async with ember.session(
+        run_id="r1", api_key="test-key-0000", transport=httpx.MockTransport(never), on_api_call=rows.append
+    ):
+        task = asyncio.create_task(ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0))
+        await started.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert [(r["http_status"], r["cost_usd"]) for r in rows] == [("CancelledError", config.HANG_COST_USD)]
+
+
+async def test_retry_after_is_capped(settings: config.Settings, _no_sleep: list[float]) -> None:
+    seen: list[httpx.Request] = []
+    responses = [httpx.Response(429, headers={"Retry-After": "9999"}), httpx.Response(200, json=OK_BODY)]
+    await _call(settings, responses, seen)
+    assert _no_sleep == [ember.MAX_RETRY_WAIT_S]
+
+
+async def test_error_body_echoing_the_key_is_redacted(
+    settings: config.Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG", logger="backlog")
+    seen: list[httpx.Request] = []
+    with pytest.raises(EmberError) as err:
+        await _call(settings, [httpx.Response(401, text="invalid key test-key-1234 for this org")], seen)
+    trace = (settings.traces_dir / "r1" / "abc123.jsonl").read_text(encoding="utf-8")
+    for where in (str(err.value), trace, caplog.text):
+        assert "test-key-1234" not in where
+    assert "[REDACTED]" in str(err.value) and "HTTP 401" in caplog.text
+
+
+async def test_rows_carry_a_trace_ref(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    await _call(settings, [httpx.Response(200, json=OK_BODY)], seen, rows)
+    assert rows[0]["trace_ref"] == "traces/r1/abc123.jsonl"
+    assert (settings.data_dir / rows[0]["trace_ref"]).is_file()
+
+
+def test_empty_ledger_file_gets_the_opening_line(settings: config.Settings) -> None:
+    settings.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    settings.ledger_path.write_text("", encoding="utf-8")
+    assert ember.Ledger(settings.ledger_path).spent == pytest.approx(config.OPENING_BALANCE_USD)
+
+
+def test_damaged_ledger_is_refused(settings: config.Settings) -> None:
+    ember.Ledger(settings.ledger_path)
+    with settings.ledger_path.open("a", encoding="utf-8") as fh:
+        fh.write('{"kind": "api_call", "cost_u')
+    with pytest.raises(ConfigError, match="damaged"):
+        ember.Ledger(settings.ledger_path)
+
+
+def test_short_key_is_a_config_error(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("MODEL_API_KEY=abc\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="looks wrong"):
+        ember.load_api_key(env)
+
+
+def test_public_trace_hides_search_lines_images_and_wrapped_packets() -> None:
+    record = {
+        "request": {
+            "input": [
+                {"role": "user", "content": [{"type": "input_text", "text": "  " + PACKET}, "not-a-dict"]},
+                {"type": "function_call", "call_id": "c1", "name": "search_document", "arguments": "{}"},
+                {"type": "function_call_output", "call_id": "c1", "output": "p2: Speed | 1775 RPM"},
+                {"type": "function_call", "call_id": "c2", "name": "run_physics_check", "arguments": "{}"},
+                {"type": "function_call_output", "call_id": "c2", "output": '[{"check": "power_balance"}]'},
+                {
+                    "role": "user",
+                    "content": [{"type": "input_image", "image_url": "data:image/png;base64,iVBORw0KGgo="}],
+                },
+            ]
+        },
+        "response": {"output": []},
+    }
+    public = ember.public_trace(record)
+    text = json.dumps(public)
+    for vendor in ("CUSTOMER INFORMATION PACKET", "Speed | 1775", "iVBORw0KGgo"):
+        assert vendor not in text
+    items: Any = public["request"]["input"]  # type: ignore[index]
+    assert items[2]["output"]["redacted_search"]["lines"] == 1
+    assert items[4]["output"] == '[{"check": "power_balance"}]'  # physics output (Ember's own draft) stays
+    assert items[0]["content"][1] == "not-a-dict"
