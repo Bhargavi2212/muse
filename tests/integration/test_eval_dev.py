@@ -147,3 +147,47 @@ def test_estimate_above_budget_left_is_refused(
         )
     result = _invoke()
     assert result.exit_code == 3 and "above" in result.output
+
+
+def test_error_sheet_is_reported_then_retried(
+    workspace: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any]
+) -> None:
+    """03-APP-FLOW §1: error sheets are redone. First run: BBB2's final is invalid; second run fixes it."""
+    first = _fake(fake_ember, CODES)
+    first.responses[("BBB2", 1)] = final_response('{"fields": {}}')
+    monkeypatch.setattr(ember, "call", first.call)
+    assert _invoke().exit_code == 0
+    md = (workspace.repo_root / "eval" / "dev_abc1234.md").read_text(encoding="utf-8")
+    assert "Sheets with errors" in md and "- BBB2:" in md
+    assert "| 2/2 valid final answers" not in md
+    second = _fake(fake_ember, ["BBB2"])  # AAA1 is done: calling it would fail
+    monkeypatch.setattr(ember, "call", second.call)
+    result = _invoke()
+    assert result.exit_code == 0, result.output
+    assert {c["sheet_id"] for c in second.calls} == {"BBB2"}
+    saved = json.loads((workspace.runs_dir / "eval-dev-abc1234" / "BBB2.json").read_text(encoding="utf-8"))
+    assert saved["status"] == "done"
+    assert "Sheets with errors" not in (workspace.repo_root / "eval" / "dev_abc1234.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_budget_stop_mid_run_writes_the_report_and_names_what_did_not_run(
+    workspace: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any]
+) -> None:
+    from backlog import agent
+    from backlog.errors import BudgetStop
+
+    real = agent.run_sheet
+
+    async def stop_on_bbb2(pdf: Path, **kwargs: Any) -> Any:
+        if kwargs["sheet_id"] == "BBB2":
+            raise BudgetStop("at the stop")
+        return await real(pdf, **kwargs)
+
+    monkeypatch.setattr(ember, "call", _fake(fake_ember, ["AAA1"]).call)
+    monkeypatch.setattr(agent, "run_sheet", stop_on_bbb2)
+    result = _invoke()
+    assert result.exit_code == 3, result.output
+    md = (workspace.repo_root / "eval" / "dev_abc1234.md").read_text(encoding="utf-8")
+    assert "Sheets not run (budget stop): BBB2" in md and "1/2 sheets scored" in result.output

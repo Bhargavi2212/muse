@@ -53,6 +53,7 @@ class SheetRecord:
         default_factory=list
     )  # (field, label, label with enclosure map)
     page_checks: list[bool] = field(default_factory=list)
+    unknown_key_labels: list[str] = field(default_factory=list)  # key labels the scorer doesn't map (Q9)
 
     @property
     def flags(self) -> list[dict[str, Any]]:
@@ -195,7 +196,9 @@ def _pct(x: float) -> str:
     return f"{x:.1%}"
 
 
-def build(records: Sequence[SheetRecord], *, commit: str, ledger_total: float) -> str:
+def build(
+    records: Sequence[SheetRecord], *, commit: str, ledger_total: float, not_run: Sequence[str] = ()
+) -> str:
     s = summarise(records)
     out = [
         f"# eval-dev {commit} ({config.PROMPT_VERSION}, effort {config.EFFORT})",
@@ -245,7 +248,13 @@ def build(records: Sequence[SheetRecord], *, commit: str, ledger_total: float) -
     ]
     errors = [r for r in records if r.status != "done"]
     if errors:
-        out += ["", "Sheets with errors:"] + [f"- {r.code}: {r.error}" for r in errors]
+        out += ["", "Sheets with errors (scored all-missing; re-running the same commit retries them):"]
+        out += [f"- {r.code}: {r.error}" for r in errors]
+    if not_run:
+        out += ["", f"Sheets not run (budget stop): {', '.join(not_run)}"]
+    unknown = sorted({label for r in records for label in r.unknown_key_labels})
+    if unknown:
+        out += ["", f"Answer-key labels the scorer does not map (not scored): {', '.join(unknown)}"]
     out += [
         "",
         "## 2. Per field",
@@ -295,7 +304,8 @@ def build(records: Sequence[SheetRecord], *, commit: str, ledger_total: float) -
     out += [
         "",
         "## 5. Cost",
-        f"- total this run: ${sum(r.cost_usd for r in records):.4f} over {s.sheets} sheets",
+        f"- total for these {s.sheets} sheets: ${sum(r.cost_usd for r in records):.4f} "
+        "(includes results reused from an earlier run of this commit, e.g. the --limit 1 smoke sheet)",
         f"- per sheet: avg ${s.avg_cost:.5f}, max ${s.max_cost:.5f}",
         f"- ledger total after the run (Phase 0 opening included): ${ledger_total:.4f}",
     ]

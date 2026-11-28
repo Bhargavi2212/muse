@@ -2,7 +2,8 @@
 
 Refuses to spend with uncommitted changes in backlog/ (results must tie to a commit) or when the estimate is
 above the budget left. Writes DATA_DIR/runs/eval-dev-<commit>/ (one JSON per sheet + api_calls.jsonl) and
-eval/dev_<commit>.md. Re-running the same commit resumes: sheets with a saved result are not sent again.
+eval/dev_<commit>.md. Re-running the same commit resumes: sheets saved as done are not sent again; sheets that
+ended in error are run again (03-APP-FLOW §1: error sheets are redone).
 A sheet that ends in error is scored as all-missing (Phase 0 did the same when a reply wasn't JSON).
 """
 
@@ -36,7 +37,10 @@ def git_state(repo: Path) -> tuple[str, bool]:
     """(short commit hash, True if backlog/ has uncommitted changes)."""
 
     def git(*args: str) -> str:
-        done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
+        try:
+            done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise ConfigError(f"git {' '.join(args)} failed in {repo}: {exc}") from exc
         return done.stdout.strip()
 
     return git("rev-parse", "--short", "HEAD"), bool(git("status", "--porcelain", "--", "backlog"))
@@ -60,6 +64,21 @@ def estimate_usd(n_sheets: int) -> float:
     return n_sheets * config.EST_USD_PER_SHEET * config.ESTIMATE_MARGIN
 
 
+def _done(path: Path) -> bool:
+    """A saved result that finished; error results (and unreadable files) are run again."""
+    try:
+        return bool(json.loads(path.read_text(encoding="utf-8")).get("status") == "done")
+    except (OSError, ValueError):
+        return False
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Write via a temp file so a crash can't leave a half-written result."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
 def _fallbacks(settings: config.Settings, sheets: list[DevSheet]) -> dict[str, Any]:
     if not (settings.corpus_manifest.is_file() and settings.dc_manifest.is_file()):
         return {s.code: None for s in sheets}
@@ -69,7 +88,7 @@ def _fallbacks(settings: config.Settings, sheets: list[DevSheet]) -> dict[str, A
 
 async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settings: config.Settings) -> bool:
     """Run the agent on every sheet without a saved result. Returns True if the budget stop was hit."""
-    todo = [s for s in sheets if not (run_dir / f"{s.code}.json").is_file()]
+    todo = [s for s in sheets if not _done(run_dir / f"{s.code}.json")]
     fallbacks = _fallbacks(settings, todo)
     calls_file = run_dir / "api_calls.jsonl"
 
@@ -94,7 +113,7 @@ async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settin
                 log.warning("budget stop reached; %s not run", sheet.code, extra={"event": "budget_stop"})
                 return
             record = {"code": sheet.code, "sha256": intake.sha256(sheet.pdf), **dataclasses.asdict(result)}
-            (run_dir / f"{sheet.code}.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+            _write_atomic(run_dir / f"{sheet.code}.json", json.dumps(record, indent=1))
 
     async with ember.session(run_id=run_id, on_api_call=on_api_call):
         await asyncio.gather(*(one(s) for s in todo))
@@ -129,6 +148,7 @@ def _record(sheet: DevSheet, saved: dict[str, Any]) -> report.SheetRecord:
         turns=int(saved.get("turns", 0)),
         usage=dict(saved.get("usage", {})),
         scores=[(r.field, r.result, r.result_mapped) for r in scored.rows],
+        unknown_key_labels=scored.unknown_key_labels,
         page_checks=checks,
     )
 
@@ -142,8 +162,8 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
     est = estimate_usd(len(sheets))
     left = config.BUDGET_STOP_USD - ledger.spent
     echo(f"eval-dev on {len(sheets)} dev sheets from {settings.dev_dir}")
-    echo(f"commit {commit}{' (backlog/ has uncommitted changes)' if dirty else ''} · {config.PROMPT_VERSION}")
-    echo(f"estimate ${est:.4f} · spent so far ${ledger.spent:.4f} · left before the $8.00 stop ${left:.4f}")
+    echo(f"commit {commit}{' (backlog/ has uncommitted changes)' if dirty else ''} | {config.PROMPT_VERSION}")
+    echo(f"estimate ${est:.4f} | spent so far ${ledger.spent:.4f} | left before the $8.00 stop ${left:.4f}")
     if dry_run:
         echo("dry run: no API call made")
         return 0
@@ -164,13 +184,16 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
     out_dir = eval_dir or settings.repo_root / "eval"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"dev_{commit}.md"
+    not_run = [s.code for s in sheets if s.code not in saved]
     path.write_text(
-        report.build(records, commit=commit, ledger_total=ember.Ledger(settings.ledger_path).spent),
+        report.build(
+            records, commit=commit, ledger_total=ember.Ledger(settings.ledger_path).spent, not_run=not_run
+        ),
         encoding="utf-8",
     )
     s = report.summarise(records)
     echo(
-        f"{len(records)}/{len(sheets)} sheets scored · strict {s.accuracy:.1%} · "
+        f"{len(records)}/{len(sheets)} sheets scored | strict {s.accuracy:.1%} | "
         f"${sum(r.cost_usd for r in records):.4f}"
     )
     echo(f"report: {path}")
