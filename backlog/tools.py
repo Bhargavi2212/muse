@@ -7,11 +7,10 @@ returned to Ember is unchanged from Phase 0.
 
 import json
 import logging
-import re
 from pathlib import Path
 from typing import Any, Literal
 
-from backlog.intake import page_pdf_b64
+from backlog.intake import PAGE_HEADER, page_pdf_b64
 from backlog.models import MotorType
 from backlog.physics import physics_check
 
@@ -87,7 +86,7 @@ def search_document(packet: str, query: str) -> str:
     """Packet lines containing the query (case-insensitive) as `pN: line`, at most 15 (Phase 0, unchanged)."""
     q, hits, page = query.lower().strip(), [], 0
     for line in packet.splitlines():
-        m = re.match(r"=== PAGE (\d+) ===", line)
+        m = PAGE_HEADER.match(line)
         if m:
             page = int(m.group(1))
             continue
@@ -100,6 +99,7 @@ def search_document(packet: str, query: str) -> str:
 
 
 def _hit_count(packet: str, query: str) -> int:
+    """All matching lines for the chip (TRD §3); Phase 0 counted output lines, so >15 hits showed 16."""
     q = query.lower().strip()
     return sum(1 for ln in packet.splitlines() if q and not ln.startswith("=== PAGE ") and q in ln.lower())
 
@@ -127,6 +127,7 @@ def run_tool(
         query = str(args.get("query", ""))
         return search_document(packet, query), f"search '{query}' → {_hit_count(packet, query)} lines", None
     if name == "get_page_image":
+        raw_page = args.get("page")  # chip shows the argument as given, like Phase 0
         try:
             page = int(args.get("page", 0) or 0)
         except (TypeError, ValueError):
@@ -134,7 +135,7 @@ def run_tool(
             page = 0
         b64, n = page_pdf_b64(pdf, page)
         if b64 is None:
-            return f"No such page. The packet has {n} pages.", f"page {page}", None
-        return f"Page {page} of {n} is attached in the next message.", f"page {page}", (page, b64)
+            return f"No such page. The packet has {n} pages.", f"page {raw_page}", None
+        return f"Page {page} of {n} is attached in the next message.", f"page {raw_page}", (page, b64)
     log.warning("Ember called an unknown tool: %s", name)
     return "unknown tool", "unknown tool", None

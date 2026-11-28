@@ -1,9 +1,11 @@
 """The three agent tools (TRD §2.2) and their chip notes (TRD §3); Phase 1 spec U5."""
 
+import ast
 import base64
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import jsonschema
 import pytest
@@ -35,15 +37,39 @@ def test_physics_tool_takes_15_fields_plus_motor_type_all_required_strings() -> 
     assert all(p == {"type": "string"} for p in params["properties"].values())
 
 
-def test_descriptions_match_phase0() -> None:
-    """search/page descriptions are unchanged; the physics one adds only the motor_type sentence."""
-    for name in ("search_document", "get_page_image"):
-        assert str(_tool(name)["description"]) in PHASE0_AGENT.replace('"\n                    "', "")
-    physics = str(_tool("run_physics_check")["description"])
-    assert physics.endswith(tools.MOTOR_TYPE_SENTENCE)
-    assert physics.removesuffix(" " + tools.MOTOR_TYPE_SENTENCE) in PHASE0_AGENT.replace(
-        '"\n                    "', ""
+def _phase0_tools() -> list[dict[str, Any]]:
+    """Phase 0's TOOLS evaluated from the research copy (FIELDS = run_phase0 KEY_MAP values)."""
+    run_src = (REPO / "research" / "phase0" / "run_phase0.py").read_text(encoding="utf-8")
+    key_map = next(
+        n.value
+        for n in ast.parse(run_src).body
+        if isinstance(n, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "KEY_MAP" for x in n.targets)
     )
+    fields = list(ast.literal_eval(key_map).values())
+    tools_node = next(
+        n
+        for n in ast.parse(PHASE0_AGENT).body
+        if isinstance(n, ast.Assign) and any(isinstance(x, ast.Name) and x.id == "TOOLS" for x in n.targets)
+    )
+    namespace: dict[str, Any] = {"FIELDS": fields}
+    exec(compile(ast.Module(body=[tools_node], type_ignores=[]), "agent_phase0.py", "exec"), namespace)
+    return list(namespace["TOOLS"])
+
+
+def test_definitions_equal_phase0_except_motor_type() -> None:
+    """TRD §2.2: search/page identical; physics = Phase 0 + motor_type (property, required, one sentence)."""
+    old = {t["name"]: t for t in _phase0_tools()}
+    new = {t["name"]: t for t in tools.TOOLS}
+    assert new["search_document"] == old["search_document"]
+    assert new["get_page_image"] == old["get_page_image"]
+    phys_old, phys_new = old["run_physics_check"], new["run_physics_check"]
+    assert phys_new["description"] == phys_old["description"] + " " + tools.MOTOR_TYPE_SENTENCE
+    assert phys_old["parameters"]["required"] == tools.FIELDS
+    assert phys_new["parameters"] == {
+        **phys_old["parameters"],
+        "required": [*phys_old["parameters"]["required"], "motor_type"],
+        "properties": {**phys_old["parameters"]["properties"], "motor_type": {"type": "string"}},
+    }
 
 
 PACKET = "\n".join(
@@ -156,3 +182,12 @@ def test_unknown_tool() -> None:
     assert tools.run_tool("delete_everything", {}, packet="", pdf=Path("x.pdf"), motor_type_fallback=None)[
         :2
     ] == ("unknown tool", "unknown tool")
+
+
+def test_non_integer_page_is_answered_not_raised(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("p.pdf", ["one"])
+    out, note, image = tools.run_tool(
+        "get_page_image", {"page": "four"}, packet="", pdf=pdf, motor_type_fallback=None
+    )
+    assert out == "No such page. The packet has 1 pages."
+    assert note == "page four" and image is None

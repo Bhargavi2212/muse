@@ -71,7 +71,7 @@ Tests (fixtures from tests/fixtures/dev_drafts.json): on the 26 textv3 drafts �
 }
 ```
 `register_mismatch` flags and `enclosure_naming` info flags are created by code (§2.5), never by Ember.
-**Motor type used by checks and exports** = Ember's `motor_type`; if "", the manifest's (AC list → AC; DC/unclear list, or a sheet in neither list → unknown: physics runs the AC checks and turns any AC-only FAIL into SKIP with "motor type unknown"; a REVIEW stays for Ember to decide; Phase 1 plan Q1/Q2). If Ember and the manifest disagree, code adds an info flag (type judgement, cause other, source code) with both.
+**Motor type used by checks and exports** = Ember's `motor_type`; if "" (or any value other than AC/DC, case-insensitive), the manifest's (AC list → AC; DC/unclear list, or a sheet in neither list → unknown: physics runs the AC checks and turns any AC-only FAIL into SKIP with "motor type unknown"; a REVIEW stays for Ember to decide; Phase 1 plan Q1/Q2). If Ember and the manifest disagree, code adds an info flag (type judgement, cause other, source code) with both.
 
 ### 2.4 Instructions (PROMPT_VERSION "agent-v3"), exact text
 Built from research/phase0 (`AGENT_INSTRUCTIONS` = `INSTRUCTIONS_V3` + the agent block) with these edits, and nothing else:
@@ -125,7 +125,7 @@ Steps 1 and 3 are unchanged. Re-measured on the 26 dev sheets before freezing (0
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
 
-Agent-trail chip text = `tool_calls.note`, same strings as Phase 0: `check: all pass` · `check: 1 not passed [rated_speed_vs_synchronous:REVIEW]` · `search 'FLA' → 3 lines` · `page 4`; then one chip per flag (`⚖ judgement`, `🖼 image`, `⚠ contradiction`).
+Agent-trail chip text = `tool_calls.note` (the search count is every matching line; Phase 0 counted output lines, so more than 15 hits showed 16): `check: all pass` · `check: 1 not passed [rated_speed_vs_synchronous:REVIEW]` · `search 'FLA' → 3 lines` · `page 4`; then one chip per flag (`⚖ judgement`, `🖼 image`, `⚠ contradiction`).
 
 ## 4. Exports
 - **Register (CSV/XLSX):** one row per sheet: catalog, vendor, each field (normalised + unit), page per field, state per field, explosion_proof, flags count, source file sha256.
