@@ -79,7 +79,7 @@ datasheet-backlog/
 ```
 physics.physics_check(fields: dict[str,str], motor_type: Literal["AC","DC","unknown"]) -> list[CheckResult]
 score.match(field, truth, pred, *, normalise=False, key_voltage="") -> Literal["ok","missing","wrong","extra"] | None
-score.score_sheet(pred: dict[str,str], key: dict[str,str], doc_text: str) -> SheetScore
+score.score_sheet(pred: dict[str,str], key: dict[str,str], doc_text: str, *, unknown_key_labels=()) -> SheetScore
 score.page_check(value: str, page: int, page_texts: list[str], from_image: bool) -> bool | None   # None = blank value, not checked (Phase 1 plan Q8)
 intake.packet_text(pdf: Path) -> str            # byte-identical to Phase 0
 intake.info(pdf: Path) -> PdfInfo                # pages, has_text, sha256

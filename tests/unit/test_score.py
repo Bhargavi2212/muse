@@ -114,7 +114,8 @@ PAGES = ["CUSTOMER INFORMATION PACKET X1", "Voltage | 230/460 V\nEnclosure | XPF
         ("XPFC", 2, False, True),  # no numbers: the value itself must be on the page
         ("xpfc", 2, False, True),
         ("TEFC", 2, False, False),
-        ("93.7", 9, True, True),  # read from a page image: not checkable against text
+        ("93.7", 3, True, True),  # read from a page image: not checkable against text
+        ("93.7", 9, True, False),  # ...but its page must exist
         ("1775", 0, False, False),  # page 0 = "not printed", but a value was given
         ("1775", 7, False, False),  # page out of range
         ("", 0, False, None),  # blank: not checked
@@ -122,3 +123,24 @@ PAGES = ["CUSTOMER INFORMATION PACKET X1", "Voltage | 230/460 V\nEnclosure | XPF
 )
 def test_page_check(value: str, page: int, from_image: bool, expected: bool | None) -> None:
     assert score.page_check(value, page, PAGES, from_image) is expected
+
+
+PAGES_2 = ["Insulation Class | H\nEfficiency | 91.0\nFrame | 213T", "Speed | 1,725 RPM"]
+
+
+@pytest.mark.parametrize(
+    ("value", "page", "expected"),
+    [
+        ("F", 1, False),  # a one-letter class must be a whole word, not the f in "Efficiency"
+        ("H", 1, True),
+        ("213T", 1, True),
+        ("TEFC / XPFC", 1, False),
+        ("-", 1, None),  # nothing checkable
+        ("--", 1, None),
+        ("1725", 2, True),  # thousands separator on the page
+        ("1,725", 2, True),  # ...or in the value
+        ("91", 1, True),  # 91 and the printed 91.0 are the same number (as Phase 0 in_document)
+    ],
+)
+def test_page_check_words_and_separators(value: str, page: int, expected: bool | None) -> None:
+    assert score.page_check(value, page, PAGES_2, False) is expected

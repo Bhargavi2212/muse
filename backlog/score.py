@@ -36,6 +36,8 @@ TOL_PERCENT = 0.005
 TOL_OTHER = 0.001
 TOL_ABS_FLOOR = 0.005
 NUM = re.compile(r"\d*\.\d+|\d+")
+TOKEN = re.compile(r"[a-z0-9]+")
+THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}\b)")
 
 
 def load_key(path: Path) -> tuple[dict[str, str], list[str]]:
@@ -154,17 +156,20 @@ def score_sheet(
 def page_check(value: str, page: int, page_texts: Sequence[str], from_image: bool) -> bool | None:
     """Does the value's evidence sit on its stated page (TRD §7, plan Q8)? None = blank value, not checked.
 
-    Values with numbers: every number printed on that page. Otherwise: the normalised value on that page.
-    A value read from a page image passes (the text layer can't confirm it).
+    Values with numbers: every number printed on that page (thousands separators ignored). Otherwise every
+    word of the value is a whole word on that page ("F" doesn't match "Efficiency"). A value read from a page
+    image passes if its page exists (the text layer can't confirm it). A value split over two pages fails on
+    the one stated page; the check is per stated page.
     """
-    if not value.strip():
-        return None
-    if from_image:
-        return True
+    if not TOKEN.search(value.lower()):
+        return None  # blank, or nothing checkable such as "-"
     if not 1 <= page <= len(page_texts):
         return False
-    text = page_texts[page - 1]
-    numbers = NUM.findall(value)
+    if from_image:
+        return True
+    text = THOUSANDS.sub("", page_texts[page - 1])
+    numbers = NUM.findall(THOUSANDS.sub("", value))
     if numbers:
         return all(_printed(text, n) for n in numbers)
-    return norm(value) in norm(text)
+    page_tokens = set(TOKEN.findall(text.lower()))
+    return all(token in page_tokens for token in TOKEN.findall(value.lower()))
