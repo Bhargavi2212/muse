@@ -1,0 +1,42 @@
+"""Intake on the real Phase 0 files (marked `data`; local only).
+
+packet_text must equal Phase 0's byte for byte (Phase 1 spec U6): this is the text Ember was measured on.
+Phase 0's function is taken from research/phase0/run_phase0.py and run as-is (no `requests` import needed).
+"""
+
+import ast
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pypdf import PdfReader
+
+from backlog import config, intake
+
+REPO = Path(__file__).resolve().parents[2]
+SETTINGS = config.load_settings()
+pytestmark = pytest.mark.data
+
+
+def _phase0_packet_text(dev_dir: Path) -> Any:
+    source = (REPO / "research" / "phase0" / "run_phase0.py").read_text(encoding="utf-8")
+    fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "packet_text")
+    namespace: dict[str, Any] = {"PdfReader": PdfReader, "re": re, "DATA": dev_dir}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "run_phase0.py", "exec"), namespace)
+    return namespace["packet_text"]
+
+
+@pytest.mark.skipif(not SETTINGS.dev_dir.is_dir(), reason="BACKLOG_DEV_DIR not found")
+@pytest.mark.parametrize("code", ["AEM3783-4", "CCPX18346T", "ECS100T2H5EF4"])
+def test_packet_text_is_byte_identical_to_phase0(code: str) -> None:
+    phase0 = _phase0_packet_text(SETTINGS.dev_dir)
+    assert intake.packet_text(SETTINGS.dev_dir / f"{code}.pdf") == phase0(code)
+
+
+@pytest.mark.skipif(not SETTINGS.corpus_manifest.is_file(), reason="CORPUS_MANIFEST not found")
+def test_real_manifests() -> None:
+    m = intake.load_manifests(SETTINGS.corpus_manifest, SETTINGS.dc_manifest)
+    assert (m.n_ac, m.n_dc) == (3277, 156)
+    assert intake.manifest_motor_type("AP7401", m) == "unknown"  # a DC motor
+    assert intake.manifest_motor_type("ECTM3774T-G-AO", m) is None  # dev-only sheet, in neither list

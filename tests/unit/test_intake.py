@@ -1,0 +1,72 @@
+"""Intake on generated PDFs (Phase 1 spec U6; 07 §2.1 intake.info / packet_text)."""
+
+import base64
+import hashlib
+import io
+from collections.abc import Callable
+from pathlib import Path
+
+from pypdf import PdfReader
+
+from backlog import intake
+
+
+def test_sha256_and_info(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("a.pdf", ["Speed | 1775 RPM", "Frame | 213T"])
+    info = intake.info(pdf)
+    assert info.pages == 2
+    assert info.has_text is True
+    assert info.sha256 == hashlib.sha256(pdf.read_bytes()).hexdigest() == intake.sha256(pdf)
+
+
+def test_no_text_layer(make_pdf: Callable[..., Path]) -> None:
+    assert intake.info(make_pdf("blank.pdf", ["", ""])).has_text is False
+
+
+def test_dedupe_keeps_first_copy(make_pdf: Callable[..., Path], tmp_path: Path) -> None:
+    a = make_pdf("a.pdf", ["one"])
+    b = tmp_path / "b.pdf"
+    b.write_bytes(a.read_bytes())
+    c = make_pdf("c.pdf", ["two"])
+    kept = intake.dedupe([a, b, c])
+    assert [p for p, _ in kept] == [a, c]
+    assert kept[0][1] == intake.sha256(a)
+
+
+def test_packet_text_marks_every_page(make_pdf: Callable[..., Path]) -> None:
+    text = intake.packet_text(make_pdf("p.pdf", ["Voltage | 460", "", "Frame | 213T"]))
+    assert text.splitlines()[0] == "=== PAGE 1 ==="
+    assert "=== PAGE 2 ===" in text and "=== PAGE 3 ===" in text
+    assert "460" in text and "213T" in text
+
+
+def test_page_texts_split_the_packet() -> None:
+    packet = "=== PAGE 1 ===\nVoltage | 460\n=== PAGE 2 ===\n=== PAGE 3 ===\nFrame | 213T\nTEFC"
+    assert intake.page_texts(packet) == ["Voltage | 460", "", "Frame | 213T\nTEFC"]
+
+
+def test_page_pdf_b64_returns_one_page(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("p.pdf", ["first", "second page", "third"])
+    b64, n = intake.page_pdf_b64(pdf, 2)
+    assert n == 3 and b64 is not None
+    one = PdfReader(io.BytesIO(base64.b64decode(b64)))
+    assert len(one.pages) == 1 and "second page" in one.pages[0].extract_text()
+
+
+def test_page_pdf_b64_out_of_range(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("p.pdf", ["only"])
+    assert intake.page_pdf_b64(pdf, 0) == (None, 1)
+    assert intake.page_pdf_b64(pdf, 2) == (None, 1)
+
+
+def test_manifest_motor_type(tmp_path: Path) -> None:
+    ac = tmp_path / "ac.txt"
+    ac.write_text("1215W\nCEM3207T-G\n", encoding="utf-8")
+    dc = tmp_path / "dc.txt"
+    dc.write_text("AP7401|.13HP, 1725RPM, DC, 2424P, TENV\nCD1803R|DC1811ATCZ, 3HP\n", encoding="utf-8")
+    m = intake.load_manifests(ac, dc)
+    assert (m.n_ac, m.n_dc) == (2, 2)
+    assert intake.manifest_motor_type("CEM3207T-G", m) == "AC"
+    assert intake.manifest_motor_type(" cem3207t-g ", m) == "AC"  # normalised like 03-APP-FLOW §4
+    assert intake.manifest_motor_type("AP7401", m) == "unknown"  # DC-or-unclear list -> unknown (Q2)
+    assert intake.manifest_motor_type("NOT-LISTED", m) is None
