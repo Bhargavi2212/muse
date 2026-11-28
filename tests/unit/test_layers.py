@@ -33,6 +33,7 @@ LAYERS: dict[str, int] = {
     "agent": 3,
     # L4
     "register": 4,
+    "commands": 4,
     "runner": 4,
     "exports": 4,
     "evals": 4,

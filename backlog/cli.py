@@ -1,13 +1,17 @@
-"""`backlog` command line (04-TRD §1.2). Phase 1 ships eval-dev; later phases add their commands here.
+"""`backlog` command line (04-TRD §1.2): eval-dev (Phase 1); run, status, show, export, register-load,
+register-compare (Phase 2 U8). The work is in backlog/commands.py; this file maps options and exit codes.
 
 User-facing output goes through typer.echo (07 §5: no print elsewhere). BacklogError exit codes per 07 §4.
 """
 
 import logging
+from collections.abc import Callable
+from pathlib import Path
 
 import typer
 
-from backlog.errors import BacklogError
+from backlog import commands, config
+from backlog.errors import BacklogError, ConfigError
 from backlog.evals import eval_dev
 from backlog.logging_setup import setup_logging
 
@@ -37,3 +41,138 @@ def eval_dev_command(
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(exc.exit_code) from exc
     raise typer.Exit(code)
+
+
+def _run_command(name: str, fn: Callable[[], int]) -> None:
+    """Run a command; BacklogError → its exit code (07 §4) with the message on stderr."""
+    setup_logging(log_dir=None, run_id=None)
+    try:
+        code = fn()
+    except BacklogError as exc:
+        logging.getLogger(__name__).debug("%s failed", name, exc_info=True)
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(exc.exit_code) from exc
+    raise typer.Exit(code)
+
+
+@app.command("run")
+def run_command(
+    corpus: str | None = typer.Option(None, "--corpus", help="baldor (3,433 motors) or dev (26)."),
+    folder: Path | None = typer.Option(
+        None, "--folder", help="Any folder of PDFs (non-motor PDFs: unsupported)."
+    ),
+    trial: int | None = typer.Option(None, "--trial", min=1, help="A deterministic trial of N sheets."),
+    seed: int = typer.Option(20261128, "--seed", help="Trial seed."),
+    include_dc: int = typer.Option(
+        0, "--include-dc", min=0, help="Trial sheets from the DC-or-unclear list."
+    ),
+    exclude_sealed: bool = typer.Option(
+        False, "--exclude-sealed", help="Trial: leave out the 200 sealed motors."
+    ),
+    exclude_dev: bool = typer.Option(False, "--exclude-dev", help="Trial: leave out the 26 dev motors."),
+    resume: str | None = typer.Option(
+        None, "--resume", help="Resume RUN_ID (done sheets are never re-sent)."
+    ),
+    concurrency: int = typer.Option(config.CONCURRENCY, "--concurrency", min=1, help="Sheets at a time."),
+    yes: bool = typer.Option(False, "--yes", help="Don't ask before starting."),
+) -> None:
+    """Run the agent on a corpus or folder. COSTS MONEY: prints the estimate and asks first (unless --yes)."""
+    settings = config.get_settings()
+
+    def go() -> int:
+        commit = commands.require_clean(settings.repo_root)
+        if resume is not None and (corpus or folder or trial is not None):
+            raise ConfigError(
+                "--resume takes no --corpus/--folder/--trial: the run's sheets are in the store"
+            )
+        if resume is not None:
+            return commands.resume(settings, resume, concurrency=concurrency, echo=typer.echo)
+        selection = commands.select(
+            settings,
+            corpus_name=corpus,
+            folder=folder,
+            trial=trial,
+            seed=seed,
+            include_dc=include_dc,
+            exclude_sealed=exclude_sealed,
+            exclude_dev=exclude_dev,
+        )
+        run_id = commands.run_id_for(selection, commit, trial, folder)
+        return commands.start(
+            settings,
+            selection,
+            commit=commit,
+            run_id=run_id,
+            concurrency=concurrency,
+            yes=yes,
+            echo=typer.echo,
+            confirm=typer.confirm,
+        )
+
+    _run_command("run", go)
+
+
+@app.command("status")
+def status_command(run_id: str | None = typer.Argument(None, help="A run id; omit to list runs.")) -> None:
+    """Run status (read-only; works from a second terminal during a run). $0."""
+    _run_command("status", lambda: commands.status(config.get_settings(), run_id, typer.echo))
+
+
+@app.command("show")
+def show_command(
+    run_id: str = typer.Argument(..., help="The run to inspect."),
+    motor_type: str | None = typer.Option(None, "--motor-type", help="AC, DC or unknown."),
+    sample: int | None = typer.Option(None, "--sample", min=1, help="A random sample of N sheets."),
+    seed: int = typer.Option(20261128, "--seed", help="Sample seed."),
+    out: Path | None = typer.Option(None, "--out", help="Write markdown to this file."),
+) -> None:
+    """Per sheet: fields, flags, tool calls and cost, for checking against the PDFs. $0."""
+    _run_command(
+        "show",
+        lambda: commands.show(
+            config.get_settings(),
+            run_id,
+            motor_type=motor_type,
+            sample=sample,
+            seed=seed,
+            out=out,
+            echo=typer.echo,
+        ),
+    )
+
+
+@app.command("export")
+def export_command(
+    run_id: str = typer.Argument(...),
+    include_queued: bool = typer.Option(False, "--include-queued", help="Maximo: also values still flagged."),
+) -> None:
+    """Register CSV/XLSX, Maximo CSV, queue CSV, report.md, public trace into DATA_DIR/exports/RUN_ID. $0."""
+    _run_command(
+        "export",
+        lambda: commands.export(
+            config.get_settings(), run_id, include_queued=include_queued, echo=typer.echo
+        ),
+    )
+
+
+@app.command("register-load")
+def register_load_command(
+    source: str | None = typer.Argument(None, help="dev, or csv (then FILE)."),
+    file: Path | None = typer.Argument(None, help="The CSV (catalog,field,value,source)."),
+    sealed: bool = typer.Option(
+        False, "--sealed", help="The 200 sealed keys; refused without eval/sealed.lock."
+    ),
+) -> None:
+    """Load register rows: dev keys, a plant CSV, or (after the seal lock) the sealed keys. $0."""
+    which = "sealed" if sealed else (source or "")
+    _run_command(
+        "register-load", lambda: commands.register_load(config.get_settings(), which, file, typer.echo)
+    )
+
+
+@app.command("register-compare")
+def register_compare_command(run_id: str = typer.Argument(...)) -> None:
+    """Re-run the register compare on a run's stored results (code only). $0."""
+    _run_command(
+        "register-compare", lambda: commands.register_compare(config.get_settings(), run_id, typer.echo)
+    )

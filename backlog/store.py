@@ -122,7 +122,8 @@ class Store:
         with self.conn:
             yield self.conn
 
-    def _rows(self, sql: str, *args: Any) -> list[Row]:
+    def rows(self, sql: str, *args: Any) -> list[Row]:
+        """Rows of a read query as dicts (read-only use by commands and evals)."""
         return [dict(r) for r in self.conn.execute(sql, args)]
 
     # --- runs and sheets ------------------------------------------------------------------------------------
@@ -162,7 +163,7 @@ class Store:
 
     def run(self, run_id: str) -> Row | None:
         """The 05 runs row, or None."""
-        rows = self._rows("SELECT * FROM runs WHERE id = ?", run_id)
+        rows = self.rows("SELECT * FROM runs WHERE id = ?", run_id)
         return rows[0] if rows else None
 
     def upsert_sheet(
@@ -201,8 +202,8 @@ class Store:
     def sheets(self, run_id: str, *, status: StoredSheetStatus | None = None) -> list[Row]:
         """The run's 05 sheets rows in id order, optionally one status."""
         if status is None:
-            return self._rows("SELECT * FROM sheets WHERE run_id = ? ORDER BY id", run_id)
-        return self._rows("SELECT * FROM sheets WHERE run_id = ? AND status = ? ORDER BY id", run_id, status)
+            return self.rows("SELECT * FROM sheets WHERE run_id = ? ORDER BY id", run_id)
+        return self.rows("SELECT * FROM sheets WHERE run_id = ? AND status = ? ORDER BY id", run_id, status)
 
     def write_result(
         self,
@@ -297,7 +298,7 @@ class Store:
 
     def field_rows(self, sheet_id: int) -> list[FieldRow]:
         """The stored 15 field rows of a sheet (register-compare re-runs on these, TRD §2.6)."""
-        rows = self._rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", sheet_id)
+        rows = self.rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", sheet_id)
         return [
             FieldRow(field=r["field"], value_raw=r["value_raw"], value_norm=r["value_norm"], unit=r["unit"],
                      page=r["page"], from_image=bool(r["from_image"]), judgement=bool(r["judgement"]),
@@ -318,7 +319,7 @@ class Store:
             if value:
                 sql += f" AND {column} = ?"
                 args.append(value)
-        return self._rows(sql + " ORDER BY flags.id", *args)
+        return self.rows(sql + " ORDER BY flags.id", *args)
 
     def resolve_flag(self, flag_id: int, action: ResolveAction, value: str | None = None) -> None:
         """Resolve an open queued flag: field value set, flag status set, exactly one audit row (03 §2).

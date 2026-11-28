@@ -30,7 +30,7 @@ def test_real_ledger_imports_with_the_invariant(tmp_path: Path) -> None:
     total = sum(r["cost_usd"] for r in lines)
     assert total == pytest.approx(config.OPENING_BALANCE_USD + store.api_calls_total())
     run_ids = {r["run_id"] for r in calls if r.get("run_id")}
-    assert {r["id"] for r in store._rows("SELECT id FROM runs")} == run_ids
+    assert {r["id"] for r in store.rows("SELECT id FROM runs")} == run_ids
     for run_id in run_ids:
         assert store.run(run_id)["spent_usd"] == pytest.approx(store.api_calls_total(run_id))  # type: ignore[index]
     assert LEDGER.read_bytes() == copy.read_bytes()  # the real ledger is unchanged

@@ -1,0 +1,422 @@
+"""What the CLI commands do (Phase 2 U8; TRD §1.2, spec U8), kept out of cli.py so they are testable.
+
+`run` refuses (DirtyTree, exit 6) with uncommitted changes in backlog/, or if the files that decide what
+Ember sees and what the check says changed since the `agent-v4` tag (plan Q3). Every count, estimate and
+budget figure is printed before a run starts; a new run asks y/N unless --yes. Resume never re-selects
+sheets: it rebuilds them from the store.
+"""
+
+import asyncio
+import random
+import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from backlog import config, corpus, ember, exports, intake, register, runner
+from backlog.errors import BudgetStop, ConfigError, DirtyTree
+from backlog.events import Bus
+from backlog.logging_setup import setup_logging
+from backlog.models import SheetRef
+from backlog.store import Store, open_store
+
+Echo = Callable[[str], None]
+Confirm = Callable[[str], bool]
+FROZEN_TAG = "agent-v4"  # CLAUDE.md §5 tags: the frozen prompt version
+FROZEN_FILES = ("backlog/prompt.py", "backlog/tools.py", "backlog/physics.py", "backlog/intake.py")  # plan Q3
+FROZEN_FILES_SEALED = (
+    *FROZEN_FILES,
+    "backlog/score.py",
+)  # plan review §A Q3: eval-sealed also checks the scorer
+CODES_FILE = "eval/eval_codes.json"
+
+
+# --- provenance (plan Q3) ---------------------------------------------------------------------------------
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)
+    except OSError as exc:
+        raise ConfigError(f"git {' '.join(args)} failed in {repo}: {exc}") from exc
+
+
+def commit_of(repo: Path) -> tuple[str, bool]:
+    """(short HEAD, True if backlog/ has uncommitted changes): what a paid run ties to (CLAUDE.md §5)."""
+    head = _git(repo, "rev-parse", "--short", "HEAD")
+    status = _git(repo, "status", "--porcelain", "--", "backlog")
+    if head.returncode or status.returncode:
+        raise ConfigError(f"git failed in {repo}: {head.stderr or status.stderr}")
+    return head.stdout.strip(), bool(status.stdout.strip())
+
+
+def check_frozen(repo: Path, files: tuple[str, ...] = FROZEN_FILES, ref: str = "HEAD") -> None:
+    """Plan Q3: PROMPT_VERSION is the tagged one and `files` are unchanged between the tag and `ref`."""
+    if config.PROMPT_VERSION != FROZEN_TAG:
+        raise DirtyTree(f"PROMPT_VERSION is {config.PROMPT_VERSION}, not the frozen {FROZEN_TAG}")
+    if _git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{FROZEN_TAG}").returncode:
+        raise DirtyTree(f"tag {FROZEN_TAG} not found: Phase 1 must be tagged before a run")
+    diff = _git(repo, "diff", "--quiet", FROZEN_TAG, ref, "--", *files)
+    if diff.returncode == 1:
+        changed = _git(repo, "diff", "--name-only", FROZEN_TAG, ref, "--", *files).stdout.split()
+        raise DirtyTree(
+            f"{', '.join(changed)} changed since {FROZEN_TAG}: that is a new prompt version (plan Q3)"
+        )
+    if diff.returncode:
+        raise ConfigError(f"git diff against {FROZEN_TAG} failed: {diff.stderr.strip()}")
+
+
+def require_clean(repo: Path) -> str:
+    """The commit for a paid command, or DirtyTree (exit 6) per CLAUDE.md §5 and plan Q3."""
+    commit, dirty = commit_of(repo)
+    if dirty:
+        raise DirtyTree("backlog/ has uncommitted changes: commit first so the results tie to a commit")
+    check_frozen(repo)
+    return commit
+
+
+# --- choosing sheets (spec U3, U8) --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Selection:
+    """What a new run would process, and how it was chosen (printed before y/N)."""
+
+    corpus: str
+    refs: list[SheetRef]
+    missing: list[str]
+    check_motor: bool
+    trial: str
+
+
+def select(
+    settings: config.Settings,
+    *,
+    corpus_name: str | None,
+    folder: Path | None,
+    trial: int | None,
+    seed: int,
+    include_dc: int,
+    exclude_sealed: bool,
+    exclude_dev: bool,
+) -> Selection:
+    """Corpus `baldor` / `dev`, or `--folder`; optionally a deterministic trial (spec §4 R1)."""
+    manifests = intake.load_manifests(settings.require("corpus_manifest"), settings.require("dc_manifest"))
+    if folder is not None:
+        found, name, check_motor = corpus.folder_corpus(folder, manifests), "folder", True
+    elif corpus_name == "baldor":
+        found, name, check_motor = (
+            corpus.baldor_corpus(settings.require("corpus_dir"), manifests),
+            "baldor",
+            False,
+        )
+    elif corpus_name == "dev":
+        found, name, check_motor = corpus.dev_corpus(settings.require("dev_dir"), manifests), "dev", False
+    else:
+        raise ConfigError("choose --corpus baldor|dev or --folder <path>")
+    refs, note = found.refs, ""
+    if trial is not None:
+        exclude: set[str] = set()
+        if exclude_sealed:
+            exclude |= corpus.load_codes(settings.repo_root / CODES_FILE)
+        if exclude_dev:
+            exclude |= {p.stem for p in settings.require("dev_dir").glob("*.pdf")}
+        try:
+            refs = corpus.select_trial(refs, trial, seed, include_dc, exclude)
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
+        note = f"trial {trial} (seed {seed}, {include_dc} DC, {len(exclude)} catalogs excluded)"
+    return Selection(corpus=name, refs=refs, missing=found.missing, check_motor=check_motor, trial=note)
+
+
+def run_id_for(selection: Selection, commit: str, trial: int | None, folder: Path | None) -> str:
+    """Plan Q7: full-<commit>, trial-<commit>-<n>, dev-<commit>, folder-<commit>-<folder name>."""
+    if trial is not None:
+        return f"trial-{commit}-{trial}"
+    if folder is not None:
+        return f"folder-{commit}-{folder.name}"
+    return f"{'full' if selection.corpus == 'baldor' else selection.corpus}-{commit}"
+
+
+# --- run / resume -------------------------------------------------------------------------------------------
+def start(
+    settings: config.Settings,
+    selection: Selection,
+    *,
+    commit: str,
+    run_id: str,
+    concurrency: int,
+    yes: bool,
+    echo: Echo,
+    confirm: Confirm,
+) -> int:
+    """`backlog run`, new run: print counts, estimate and budget, ask, then run; returns the exit code."""
+    store = open_store(settings)
+    try:
+        existing = store.run(run_id)
+        if existing is not None and not _intake_unfinished(store, existing):
+            raise ConfigError(f"run {run_id} already exists: use `backlog run --resume {run_id}`")
+        kept, duplicates = corpus.split_duplicates(selection.refs)
+        unsupported = (
+            [r for r, _ in kept if not corpus.is_motor_datasheet(r.pdf)] if selection.check_motor else []
+        )
+        n_sheets = len(kept) - len(unsupported)
+        matched = sum(1 for r, _ in kept if store.register_rows(register.register_catalog(r.catalog)))
+        est = n_sheets * config.EST_USD_PER_SHEET * config.ESTIMATE_MARGIN
+        left = config.BUDGET_STOP_USD - ember.Ledger(settings.ledger_path).spent
+        dc = sum(r.on_dc_list for r, _ in kept)
+        echo(f"run {run_id} | corpus {selection.corpus}{' | ' + selection.trial if selection.trial else ''}")
+        echo(
+            f"found {len(selection.refs)}"
+            f" | AC list {sum(r.motor_type_fallback == 'AC' for r, _ in kept)}"
+            f" | DC-or-unclear {dc} | in no manifest {sum(r.motor_type_fallback is None for r, _ in kept)}"
+        )
+        echo(
+            f"duplicates {len(duplicates)} | unsupported (not a motor datasheet) {len(unsupported)} | "
+            f"register rows matched {matched} | missing PDFs {len(selection.missing)}"
+        )
+        echo(
+            f"estimate ${est:.4f} ({n_sheets} x ${config.EST_USD_PER_SHEET} x {config.ESTIMATE_MARGIN}) | "
+            f"budget left before the $8.00 stop ${left:.4f}"
+        )
+        for ref in duplicates:
+            echo(f"  duplicate, skipped: {ref.pdf}")
+        if est > left:
+            raise BudgetStop(f"estimate ${est:.4f} is above the ${left:.4f} left")
+        if not yes and not confirm("Start this run? It costs money."):
+            echo("not started")
+            return 0
+        # n_found/n_sheets stay 0 until prepare() has stored every sheet: that marks intake as finished
+        store.create_run(
+            run_id,
+            corpus=selection.corpus,
+            prompt_version=config.PROMPT_VERSION,
+            effort=config.EFFORT,
+            commit=commit,
+            est_usd=est,
+        )
+        prepared = runner.prepare(store, run_id, selection.refs, check_motor=selection.check_motor)
+        return _go(settings, store, run_id, prepared.sheets, concurrency, echo)
+    finally:
+        store.close()
+
+
+def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Echo) -> int:
+    """`backlog run --resume RUN_ID`: redo queued/running/retrying/error sheets of the stored run (03 §1)."""
+    store = open_store(settings)
+    try:
+        run = store.run(run_id)
+        if run is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        if run["status"] == "paused_budget":
+            raise BudgetStop(f"run {run_id} stopped at the budget limit; it can't be resumed (03 §1)")
+        if _intake_unfinished(store, run):
+            raise ConfigError(
+                f"intake of {run_id} did not finish (stopped while storing its sheets, no API call made): "
+                "run the original `backlog run ...` command again"
+            )
+        manifests = intake.load_manifests(
+            settings.require("corpus_manifest"), settings.require("dc_manifest")
+        )
+        refs = {
+            s["id"]: SheetRef(
+                s["catalog_file"], Path(s["path"]), intake.manifest_motor_type(s["catalog_file"], manifests)
+            )
+            for s in store.sheets(run_id)
+            if s["status"] != "unsupported"
+        }
+        echo(
+            f"resuming {run_id}: "
+            f"{sum(1 for s in store.sheets(run_id) if s['status'] in runner.RUNNABLE)} sheets to do"
+        )
+        return _go(settings, store, run_id, refs, concurrency, echo)
+    finally:
+        store.close()
+
+
+def _intake_unfinished(store: Store, run: dict[str, Any]) -> bool:
+    """A run row whose sheets were never all stored (prepare sets n_found last) and that spent nothing."""
+    calls = store.conn.execute("SELECT COUNT(*) FROM api_calls WHERE run_id = ?", (run["id"],)).fetchone()[0]
+    return bool(run["n_found"] == 0 and calls == 0)
+
+
+def _open_readonly(settings: config.Settings, run_id: str) -> Store:
+    """The store read-only, refusing (exit 2) when there is no store or no such run."""
+    if not settings.store_path.exists():
+        raise ConfigError(f"no store at {settings.store_path}: nothing has run yet")
+    store = Store.open(settings.store_path, readonly=True)
+    if store.run(run_id) is None:
+        store.close()
+        raise ConfigError(f"no run {run_id} in the store")
+    return store
+
+
+def _go(
+    settings: config.Settings,
+    store: Store,
+    run_id: str,
+    sheets: dict[int, SheetRef],
+    concurrency: int,
+    echo: Echo,
+) -> int:
+    setup_logging(log_dir=settings.logs_dir, run_id=run_id)  # 07 §5
+    bus = Bus(runner.events_path(settings.runs_dir, run_id))
+    summary = asyncio.run(runner.run(run_id, sheets, concurrency=concurrency, store=store, bus=bus))
+    echo(
+        f"{run_id}: {summary.status} | {summary.by_status} | ${summary.spent_usd:.4f} spent | "
+        f"${summary.per_sheet_usd:.5f}/sheet | {summary.cached_share:.0%} cached"
+    )
+    if summary.paused_reason:
+        echo(f"paused: {summary.paused_reason}")
+    return BudgetStop.exit_code if summary.status == "paused_budget" else 0
+
+
+# --- read-only commands -------------------------------------------------------------------------------------
+def status(settings: config.Settings, run_id: str | None, echo: Echo) -> int:
+    """`backlog status [RUN_ID]`: read-only, safe from a second terminal during a run (plan B2)."""
+    if not settings.store_path.exists():
+        echo("no runs yet")
+        return 0
+    store = Store.open(settings.store_path, readonly=True)
+    try:
+        if run_id is None:
+            for r in store.rows(
+                "SELECT id, status, corpus, spent_usd, started_at FROM runs ORDER BY started_at"
+            ):
+                echo(f"{r['id']} | {r['status']} | {r['corpus']} | ${r['spent_usd']:.4f} | {r['started_at']}")
+            return 0
+        run = store.run(run_id)
+        if run is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        s = store.run_summary(run_id)
+        echo(f"{run_id} | {run['status']} | commit {run['commit_hash']} | {run['prompt_version']}")
+        echo(
+            f"sheets {s['by_status']} | ${s['spent_usd']:.4f} spent | ${s['per_sheet_usd']:.5f}/sheet | "
+            f"{s['cached_share']:.0%} cached"
+        )
+        for f in s["flags"]:
+            echo(f"  {f['type']} / {f['cause']} / {f['status']}: {f['n']}")
+        return 0
+    finally:
+        store.close()
+
+
+def export(settings: config.Settings, run_id: str, *, include_queued: bool, echo: Echo) -> int:
+    """`backlog export RUN_ID`: every TRD §4 export into DATA_DIR/exports/<run_id>/ ($0)."""
+    store = _open_readonly(settings, run_id)
+    try:
+        out = exports.export_dir(settings, run_id)
+        for path in exports.write_all(
+            run_id, out, store=store, traces_dir=settings.traces_dir, include_queued=include_queued
+        ):
+            echo(str(path))
+        return 0
+    finally:
+        store.close()
+
+
+def register_load(settings: config.Settings, source: str, file: Path | None, echo: Echo) -> int:
+    """`backlog register-load dev | csv <file> | --sealed` (TRD §2.6)."""
+    if source == "dev":
+        rows = register.load_dev(settings.require("dev_dir"))
+    elif source == "csv":
+        if file is None:
+            raise ConfigError("register-load csv needs a file")
+        rows = register.load_csv(file)
+    elif source == "sealed":
+        rows = register.load_sealed(settings.sealed_keys, settings.sealed_lock)  # refuses without the lock
+    else:
+        raise ConfigError(f"unknown register source {source!r}: dev, csv <file> or --sealed")
+    store = open_store(settings)
+    try:
+        n = store.add_register_rows(rows, sealed_lock=settings.sealed_lock)
+    finally:
+        store.close()
+    echo(f"{n} register rows loaded ({source}) for {len({r['catalog'] for r in rows})} catalogs")
+    return 0
+
+
+def register_compare(settings: config.Settings, run_id: str, echo: Echo) -> int:
+    """`backlog register-compare RUN_ID`: rules 1-4 again on stored results, code only ($0, TRD §2.6)."""
+    store = open_store(settings)
+    try:
+        if store.run(run_id) is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        sheets, flags = register.compare_run(store, run_id)
+    finally:
+        store.close()
+    echo(f"{run_id}: {sheets} sheets compared, {flags} register flags")
+    return 0
+
+
+def show(
+    settings: config.Settings,
+    run_id: str,
+    *,
+    motor_type: str | None,
+    sample: int | None,
+    seed: int,
+    out: Path | None,
+    echo: Echo,
+) -> int:
+    """`backlog show RUN_ID` (plan B1): per sheet, what Ember read and why, for hand inspection ($0)."""
+    store = _open_readonly(settings, run_id)
+    try:
+        sheets = [s for s in store.sheets(run_id) if motor_type is None or s["motor_type"] == motor_type]
+        if sample is not None and sample < len(sheets):
+            sheets = sorted(random.Random(seed).sample(sheets, sample), key=lambda s: s["id"])
+        text = sheet_markdown(store, run_id, sheets, motor_type=motor_type, sample=sample, seed=seed)
+    finally:
+        store.close()
+    if out is not None:
+        out.write_text(text, encoding="utf-8")
+        echo(f"{len(sheets)} sheets written to {out}")
+    else:
+        echo(text)
+    return 0
+
+
+def sheet_markdown(
+    store: Store,
+    run_id: str,
+    sheets: list[dict[str, Any]],
+    *,
+    motor_type: str | None,
+    sample: int | None,
+    seed: int,
+) -> str:
+    """Markdown for `show`: catalog, motor type + source, the 15 fields, every flag, the tool calls, cost."""
+    head = f"# {run_id}: {len(sheets)} sheets" + (f", motor type {motor_type}" if motor_type else "")
+    head += f", random sample of {sample} (seed {seed})" if sample is not None else ""
+    out = [head, ""]
+    for s in sheets:
+        out += [
+            f"## {s['catalog_file']} (sheet {s['id']}, {s['status']})",
+            "",
+            f"- PDF: `{s['path']}` | pages {s['pages']} | text layer {s['has_text']}",
+            f"- motor type **{s['motor_type']}** (source {s['motor_type_source']}) | explosion-proof "
+            f"{s['explosion_proof']} | catalog read {s['catalog_extracted']}",
+            f"- {s['turns']} turns, {s['n_tool_calls']} tool calls, ${(s['cost_usd'] or 0):.5f}, "
+            f"{s['seconds']} s" + (f" | error: {s['error']}" if s["error"] else ""),
+            "",
+            "| field | value (as read) | normalised | unit | page | state | image | judged | register |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for f in store.rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", s["id"]):
+            out.append(
+                f"| {f['field']} | {f['value_raw']} | {f['value_norm']} | {f['unit']} | {f['page']} | "
+                f"{f['state']} | {'yes' if f['from_image'] else ''} | {'yes' if f['judgement'] else ''} | "
+                f"{f['register_value'] or ''} |"
+            )
+        flags = store.rows("SELECT * FROM flags WHERE sheet_id = ? ORDER BY id", s["id"])
+        out += ["", "Flags:" if flags else "Flags: none"]
+        out += [
+            f"- {f['type']} / {f['cause']} ({f['status']}, {f['source']}) on {f['field']}: chosen "
+            f"{f['chosen_value']!r} (p{f['chosen_page']}) vs {f['other_value']!r} (p{f['other_page']}) — "
+            f"{f['detail']}"
+            for f in flags
+        ]
+        calls = store.rows("SELECT turn, tool, note FROM tool_calls WHERE sheet_id = ? ORDER BY id", s["id"])
+        out += [
+            "",
+            "Tool calls: " + ("; ".join(f"t{c['turn']} {c['tool']}: {c['note']}" for c in calls) or "none"),
+            "",
+        ]
+    return "\n".join(out) + "\n"

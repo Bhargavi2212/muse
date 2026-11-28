@@ -44,6 +44,9 @@ extend-exclude = ["research", "archive"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "PTH", "RUF"]
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Argument", "typer.Option"]  # Typer declares CLI options as defaults
+
 # 07 §3: mypy --strict on backlog/; tests in normal mode.
 [tool.mypy]
 python_version = "3.12"
