@@ -58,5 +58,9 @@ def test_disclosure_sits_at_the_top_of_download() -> None:
 
 
 def test_no_data_was_copied() -> None:
-    copied = {p.relative_to(RESEARCH).as_posix() for p in RESEARCH.rglob("*") if p.is_file()}
+    copied = {
+        p.relative_to(RESEARCH).as_posix()
+        for p in RESEARCH.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    }
     assert copied == set(COPIES)
