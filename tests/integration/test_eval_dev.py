@@ -211,3 +211,31 @@ def test_rejected_key_stops_the_run_with_exit_2(
     assert result.exit_code == 2 and "rejected MODEL_API_KEY" in result.output
     assert started == ["AAA1"]  # BBB2 never started
     assert not list((workspace.runs_dir / "eval-dev-abc1234").glob("*.json"))
+
+
+GOLDEN = Path(__file__).resolve().parents[1] / "fixtures" / "golden" / "dev_abc1234.md"
+
+
+def test_report_is_byte_identical_to_the_golden_copy(
+    workspace: config.Settings, monkeypatch: pytest.MonkeyPatch, fake_ember: Callable[..., Any]
+) -> None:
+    """Phase 2 U2: a fixed fake run's report is byte-identical to the copy made before the store existed.
+
+    Written by this test (UPDATE_GOLDEN=1) at commit 8017005, before eval-dev used the store; stored with LF
+    and compared up to the OS newline (write_text writes CRLF on Windows).
+    """
+    import os
+    from types import SimpleNamespace
+
+    from backlog import agent
+
+    monkeypatch.setattr(agent, "time", SimpleNamespace(monotonic=lambda: 0.0))  # seconds and ms = 0
+    fake = _fake(fake_ember, CODES)
+    fake.responses[("BBB2", 1)] = final_response('{"fields": {}}')  # one error sheet in the report too
+    monkeypatch.setattr(ember, "call", fake.call)
+    assert _invoke().exit_code == 0
+    md = (workspace.repo_root / "eval" / "dev_abc1234.md").read_bytes().replace(b"\r\n", b"\n")
+    if os.environ.get("UPDATE_GOLDEN") == "1":
+        GOLDEN.parent.mkdir(parents=True, exist_ok=True)
+        GOLDEN.write_bytes(md)
+    assert md == GOLDEN.read_bytes()

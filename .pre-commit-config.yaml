@@ -9,9 +9,9 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=500"]
       - id: end-of-file-fixer
-        exclude: ^(docs/|eval/)
+        exclude: ^(docs/|eval/|tests/fixtures/golden/)
       - id: trailing-whitespace
-        exclude: ^(docs/|eval/)
+        exclude: ^(docs/|eval/|tests/fixtures/golden/)
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.24.3  # same version as CI

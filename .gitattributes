@@ -3,3 +3,6 @@
 
 # Seal hashes must survive checkout byte for byte (04-TRD §1.2).
 eval/** -text
+
+# Golden copies are compared byte for byte (Phase 2 U2).
+tests/fixtures/golden/** -text
