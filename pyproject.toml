@@ -56,4 +56,5 @@ strict = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = ["data: needs PHASE0_DIR files on this machine; skipped in CI (07 §6)"]
