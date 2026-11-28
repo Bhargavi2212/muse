@@ -1,0 +1,11 @@
+# Default gitleaks rules, plus one narrow allowlist (07 §9).
+# `prompt_cache_key` is a Responses-API cache label (TRD §2.1), not a credential; gitleaks' generic-api-key rule
+# flags any `*_key = "<high-entropy string>"`. Only that exact JSON/dict line shape is allowed.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Responses-API prompt cache labels are not secrets"
+regexTarget = "line"
+regexes = ['''["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["']''']
