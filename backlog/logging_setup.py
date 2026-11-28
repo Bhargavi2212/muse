@@ -21,14 +21,39 @@ _SECRET_PATTERNS = [
 ]
 
 
+_REGISTERED: set[str] = set()
+MIN_SECRET_LEN = 8
+
+
+def register_secret(value: str) -> None:
+    """Redact this exact value from every log line from now on (ember.py registers the API key)."""
+    if len(value) < MIN_SECRET_LEN:
+        raise ValueError(f"secret too short to register safely ({len(value)} chars)")
+    _REGISTERED.add(value)
+
+
+def redact(text: str) -> str:
+    """Remove registered secrets, bearer tokens and MODEL_API_KEY assignments from text."""
+    for secret in _REGISTERED:
+        text = text.replace(secret, REDACTED)
+    for pattern in _SECRET_PATTERNS:
+        text = pattern.sub(lambda m: m.group(1) + REDACTED, text)
+    return text
+
+
 class RedactFilter(logging.Filter):
-    """Replace bearer tokens and API-key assignments in the rendered message."""
+    """Redact the rendered message, the context fields and any traceback text before a handler sees them."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        for pattern in _SECRET_PATTERNS:
-            msg = pattern.sub(lambda m: m.group(1) + REDACTED, msg)
-        record.msg, record.args = msg, None
+        record.msg, record.args = redact(record.getMessage()), None
+        for name in CONTEXT_FIELDS:
+            value = getattr(record, name, None)
+            if isinstance(value, str):
+                setattr(record, name, redact(value))
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = redact(record.exc_text)
         return True
 
 
@@ -59,6 +84,8 @@ class JsonLinesFormatter(logging.Formatter):
             value = getattr(record, name, None)
             if value is not None:
                 row[name] = value
+        if record.exc_text:
+            row["exc"] = record.exc_text
         return json.dumps(row, ensure_ascii=False)
 
 

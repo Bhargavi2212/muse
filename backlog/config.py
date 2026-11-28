@@ -26,6 +26,7 @@ CACHE_KEY = "backlog-agent-v3"
 EFFORT = "minimal"
 MAX_OUTPUT_TOKENS = 8000
 MAX_TOOL_TURNS = 6
+PACKET_TEXT_PREFIX = "Datasheet text extracted from the PDF (all pages, layout preserved):\n\n"  # TRD §2.1
 
 # Prices per token; reasoning tokens are billed as output (TRD §5)
 PRICE_IN = 0.10e-6
