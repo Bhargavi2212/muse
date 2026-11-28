@@ -7,7 +7,7 @@ Read first: `../../CLAUDE.md` (all), `../07-ENGINEERING-STANDARDS.md` (all), `..
 1. **Plan:** Claude Code reads this spec + the docs above, then writes `docs/phases/PHASE-1-plan.md`: for each work unit below, the files it will touch, the tests it will write, and every question or conflict it found. **No code before Bhargavi approves the plan.**
 2. **Build:** one work unit at a time, tests first, one commit per unit (CLAUDE.md §5). After each unit: tests green, commit, short report.
 3. **Run:** Bhargavi runs the two paid commands (§3). Claude Code never does.
-4. **Gate:** the acceptance checks (§4) pass → `eval(dev)` commit → tag `agent-v3` → push. Only then Phase 2.
+4. **Gate:** the acceptance checks (§4) pass → `eval(dev)` commit → tag the frozen prompt version (`agent-vN`; agent-v4 as of Nov 28) → push. Only then Phase 2.
 
 ## 1. Why this phase matters for winning
 Everything after this (the paid full run, the sealed eval scored once, every number in the video) is produced by the prompt and code frozen here. A mistake found after Phase 2 can't be fixed without re-running and re-explaining. This is the last cheap place to be wrong.
@@ -101,7 +101,7 @@ Before each: Claude Code confirms everything is committed and states the commit 
 4. **Cost ≤ $0.0010 per sheet** (average); no sheet > $0.003.
 5. **Expected flags:** all 9 in 06 §1.1 FOUND as queued (`contradiction` with the listed cause). Every EXTRA queued flag checked by Bhargavi against the PDF and marked real or false in the report; any false one → prompt fix → `agent-v4` → eval-dev again.
 6. Info flags: the 3 PM motors are `judgement / sync_speed`; ECS100T2H5EF4 has `image_read` flags.
-7. `eval(dev)` commit with the report and the ledger total; tag **`agent-v3`** on the code commit the report used; push.
+7. `eval(dev)` commit with the report and the ledger total; tag **the frozen prompt version (`agent-vN`; agent-v4 as of Nov 28)** on the code commit the report used; push.
 
 ## 6. Out of scope here (later phases; don't start them)
 SQLite store, runner, register compare, exports, API, web, replay, baseline, cross-vendor, pumps, computer use.

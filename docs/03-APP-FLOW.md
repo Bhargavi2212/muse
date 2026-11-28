@@ -34,7 +34,7 @@ Flags that never enter the queue (judgement, image_read, expected_variation, and
 ```
 eval-dev:     run (agent-v4) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
               → eval/dev_<commit>.md (summary table, per-field table, EVERY queued flag listed, cost) → commit as eval(...)
-full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen tag agent-v3
+full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen prompt tag (agent-v4 as of Nov 28)
 eval-sealed:  needs the full run's run_id → verifies SHA-256 of keys + codes (eval/SEALS.md) → selects the 200 sealed
               sheets from that run (no new Ember calls, $0) → strict score → eval/sealed_results.md + eval/sealed.lock
               → refuses forever after the lock exists

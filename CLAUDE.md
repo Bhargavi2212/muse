@@ -60,7 +60,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 Types: `feat` `fix` `test` `refactor` `docs` `chore` `eval` (results of a measured run, numbers in the body + ledger total) `data` (scripts that fetch/prepare data, never the data).
 Scopes: `intake` `agent` `tools` `physics` `score` `ember` `normalise` `register` `store` `runner` `exports` `api` `cli` `web` `replay` `eval` `baseline` `computer` `pumps` `docs`.
 
-**Tags** (pushed), one per phase gate (06-IMPLEMENTATION-PLAN): `agent-v3` · `full-run` · `sealed-eval` · `screens` · `public-link` · `pumps` (only if the pump build is a go) · `submission`.
+**Tags** (pushed), one per phase gate (06-IMPLEMENTATION-PLAN): `agent-vN` (the frozen prompt version: agent-v4 as of Nov 28) · `full-run` · `sealed-eval` · `screens` · `public-link` · `pumps` (only if the pump build is a go) · `submission`.
 
 **Never:** amend or force-push anything pushed; rewrite the seal commit `40c9059`; commit `__pycache__`, `.pytest_cache`, `node_modules`, `dist`, `data/`.
 

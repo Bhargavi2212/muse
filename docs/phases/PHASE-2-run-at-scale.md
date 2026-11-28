@@ -1,13 +1,13 @@
 # Phase 2 spec: Run at scale
 
-Owner: Claude Code builds; Bhargavi approves the plan, runs every paid command, inspects the DC trial sheets. Starts only after the `agent-v3` tag exists (Phase 1 done).
+Owner: Claude Code builds; Bhargavi approves the plan, runs every paid command, inspects the DC trial sheets. Starts only after the frozen prompt tag (`agent-vN`, agent-v4 as of Nov 28) exists (Phase 1 done).
 Read first: `../../CLAUDE.md`; `../07-ENGINEERING-STANDARDS.md` (layers, interfaces, tests, errors); `../03-APP-FLOW.md` (all); `../04-TRD.md` §2.3, §2.5, §2.6, §4, §5, §7; `../05-BACKEND-SCHEMA.md` (all); `../06-IMPLEMENTATION-PLAN.md` Phase 2; `../GATES.md` Nov 28 decisions; `PHASE-1-core-agent.md` (what exists).
 
 ## 0. How this phase runs
 Same as Phase 1: Claude Code writes `docs/phases/PHASE-2-plan.md` (files, tests, questions per unit) → Bhargavi approves → one unit per commit, tests first → Bhargavi runs the paid runs in order (§4) → done-when (§5) → tags.
 
 ## 1. Why this phase matters for winning
-This is the only phase that spends real money (~$2.70) and produces the numbers everything else shows: the full-run flags, the sealed accuracy (scored once), the cost per sheet and the cached share. It must be **boringly reliable**: resumable, budget-safe, every call traced. The prompt is frozen (`agent-v3`); this phase changes no agent behaviour.
+This is the only phase that spends real money (~$2.70) and produces the numbers everything else shows: the full-run flags, the sealed accuracy (scored once), the cost per sheet and the cached share. It must be **boringly reliable**: resumable, budget-safe, every call traced. The prompt is frozen (agent-v4 as of Nov 28); this phase changes no agent behaviour.
 
 ## 2. Work units (each = one commit, in this order)
 
@@ -49,7 +49,7 @@ This is the only phase that spends real money (~$2.70) and produces the numbers 
 
 ### U8. CLI  `feat(cli)`
 - `backlog run --corpus baldor|dev | --folder <path> [--trial N --seed S --include-dc K --exclude-sealed] [--resume RUN_ID] [--concurrency N]`, `backlog status [RUN_ID]`, `backlog export RUN_ID`, `backlog register-load …`, `backlog register-compare RUN_ID`, `backlog eval-sealed --run RUN_ID`.
-- `run` prints the estimate and asks `y/N` before any API call (skip with `--yes`); refuses with uncommitted changes in `backlog/` or if `PROMPT_VERSION` ≠ the `agent-v3` tag's.
+- `run` prints the estimate and asks `y/N` before any API call (skip with `--yes`); refuses with uncommitted changes in `backlog/` or if `PROMPT_VERSION` ≠ the frozen tag's.
 
 ### U9. eval-sealed  `feat(eval)`
 - TRD §7: verify SHA-256 of `SEALED_KEYS` and `eval/eval_codes.json` against `eval/SEALS.md`; the run must be a full run with prompt `agent-v4` containing all 200 codes; score with the Phase 1 scorer; per-sheet `n_key_fields` / `unscored_fields`; write `eval/sealed_results.md` (overall, per field, AC vs DC, unscored list) and `eval/sealed.lock` (run id, commit, hashes, timestamp); refuse if the lock exists.
