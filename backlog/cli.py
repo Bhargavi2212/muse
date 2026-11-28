@@ -7,7 +7,6 @@ import logging
 
 import typer
 
-from backlog import config
 from backlog.errors import BacklogError
 from backlog.evals import eval_dev
 from backlog.logging_setup import setup_logging
@@ -30,8 +29,7 @@ def eval_dev_command(
     dry_run: bool = typer.Option(False, "--dry-run", help="Show sheets, estimate and budget; no API call."),
 ) -> None:
     """Agent on the 26 dev sheets; writes eval/dev_<commit>.md. COSTS MONEY (~$0.03) unless --dry-run."""
-    settings = config.get_settings()
-    setup_logging(log_dir=None if dry_run else settings.logs_dir, run_id=None if dry_run else "eval-dev")
+    setup_logging(log_dir=None, run_id=None)  # console; eval-dev adds DATA_DIR/logs/<run_id>.jsonl (07 §5)
     try:
         code = eval_dev.run(limit=limit, dry_run=dry_run, echo=typer.echo)
     except BacklogError as exc:

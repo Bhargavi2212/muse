@@ -78,6 +78,9 @@ def test_dry_run_makes_no_api_call(workspace: config.Settings, monkeypatch: pyte
     assert "2 dev sheets" in result.output and "dry run: no API call made" in result.output
     assert "estimate $0.0017" in result.output
     assert not workspace.runs_dir.exists()
+    assert (
+        not workspace.store_path.exists() and not workspace.logs_dir.exists()
+    )  # U2: dry run creates nothing
 
 
 def test_full_run_writes_results_and_report(

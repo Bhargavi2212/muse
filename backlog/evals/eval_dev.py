@@ -5,6 +5,12 @@ above the budget left. Writes DATA_DIR/runs/eval-dev-<commit>/ (one JSON per she
 eval/dev_<commit>.md. Re-running the same commit resumes: sheets saved as done are not sent again; sheets that
 ended in error are run again (03-APP-FLOW §1: error sheets are redone).
 A sheet that ends in error is scored as all-missing (Phase 0 did the same when a reply wasn't JSON).
+Since Phase 2 U2 the run also lives in the store (05 §3: eval-dev creates a run row with corpus=dev): a run
+row, one sheets row per dev sheet, each result, and one api_calls row per ledger line. The agent still gets
+the catalog as sheet id (logs and ledger stay readable); api_calls rows carry the store's sheet id.
+Store writes here are synchronous on the event-loop thread (one connection, never awaited concurrently), so
+they need no Writer task; the runner (U4), which serves readers and a live UI, uses `store.Writer`.
+After the run the ledger lines of this run are checked against its api_calls rows (05 §3).
 """
 
 import asyncio
@@ -20,7 +26,9 @@ from typing import Any
 from backlog import agent, config, ember, intake, score
 from backlog.errors import BacklogError, BudgetStop, ConfigError, DirtyTree
 from backlog.evals import report
-from backlog.models import ApiCallRow
+from backlog.logging_setup import setup_logging
+from backlog.models import ApiCallRow, SheetResult
+from backlog.store import Store, open_store
 
 log = logging.getLogger(__name__)
 Echo = Callable[[str], None]
@@ -31,6 +39,11 @@ class DevSheet:
     code: str
     pdf: Path
     key: Path
+
+
+DEV_VENDOR = "Baldor"
+COST_TOLERANCE_USD = 1e-9  # float sums of the same costs
+RESULT_KEYS = tuple(f.name for f in dataclasses.fields(SheetResult))
 
 
 def git_state(repo: Path) -> tuple[str, bool]:
@@ -86,15 +99,54 @@ def _fallbacks(settings: config.Settings, sheets: list[DevSheet]) -> dict[str, A
     return {s.code: intake.manifest_motor_type(s.code, manifests) for s in sheets}
 
 
-async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settings: config.Settings) -> bool:
+def _store_sheets(store: Store, run_id: str, sheets: list[DevSheet]) -> dict[str, int]:
+    """One sheets row per dev sheet (vendor Baldor, pages, text layer); catalog → store sheet id."""
+    ids = {}
+    for s in sheets:
+        pdf = intake.info(s.pdf)
+        ids[s.code] = store.upsert_sheet(
+            run_id,
+            sha256=pdf.sha256,
+            path=s.pdf,
+            catalog_file=s.code,
+            vendor=DEV_VENDOR,
+            pages=pdf.pages,
+            has_text=pdf.has_text,
+        )
+    return ids
+
+
+def _sync_results(store: Store, run_id: str, ids: dict[str, int], run_dir: Path) -> None:
+    """Saved results the store doesn't hold yet (e.g. a run resumed from before the store) are written."""
+    stored = {row["id"]: row["status"] for row in store.sheets(run_id)}
+    for code, sheet_id in ids.items():
+        path = run_dir / f"{code}.json"
+        if stored.get(sheet_id) not in ("done", "error") and path.is_file():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            store.write_result(sheet_id, SheetResult(**{k: saved[k] for k in RESULT_KEYS}))
+
+
+async def _run_all(
+    sheets: list[DevSheet], *, run_id: str, run_dir: Path, settings: config.Settings, store: Store
+) -> bool:
     """Run the agent on every sheet without a saved result. Returns True if the budget stop was hit."""
     todo = [s for s in sheets if not _done(run_dir / f"{s.code}.json")]
     fallbacks = _fallbacks(settings, todo)
     calls_file = run_dir / "api_calls.jsonl"
+    ids = _store_sheets(store, run_id, sheets)
+    _sync_results(store, run_id, ids, run_dir)
 
     def on_api_call(row: ApiCallRow) -> None:
-        with calls_file.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row) + "\n")
+        """Store row first (05 §3), then api_calls.jsonl; either failing stops the run (it was billed)."""
+        try:
+            store.add_api_call(row, sheet_id=ids.get(str(row["sheet_id"])))
+            with calls_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row) + "\n")
+        except Exception as exc:
+            raise ConfigError(
+                f"could not record a billed call ({exc}); add this row by hand before running again: "
+                f"{json.dumps(row)}"
+            ) from exc
 
     semaphore = asyncio.Semaphore(config.EVAL_DEV_CONCURRENCY)
     stopped = False
@@ -105,6 +157,7 @@ async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settin
         async with semaphore:
             if stopped or fatal:
                 return
+            store.set_sheet_status(ids[sheet.code], "running")
             try:
                 result = await agent.run_sheet(
                     sheet.pdf, run_id=run_id, sheet_id=sheet.code, motor_type_fallback=fallbacks[sheet.code]
@@ -118,12 +171,31 @@ async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settin
                 return
             record = {"code": sheet.code, "sha256": intake.sha256(sheet.pdf), **dataclasses.asdict(result)}
             _write_atomic(run_dir / f"{sheet.code}.json", json.dumps(record, indent=1))
+            store.write_result(ids[sheet.code], result)
 
     async with ember.session(run_id=run_id, on_api_call=on_api_call):
         await asyncio.gather(*(one(s) for s in todo))
     if fatal:
         raise fatal[0]
     return stopped
+
+
+def _ledger_gap(settings: config.Settings, store: Store, run_id: str) -> str | None:
+    """05 §3 for this run: ledger lines and api_calls rows agree in count and cost (None), or a message."""
+    lines = [
+        json.loads(x) for x in settings.ledger_path.read_text(encoding="utf-8").splitlines() if x.strip()
+    ]
+    ledger = [x for x in lines if x.get("kind") == "api_call" and x.get("run_id") == run_id]
+    rows = store.conn.execute(
+        "SELECT COUNT(*), COALESCE(SUM(cost_usd), 0) FROM api_calls WHERE run_id = ?", (run_id,)
+    ).fetchone()
+    cost = sum(x["cost_usd"] for x in ledger)
+    if len(ledger) == rows[0] and abs(cost - rows[1]) < COST_TOLERANCE_USD:
+        return None
+    return (
+        f"ledger and store disagree for {run_id}: {len(ledger)} ledger lines (${cost:.5f}) vs "
+        f"{rows[0]} api_calls rows (${rows[1]:.5f}); add the missing rows before trusting store totals"
+    )
 
 
 def _record(sheet: DevSheet, saved: dict[str, Any]) -> report.SheetRecord:
@@ -178,9 +250,36 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
     if est > left:
         raise BudgetStop(f"estimate ${est:.4f} is above the ${left:.4f} left")
     run_id = f"eval-dev-{commit}"
+    setup_logging(log_dir=settings.logs_dir, run_id=run_id)  # 07 §5: DATA_DIR/logs/<run_id>.jsonl
     run_dir = settings.runs_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    stopped = asyncio.run(_run_all(sheets, run_id=run_id, run_dir=run_dir, settings=settings))
+    store = open_store(settings)
+    try:
+        store.create_run(
+            run_id,
+            corpus="dev",
+            prompt_version=config.PROMPT_VERSION,
+            effort=config.EFFORT,
+            commit=commit,
+            n_found=len(sheets),
+            n_sheets=len(sheets),
+            est_usd=est,
+        )
+        store.set_run_status(run_id, "running")
+        try:
+            stopped = asyncio.run(
+                _run_all(sheets, run_id=run_id, run_dir=run_dir, settings=settings, store=store)
+            )
+        except BaseException:  # run-level error, Ctrl+C or a bug: the run row never stays "running"
+            store.set_run_status(run_id, "failed")  # 05 runs.status (plan Q18)
+            raise
+        store.set_run_status(run_id, "paused_budget" if stopped else "done")
+        gap = _ledger_gap(settings, store, run_id)
+    finally:
+        store.close()
+    if gap:
+        log.error("%s", gap, extra={"event": "ledger_gap"})
+        echo(f"WARNING: {gap}")
     saved = {
         s.code: json.loads((run_dir / f"{s.code}.json").read_text(encoding="utf-8"))
         for s in sheets
