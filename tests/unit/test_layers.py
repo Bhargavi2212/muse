@@ -25,6 +25,7 @@ LAYERS: dict[str, int] = {
     # L2 I/O
     "ember": 2,
     "store": 2,
+    "store_schema": 2,  # store.py split for size (07 §3)
     "events": 2,
     # L3
     "tools": 3,
@@ -45,6 +46,8 @@ LAYERS: dict[str, int] = {
 FORBIDDEN = {
     ("tools", "store"),
     ("agent", "store"),
+    ("tools", "store_schema"),
+    ("agent", "store_schema"),
 }  # 07 §2: the agent returns a SheetResult; the runner stores it
 
 

@@ -1,0 +1,530 @@
+"""SQLite store: the 05-BACKEND-SCHEMA tables, their invariants (05 §3) and typed query helpers (Phase 2 U1).
+
+WAL mode; created on first use, no migrations. One writer: async code sends every write through `Writer`
+(one task, one connection, 07 §3); readers open their own read-only connection (`Store.open(readonly=True)`).
+A new store imports the Phase 1 ledger lines (plan Q5), so `sum(ledger) == 0.1576 + sum(api_calls)` holds
+from day one. `runs.commit_hash` is the one column added to 05 §1 (plan Q4).
+"""
+
+import asyncio
+import json
+import sqlite3
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, TypeVar
+
+from backlog import config
+from backlog.errors import BacklogError, SealViolation
+from backlog.models import (
+    ApiCallRow,
+    CodeFlag,
+    FieldRow,
+    Flag,
+    FlagSource,
+    FlagStatus,
+    RegisterRow,
+    ResolveAction,
+    RunStatus,
+    SheetResult,
+    StoredSheetStatus,
+)
+from backlog.score import FIELDS
+from backlog.store_schema import SCHEMA, _insert, _update, now
+
+T = TypeVar("T")
+Row = dict[str, Any]
+
+TOOL_CALL_COLUMNS = ("turn", "tool", "note", "ms")
+FIELD_COLUMNS = (
+    "field",
+    "value_raw",
+    "value_norm",
+    "unit",
+    "page",
+    "from_image",
+    "judgement",
+    "register_value",
+    "page_check",
+)
+FLAG_COLUMNS = (
+    "field",
+    "type",
+    "cause",
+    "detail",
+    "chosen_value",
+    "chosen_page",
+    "other_value",
+    "other_page",
+)
+QUEUED_TYPES = frozenset({"contradiction", "register_mismatch", "check_fail"})  # 03 §2: the review queue
+SEALED_SOURCE = "sealed"  # register.source of the 200 sealed keys (plan Q8)
+ACTION_STATUS: dict[ResolveAction, FlagStatus] = {
+    "accept": "accepted",
+    "other": "other",
+    "edit": "edited",
+    "not_in_doc": "not_in_doc",
+}
+FINAL_RUN_STATUSES = ("done", "failed", "paused_budget")
+SQLITE_TIMEOUT_S = 30  # wait this long for the writer's lock before a read/write fails
+IMPORTED_RUN = {
+    "corpus": "dev",
+    "prompt_version": "",
+    "effort": "minimal",
+    "status": "done",
+}  # plan Q5: Phase 1 rows
+
+
+def flag_status(type_: str, cause: str) -> FlagStatus:
+    """05 §1: queued types start open; everything else, and code-made enclosure naming, is info."""
+    return "open" if type_ in QUEUED_TYPES and cause != "enclosure_naming" else "info"
+
+
+class Store:
+    """One connection to the store. Writes from async code go through `Writer`; this class is synchronous."""
+
+    def __init__(self, conn: sqlite3.Connection, path: Path) -> None:
+        self.conn = conn
+        self.path = path
+
+    @classmethod
+    def open(cls, path: Path, *, readonly: bool = False, ledger: Path | None = None) -> "Store":
+        """Open (on first use: create) the store; a writable store without api_calls imports `ledger` (Q5).
+
+        The import runs in one transaction whenever api_calls is empty, so a failed or skipped import is
+        retried on the next open and never runs twice. Product code opens the store with `open_store`.
+        """
+        if readonly:
+            conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=SQLITE_TIMEOUT_S)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(path, timeout=SQLITE_TIMEOUT_S)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        store = cls(conn, path)
+        if not readonly:
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.executescript(SCHEMA)
+            if ledger is not None and ledger.is_file() and not store.api_calls_count():
+                store.import_ledger(ledger)
+        return store
+
+    def close(self) -> None:
+        """Close this connection (the writer's, or a reader's)."""
+        self.conn.close()
+
+    @contextmanager
+    def tx(self) -> Iterator[sqlite3.Connection]:
+        """One transaction: committed on success, rolled back on any error."""
+        with self.conn:
+            yield self.conn
+
+    def _rows(self, sql: str, *args: Any) -> list[Row]:
+        return [dict(r) for r in self.conn.execute(sql, args)]
+
+    # --- runs and sheets ------------------------------------------------------------------------------------
+    def create_run(
+        self,
+        run_id: str,
+        *,
+        corpus: str,
+        prompt_version: str,
+        effort: str,
+        commit: str,
+        n_found: int = 0,
+        n_sheets: int = 0,
+        est_usd: float = 0.0,
+    ) -> None:
+        """A new run row (status running); an existing run id is left as it is (resume)."""
+        row = {
+            "id": run_id,
+            "started_at": now(),
+            "corpus": corpus,
+            "prompt_version": prompt_version,
+            "effort": effort,
+            "commit_hash": commit,
+            "status": "running",
+            "n_found": n_found,
+            "n_sheets": n_sheets,
+            "est_usd": est_usd,
+        }
+        with self.tx() as c:
+            _insert(c, "runs", row, ignore=True)
+
+    def set_run_status(self, run_id: str, status: RunStatus) -> None:
+        """05 runs.status; done/failed/paused_budget also set finished_at (03 §1)."""
+        finished = now() if status in FINAL_RUN_STATUSES else None
+        with self.tx() as c:
+            _update(c, "runs", {"status": status, "finished_at": finished}, "id = ?", run_id)
+
+    def run(self, run_id: str) -> Row | None:
+        """The 05 runs row, or None."""
+        rows = self._rows("SELECT * FROM runs WHERE id = ?", run_id)
+        return rows[0] if rows else None
+
+    def upsert_sheet(
+        self,
+        run_id: str,
+        *,
+        sha256: str,
+        path: Path,
+        catalog_file: str,
+        vendor: str = "",
+        pages: int | None = None,
+        has_text: bool | None = None,
+        status: StoredSheetStatus = "queued",
+    ) -> int:
+        """The sheet's id in this run; a sheet already stored (same run + sha256) keeps its row and status."""
+        row = {
+            "run_id": run_id,
+            "sha256": sha256,
+            "path": str(path),
+            "vendor": vendor,
+            "catalog_file": catalog_file,
+            "pages": pages,
+            "has_text": has_text,
+            "status": status,
+        }
+        with self.tx() as c:
+            _insert(c, "sheets", row, ignore=True)
+            found = c.execute("SELECT id FROM sheets WHERE run_id = ? AND sha256 = ?", (run_id, sha256))
+            return int(found.fetchone()["id"])
+
+    def set_sheet_status(self, sheet_id: int, status: StoredSheetStatus, error: str | None = None) -> None:
+        """05 sheets.status (queued → running → retrying → done | error, 03 §1), with its error text."""
+        with self.tx() as c:
+            _update(c, "sheets", {"status": status, "error": error}, "id = ?", sheet_id)
+
+    def sheets(self, run_id: str, *, status: StoredSheetStatus | None = None) -> list[Row]:
+        """The run's 05 sheets rows in id order, optionally one status."""
+        if status is None:
+            return self._rows("SELECT * FROM sheets WHERE run_id = ? ORDER BY id", run_id)
+        return self._rows("SELECT * FROM sheets WHERE run_id = ? AND status = ? ORDER BY id", run_id, status)
+
+    def write_result(
+        self,
+        sheet_id: int,
+        result: SheetResult,
+        *,
+        fields: list[FieldRow] | None = None,
+        code_flags: Sequence[CodeFlag] = (),
+        sheet_extra: Mapping[str, Any] | None = None,
+    ) -> None:
+        """Store one finished sheet in one transaction: totals, 15 fields, flags, tool calls (05 §1, §3).
+
+        Re-writing a sheet (a redo after an error) replaces its fields, tool calls and unresolved flags.
+        `fields` defaults to Ember's values as printed (normalise supplies them from U5); states are derived
+        here. `sheet_extra` sets derived sheet columns (motor_type, motor_type_source, catalog_extracted,
+        explosion_proof).
+        """
+        u = result.usage
+        final = result.final if result.status == "done" else None
+        totals = {
+            "status": result.status,
+            "turns": result.turns,
+            "n_tool_calls": len(result.tool_calls),
+            "input_tokens": u["input_tokens"],
+            "cached_tokens": u["cached_tokens"],
+            "output_tokens": u["output_tokens"],
+            "reasoning_tokens": u["reasoning_tokens"],
+            "cost_usd": result.cost_usd,
+            "seconds": result.seconds,
+            "error": result.error,
+            "finished_at": now(),
+            **(sheet_extra or {}),
+        }
+        rows = (fields if fields is not None else _raw_fields(final["fields"])) if final else []
+        if final and sorted(r["field"] for r in rows) != sorted(FIELDS):
+            raise BacklogError(f"sheet {sheet_id}: a done sheet needs exactly the 15 fields (05 §3)")
+        with self.tx() as c:
+            resolved = c.execute(
+                "SELECT COUNT(*) FROM flags WHERE sheet_id = ? AND status NOT IN ('open', 'info')",
+                (sheet_id,),
+            ).fetchone()[0]
+            if resolved:  # only unreviewed sheets are redone (03 §1); a redo would overwrite reviewed values
+                raise BacklogError(f"sheet {sheet_id} has {resolved} resolved flags; it can't be re-written")
+            c.execute("DELETE FROM fields WHERE sheet_id = ?", (sheet_id,))
+            c.execute("DELETE FROM tool_calls WHERE sheet_id = ?", (sheet_id,))
+            c.execute("DELETE FROM flags WHERE sheet_id = ? AND status IN ('open', 'info')", (sheet_id,))
+            _update(c, "sheets", totals, "id = ?", sheet_id)
+            for call in result.tool_calls:
+                row = _pick(call, TOOL_CALL_COLUMNS)  # named columns only (never keys from data)
+                _insert(
+                    c,
+                    "tool_calls",
+                    {
+                        **row,
+                        "sheet_id": sheet_id,
+                        "args": json.dumps(call["args"]),
+                        "result": json.dumps(call["result"]),
+                    },
+                )
+            for r in rows:
+                _insert(c, "fields", {**_pick(r, FIELD_COLUMNS), "sheet_id": sheet_id, "state": "blank"})
+            for flag in final["flags"] if final else []:
+                _insert_flag(c, sheet_id, flag, "ember")
+            for code_flag in code_flags if final else ():
+                _insert_flag(c, sheet_id, code_flag, "code")
+            _refresh_states(c, sheet_id)
+
+    def replace_code_flags(self, sheet_id: int, flags: Sequence[CodeFlag]) -> None:
+        """Replace this sheet's unresolved code-made flags; resolved ones stay (TRD §2.6 register-compare)."""
+        with self.tx() as c:
+            c.execute(
+                "DELETE FROM flags WHERE sheet_id = ? AND source = 'code' AND status IN ('open', 'info')",
+                (sheet_id,),
+            )
+            for f in flags:
+                _insert_flag(c, sheet_id, f, "code")
+            _refresh_states(c, sheet_id)
+
+    # --- review ---------------------------------------------------------------------------------------------
+    def queue(self, run_id: str, *, type_: str | None = None, field: str | None = None) -> list[Row]:
+        """Open queued flags of a run (03 §2) with the sheet's catalog, oldest first."""
+        sql = (
+            "SELECT flags.*, sheets.catalog_file FROM flags JOIN sheets ON sheets.id = flags.sheet_id"
+            " WHERE sheets.run_id = ? AND flags.status = 'open'"
+        )
+        args: list[Any] = [run_id]
+        for column, value in (("flags.type", type_), ("flags.field", field)):
+            if value:
+                sql += f" AND {column} = ?"
+                args.append(value)
+        return self._rows(sql + " ORDER BY flags.id", *args)
+
+    def resolve_flag(self, flag_id: int, action: ResolveAction, value: str | None = None) -> None:
+        """Resolve an open queued flag: field value set, flag status set, exactly one audit row (03 §2).
+
+        accept → Ember's chosen value; other → the other value; edit → `value`; not_in_doc → "".
+        Skip is not a call: it changes nothing and writes no audit row.
+        """
+        with self.tx() as c:
+            flag = c.execute("SELECT * FROM flags WHERE id = ?", (flag_id,)).fetchone()
+            if flag is None or flag["status"] != "open":
+                raise BacklogError(f"flag {flag_id} is not an open queued flag")
+            if action == "edit" and value is None:
+                raise BacklogError("edit needs a value")
+            choice = {
+                "accept": flag["chosen_value"],
+                "other": flag["other_value"],
+                "edit": value,
+                "not_in_doc": "",
+            }
+            after = str(choice[action])
+            key = (flag["sheet_id"], flag["field"])
+            field = c.execute("SELECT value_raw FROM fields WHERE sheet_id = ? AND field = ?", key).fetchone()
+            before = field["value_raw"] if field else None
+            ts = now()
+            resolved = {
+                "status": ACTION_STATUS[action],
+                "resolved_at": ts,
+                "value_before": before,
+                "value_after": after,
+            }
+            _update(c, "flags", resolved, "id = ?", flag_id)
+            if field is not None:  # value_norm follows the resolved value (normalise re-derives it from U5)
+                _update(
+                    c, "fields", {"value_raw": after, "value_norm": after}, "sheet_id = ? AND field = ?", *key
+                )
+            _insert(
+                c, "audit", {"ts": ts, "flag_id": flag_id, "action": action, "before": before, "after": after}
+            )
+            _refresh_states(c, flag["sheet_id"])
+
+    # --- money ----------------------------------------------------------------------------------------------
+    def add_api_call(self, row: ApiCallRow, *, sheet_id: int | None = None) -> None:
+        """One api_calls row with the same cost as its ledger line (05 §3), added to the run's spent_usd."""
+        with self.tx() as c:
+            _insert_api_call(c, row, sheet_id)
+
+    def import_ledger(self, ledger: Path) -> int:
+        """Phase 1 spend into the store (plan Q5): every api_call ledger line, a done run row per run id.
+
+        Phase 1 used the catalog as sheet id, which is not a store sheet: imported rows keep sheet_id NULL
+        (the catalog stays in the ledger line).
+        """
+        if self.api_calls_count():
+            raise BacklogError("the ledger is imported only into a store with no api_calls (plan Q5)")
+        lines = ledger.read_text(encoding="utf-8").splitlines()
+        calls = [r for r in (json.loads(x) for x in lines if x.strip()) if r.get("kind") == "api_call"]
+        with self.tx() as c:
+            for run_id in sorted({r["run_id"] for r in calls if r.get("run_id")}):
+                ts = sorted(r["ts"] for r in calls if r.get("run_id") == run_id)
+                commit = run_id.rsplit("-", 1)[-1]  # Phase 1 run ids are eval-dev-<commit>
+                run = {
+                    "id": run_id,
+                    "started_at": ts[0],
+                    "finished_at": ts[-1],
+                    "commit_hash": commit,
+                    **IMPORTED_RUN,
+                }
+                _insert(c, "runs", run, ignore=True)
+            for r in calls:
+                _insert_api_call(c, r, None)
+        return len(calls)
+
+    def api_calls_count(self) -> int:
+        """Number of api_calls rows (0 = a store the ledger hasn't been imported into)."""
+        return int(self.conn.execute("SELECT COUNT(*) FROM api_calls").fetchone()[0])
+
+    def api_calls_total(self, run_id: str | None = None) -> float:
+        """Sum of api_calls.cost_usd, all or one run (05 §3 invariants)."""
+        if run_id is None:
+            return float(self.conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM api_calls").fetchone()[0])
+        sql = "SELECT COALESCE(SUM(cost_usd), 0) FROM api_calls WHERE run_id = ?"
+        return float(self.conn.execute(sql, (run_id,)).fetchone()[0])
+
+    # --- register -------------------------------------------------------------------------------------------
+    def add_register_rows(self, rows: Sequence[RegisterRow], *, sealed_lock: Path) -> int:
+        """Load register rows; sealed rows only once eval/sealed.lock exists (05 §3, CLAUDE.md §2.5)."""
+        if any(r["source"] == SEALED_SOURCE for r in rows) and not sealed_lock.exists():
+            raise SealViolation(f"sealed register rows refused: {sealed_lock} does not exist")
+        with self.tx() as c:
+            for r in rows:
+                c.execute(
+                    "INSERT OR REPLACE INTO register (catalog, field, value, source) VALUES (?, ?, ?, ?)",
+                    (r["catalog"], r["field"], r["value"], r["source"]),
+                )
+        return len(rows)
+
+    def register_rows(self, catalog: str) -> list[RegisterRow]:
+        """Register rows for one (normalised) catalog, every source (03 §4)."""
+        sql = "SELECT catalog, field, value, source FROM register WHERE catalog = ? ORDER BY field, source"
+        return [
+            RegisterRow(catalog=r[0], field=r[1], value=r[2], source=r[3])
+            for r in self.conn.execute(sql, (catalog,))
+        ]
+
+    # --- summary --------------------------------------------------------------------------------------------
+    def run_summary(self, run_id: str) -> Row:
+        """Counts by status, spend, $/sheet, cached share, flags by type → cause → status (03 §1 run done)."""
+        c = self.conn
+        sql = "SELECT status, COUNT(*) FROM sheets WHERE run_id = ? GROUP BY status"
+        by_status = {r[0]: r[1] for r in c.execute(sql, (run_id,))}
+        tok = c.execute(
+            "SELECT COALESCE(SUM(input_tokens), 0), COALESCE(SUM(cached_tokens), 0),"
+            " COALESCE(SUM(cost_usd), 0)"
+            " FROM sheets WHERE run_id = ? AND status = 'done'",
+            (run_id,),
+        ).fetchone()
+        flags = c.execute(
+            "SELECT f.type, f.cause, f.status, COUNT(*) FROM flags f JOIN sheets s ON s.id = f.sheet_id"
+            " WHERE s.run_id = ? GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+            (run_id,),
+        )
+        done = by_status.get("done", 0)
+        return {
+            "run_id": run_id,
+            "by_status": by_status,
+            "spent_usd": self.api_calls_total(run_id),
+            "per_sheet_usd": tok[2] / done if done else 0.0,
+            "cached_share": tok[1] / tok[0] if tok[0] else 0.0,
+            "flags": [{"type": f[0], "cause": f[1], "status": f[2], "n": f[3]} for f in flags],
+        }
+
+
+_Job = tuple[Callable[..., Any], tuple[Any, ...], dict[str, Any], "asyncio.Future[Any]"]
+
+
+class Writer:
+    """The one writer task (07 §3): `await writer.call(Store.method, *args, **kwargs)`, run in order."""
+
+    def __init__(self, store: Store) -> None:
+        self.store = store
+        self._queue: asyncio.Queue[_Job | None] = asyncio.Queue()
+        self._task: asyncio.Task[None] | None = None
+
+    async def __aenter__(self) -> "Writer":
+        self._task = asyncio.create_task(self._drain(), name="store-writer")
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self._queue.put(None)
+        if self._task is not None:
+            await self._task
+
+    async def call(self, fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:
+        future: asyncio.Future[T] = asyncio.get_running_loop().create_future()
+        await self._queue.put((fn, args, kwargs, future))
+        return await future
+
+    async def _drain(self) -> None:
+        while (job := await self._queue.get()) is not None:
+            fn, args, kwargs, future = job
+            # A caller cancelled while its job was queued (Ctrl+C, a cancelled task): skip it, keep serving.
+            if future.cancelled():
+                continue
+            try:
+                result = fn(self.store, *args, **kwargs)
+            except Exception as exc:  # handed to the awaiting caller, which logs or re-raises it
+                if not future.done():
+                    future.set_exception(exc)
+            else:
+                if not future.done():
+                    future.set_result(result)
+
+
+def _pick(row: Mapping[str, Any], columns: Sequence[str]) -> dict[str, Any]:
+    """Only the named columns of a row: SQL column names always come from code, never from data keys."""
+    return {k: row[k] for k in columns}
+
+
+def open_store(settings: config.Settings) -> Store:
+    """The product's store (05 §2: DATA_DIR/backlog.sqlite), with the ledger import of plan Q5."""
+    return Store.open(settings.store_path, ledger=settings.ledger_path)
+
+
+def _raw_fields(values: Mapping[str, Any]) -> list[FieldRow]:
+    """Ember's values as stored before normalise (U5): value_norm = value_raw, no unit, nothing derived."""
+    rows = []
+    for name in FIELDS:
+        value, page = str(values[name]["value"]), int(values[name]["page"])
+        rows.append(
+            FieldRow(
+                field=name,
+                value_raw=value,
+                value_norm=value,
+                unit="",
+                page=page,
+                from_image=False,
+                judgement=False,
+                register_value=None,
+                page_check=None,
+            )
+        )
+    return rows
+
+
+def _insert_flag(c: sqlite3.Connection, sheet_id: int, f: Flag | CodeFlag, source: FlagSource) -> None:
+    row = _pick(f, FLAG_COLUMNS)  # named columns only
+    _insert(
+        c,
+        "flags",
+        {**row, "sheet_id": sheet_id, "source": source, "status": flag_status(f["type"], f["cause"])},
+    )
+
+
+def _refresh_states(c: sqlite3.Connection, sheet_id: int) -> None:
+    """05 §1: flagged ⇔ an open queued flag on the field; else blank if the value is ""; else accepted."""
+    c.execute(
+        "UPDATE fields SET state = CASE WHEN EXISTS (SELECT 1 FROM flags f WHERE f.sheet_id = fields.sheet_id"
+        " AND f.field = fields.field AND f.status = 'open') THEN 'flagged' WHEN value_raw = '' THEN 'blank'"
+        " ELSE 'accepted' END WHERE sheet_id = ?",
+        (sheet_id,),
+    )
+
+
+def _insert_api_call(c: sqlite3.Connection, row: Mapping[str, Any], sheet_id: int | None) -> None:
+    columns = ("run_id", "purpose", "turn", "ts", "cost_usd", "assumed_billed", "trace_ref")
+    _insert(
+        c,
+        "api_calls",
+        {
+            **{k: row[k] for k in columns},
+            "sheet_id": sheet_id,
+            "http_status": str(row["http_status"]),
+            "usage": json.dumps(row["usage"]),
+        },
+    )
+    if row["run_id"] is not None:
+        c.execute("UPDATE runs SET spent_usd = spent_usd + ? WHERE id = ?", (row["cost_usd"], row["run_id"]))

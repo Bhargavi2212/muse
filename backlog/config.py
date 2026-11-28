@@ -90,6 +90,15 @@ class Settings:
     def logs_dir(self) -> Path:
         return self.data_dir / "logs"
 
+    @property
+    def store_path(self) -> Path:
+        return self.data_dir / "backlog.sqlite"
+
+    @property
+    def sealed_lock(self) -> Path:
+        """eval/sealed.lock (CLAUDE.md §2.5): written once by eval-sealed; unlocks sealed register rows."""
+        return self.repo_root / "eval" / "sealed.lock"
+
     def require(self, name: PathName) -> Path:
         """Return the path, or raise ConfigError naming its .env variable if it doesn't exist."""
         path: Path = getattr(self, name)

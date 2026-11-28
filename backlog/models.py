@@ -15,6 +15,19 @@ SheetStatus = Literal["done", "error"]
 MatchResult = Literal["ok", "missing", "wrong", "extra"]
 ScoreLabel = Literal["ok", "missing", "wrong", "doc_vs_db", "extra_in_doc"]
 Purpose = Literal["agent", "register_explain", "other"]
+# Stored flags (05 §1): Ember's types/causes plus the code-made ones (TRD §2.5); Ember's schema keeps its own.
+StoredFlagType = Literal[
+    "contradiction", "register_mismatch", "check_fail", "judgement", "image_read", "expected_variation"
+]
+StoredFlagCause = Literal[
+    "perf_header_enclosure", "printed_zero", "nameplate_vs_spec", "sync_speed", "enclosure_naming", "other"
+]
+FlagSource = Literal["ember", "code"]
+FlagStatus = Literal["open", "accepted", "other", "edited", "not_in_doc", "info"]
+ResolveAction = Literal["accept", "other", "edit", "not_in_doc"]
+RunStatus = Literal["running", "paused", "paused_budget", "done", "failed"]
+StoredSheetStatus = Literal["queued", "running", "retrying", "done", "error", "unsupported", "duplicate"]
+FieldState = Literal["accepted", "flagged", "blank"]
 
 
 class CheckResult(TypedDict):
@@ -93,6 +106,42 @@ class ApiCallRow(TypedDict):
     http_status: int | str
     assumed_billed: bool
     trace_ref: str
+
+
+class CodeFlag(TypedDict):
+    """A flag made by code (register compare, motor-type check), source "code" (TRD §2.3, §2.5)."""
+
+    type: StoredFlagType
+    cause: StoredFlagCause
+    field: str
+    detail: str
+    chosen_value: str
+    chosen_page: int
+    other_value: str
+    other_page: int
+
+
+class FieldRow(TypedDict):
+    """One stored field (05 fields) before its state is set; the store derives `state` (05 §1)."""
+
+    field: str
+    value_raw: str
+    value_norm: str
+    unit: str
+    page: int
+    from_image: bool
+    judgement: bool
+    register_value: str | None
+    page_check: bool | None
+
+
+class RegisterRow(TypedDict):
+    """One register value for a catalog (05 register; TRD §2.6)."""
+
+    catalog: str
+    field: str
+    value: str
+    source: str
 
 
 @dataclass(frozen=True)

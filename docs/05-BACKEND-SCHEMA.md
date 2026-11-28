@@ -7,7 +7,7 @@ SQLite tables, the files written next to the database, and the invariants tests 
 
 ## 1. Tables (SQLite, WAL mode)
 ```
-runs(id PK, started_at, finished_at, corpus, prompt_version, effort,
+runs(id PK, started_at, finished_at, corpus, prompt_version, effort, commit_hash,
      status[running|paused|paused_budget|done|failed], n_found, n_sheets, est_usd, spent_usd)
 
 sheets(id PK, run_id FK, sha256, path, vendor, catalog_file, catalog_extracted, pages, has_text,
@@ -37,6 +37,7 @@ register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))
 
 audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after)
 ```
+- `runs.commit_hash` = the git commit the run used (Phase 2 plan Q4: sealed.lock and the frozen-file check need it). `failed` = the run stopped on a run-level error (rejected key, store error, unrecoverable config; plan Q18).
 - `flags.status = info` for every flag that never enters the queue: judgement, image_read, expected_variation, and code-made enclosure naming differences (cause `enclosure_naming`).
 - `fields.state`: flagged if a queued flag (contradiction, register_mismatch, check_fail) is open on that field; blank if value ""; else accepted.
 - "Ember's note" on Sheet detail = the `detail` of that field's flags (no separate column).

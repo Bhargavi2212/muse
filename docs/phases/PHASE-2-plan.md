@@ -94,6 +94,7 @@ Checked before writing (free, no API, no sealed key file opened; rev 1):
 - `backlog/normalise.py` (pure): `split_unit`, `hp_to_kw`, `enclosure_family` (Phase 0 map XPFC→TEFC, XPNV→TENV, OPSB/OPEN/DP→ODP), `explosion_proof`, `resolve_motor_type(ember, fallback) -> (type, source)`, `derive_fields(final, page_texts) -> list[FieldRow]` (page_check via `score.page_check`, from_image, judgement, state).
 - Code flags: motor-type disagreement (judgement, cause other, source code, status info). `catalog_extracted` normalised (upper-case, no spaces); ≠ `catalog_file` → logged + a sheet note.
 - **[D]** Plugs its step into `finish_sheet`; test: a stored sheet from a run carries `value_norm`, derived states and the motor-type flag.
+- **[U1 review]** `store.resolve_flag` re-derives `value_norm` (and unit) from the resolved value with `normalise` (until U5 it copies the raw value); test: accepting XPFC stores value_norm TEFC.
 - Tests: XPFC → TEFC + explosion_proof; OPSB → ODP; motor-type disagreement flag; page_check/from_image/judgement/state on fixture finals; catalog mismatch logged.
 
 ### U6. Register load + compare (L4) · `feat(register)`
