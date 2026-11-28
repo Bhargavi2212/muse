@@ -3,9 +3,9 @@
 .venv/
 
 # DATA_DIR and run output (04-TRD §1.3; CLAUDE.md §2.4): SQLite, traces, renders, exports, ledger
-data/
-runs/
-traces/
+/data/
+/runs/
+/traces/
 ledger.jsonl
 *.sqlite*
 

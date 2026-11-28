@@ -32,6 +32,9 @@ def test_never_committed_paths_are_ignored(path: str) -> None:
     assert _ignored(path), f"{path} must be git-ignored"
 
 
-@pytest.mark.parametrize("path", ["tests/fixtures/dev_drafts.json", "eval/SEALS.md", ".env.example"])
+@pytest.mark.parametrize(
+    "path",
+    ["tests/fixtures/dev_drafts.json", "tests/data/test_x.py", "eval/SEALS.md", ".env.example"],
+)
 def test_committed_paths_are_not_ignored(path: str) -> None:
     assert not _ignored(path), f"{path} must not be git-ignored"
