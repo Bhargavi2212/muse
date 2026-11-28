@@ -39,16 +39,16 @@ Dev set (26 sheets; tuning set, not held out). Commit `a09ce02`. Strict scorer (
 | M1711T | efficiency_full_load_pct | contradiction / printed_zero | FOUND | 87.4 / 80.3 (p6) vs 0 (p6) |
 | M1711T | power_factor_pct | contradiction / printed_zero | FOUND | 84 / 52 (p6) vs 0 (p6) |
 
-EXTRA queued flags (7): check each against the PDF and mark real or false.
+EXTRA queued flags (7): check each against the PDF and mark real or false. Marked by Bhargavi, Nov 28: 4 real, 3 false.
 | sheet | field | type | cause | chosen (page) | other (page) | detail | real? |
 |---|---|---|---|---|---|---|---|
-| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p3) | Nameplate PF 70 differs from specifications Power Factor 67 and performance data 67; keep nameplate |  |
-| CXT31004T-5 | frame | contradiction | other | 405TC (p2) | 405TSC (p5) | Specifications and nameplate show 405TC; performance data page shows 405TSC for same motor. |  |
-| ECS101M0H1DC4 | full_load_current_a | contradiction | nameplate_vs_spec | 2.400 / 1.200 (p2) | 1.05 (p5) | Specifications page Current @ Voltage lists 2.400 A @ 230.0 V and 1.200 A @ 460.0 V; performance/nameplate page 5 lists Amps 1.05 at 460V. Kept specifications rated value. |  |
-| ECS101M0H1DC4 | service_factor | contradiction | nameplate_vs_spec | 1.15 (p3) | 1.00 (p5) | Specifications Service Factor 1.15 on page 3 vs performance header S.F. 1.00 on page 5. Kept specifications value. |  |
-| FDL3501M | efficiency_full_load_pct | contradiction | printed_zero | 60 (p5) | 0 (p7) | Load table S.F. column prints Efficiency 0; nameplate NEMA-NOM-EFF 60 used as rated value. |  |
-| FDL3501M | power_factor_pct | contradiction | printed_zero | 60 (p5) | 0 (p7) | Load table S.F. column prints Power Factor 0; nameplate PF 60 used as rated value. |  |
-| FDL3501M | rated_speed_rpm | contradiction | printed_zero | 1725 (p3) | 0 (p7) | Load table S.F. column prints Speed 0; specifications Speed 1725 rpm used as rated value. |  |
+| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p3) | Nameplate PF 70 differs from specifications Power Factor 67 and performance data 67; keep nameplate | real (Bhargavi) |
+| CXT31004T-5 | frame | contradiction | other | 405TC (p2) | 405TSC (p5) | Specifications and nameplate show 405TC; performance data page shows 405TSC for same motor. | real (Bhargavi) |
+| ECS101M0H1DC4 | full_load_current_a | contradiction | nameplate_vs_spec | 2.400 / 1.200 (p2) | 1.05 (p5) | Specifications page Current @ Voltage lists 2.400 A @ 230.0 V and 1.200 A @ 460.0 V; performance/nameplate page 5 lists Amps 1.05 at 460V. Kept specifications rated value. | real (Bhargavi) |
+| ECS101M0H1DC4 | service_factor | contradiction | nameplate_vs_spec | 1.15 (p3) | 1.00 (p5) | Specifications Service Factor 1.15 on page 3 vs performance header S.F. 1.00 on page 5. Kept specifications value. | real (Bhargavi) |
+| FDL3501M | efficiency_full_load_pct | contradiction | printed_zero | 60 (p5) | 0 (p7) | Load table S.F. column prints Efficiency 0; nameplate NEMA-NOM-EFF 60 used as rated value. | false (Bhargavi) |
+| FDL3501M | power_factor_pct | contradiction | printed_zero | 60 (p5) | 0 (p7) | Load table S.F. column prints Power Factor 0; nameplate PF 60 used as rated value. | false (Bhargavi) |
+| FDL3501M | rated_speed_rpm | contradiction | printed_zero | 1725 (p3) | 0 (p7) | Load table S.F. column prints Speed 0; specifications Speed 1725 rpm used as rated value. | false (Bhargavi) |
 
 ## 4. Info flags (not queued)
 | type | cause | count |
@@ -73,4 +73,4 @@ EXTRA queued flags (7): check each against the PDF and mark real or false.
 | all 9 expected flags FOUND | PASS |
 | 3 PM motors: judgement / sync_speed on rated_speed_rpm | PASS |
 | ECS100T2H5EF4: image_read flags | PASS |
-| every EXTRA flag hand-checked by Bhargavi | (to do) |
+| every EXTRA flag hand-checked by Bhargavi | done: 4 real, 3 false (FDL3501M) |

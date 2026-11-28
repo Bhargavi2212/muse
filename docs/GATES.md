@@ -260,3 +260,17 @@ In Phase 0 `physics_check`, efficiency and PF were converted from percent to fra
 ## Note Nov 28 (Claude Code, Phase 1 review fixes): pypdf version and independent reviews
 - **pypdf.** The product pins pypdf 5.1.0. Evidence that Phase 0 ran on it: the only `pypdf` installed on this machine is Anaconda's (Python 3.12.7, pypdf 5.1.0); the Python 3.10/3.11 installs have PyPDF2 3.0.1, a different package that `from pypdf import ...` can't load. Phase 0 didn't record its version and saved no packet text, so the data test (packet_text byte-identical on 3 dev PDFs) proves the port, not the version; this note is the version evidence.
 - **Independent reviews.** From Nov 28 every work unit is reviewed by a separate agent against the docs. Review of U1-U6 found no blockers; fixed: DC branch keeps current_falls_as_voltage_rises (TRD §2.2 excludes only sync speed, PF, poles, frequency); unknown-type detail exactly "motor type unknown"; TRD §2.2 lists the two changes Ember sees; tool definitions now compared with Phase 0's TOOLS exactly; search chip counts every match (TRD §3); sealed-keys test covers default paths (mutation-checked); layer test covers third-party/network imports; pre-commit secret/PDF checks cover eval/ again; gitleaks allowlist anchored and the local hook on the CI version (8.24.3).
+
+## Phase 1 eval-dev, Nov 28 13:31 ET: agent-v3 on the 26 dev sheets (commit a09ce02, report eval/dev_a09ce02.md)
+| prompt (effort minimal) | strict accuracy | +name mapping | $/sheet avg (max) | avg input tok | cached input | tool calls/sheet | called the check |
+|---|---|---|---|---|---|---|---|
+| agent-v3 | 96.6% (368/381; +2 doc≠DB, +4 extra-but-printed) | 98.2% | 0.00113 (0.00278) | 10517 | 56.1% | 1.1 | 26/26 |
+
+- 26/26 valid final answers; all 9 expected queued flags FOUND; 3/3 PM motors judgement/sync_speed; ECS100T2H5EF4 image_read.
+- Cost: output is about half the bill (~1,290 output tok/sheet incl. ~390 reasoning; 49 expected_variation info flags across 26 sheets); input +21% vs agent2 (8,666 → 10,517); cached share 56% vs 64%.
+- Run spend $0.0294. Before it, a run at aaaee97 used a rejected API key: 26 × HTTP 401, recorded as $0.026 assumed-billed (the ledger rule; Meta likely charged $0). Fixed in a09ce02: a 401/403 now stops the run after one call. Ledger total $0.2130.
+- 7 EXTRA queued flags, marked by Bhargavi against the PDFs: **real** CESSWDM3546-5 power_factor_pct (nameplate PF 70 vs 67 on spec and performance pages), CXT31004T-5 frame (405TC vs 405TSC), ECS101M0H1DC4 full_load_current_a (1.2 A @ 460 V vs 1.05) and service_factor (1.15 vs 1.00); **false** FDL3501M efficiency / power factor / speed printed_zero (only the load table's S.F. column prints 0; the rated values are printed).
+
+## Decision Nov 28 (Bhargavi): Phase 1 cost and agent-v4
+1. **Cost $0.00113/sheet accepted** in place of the ≤ $0.0010 target (Phase 1 spec §5 item 4; 06 Phase 1). Reason: the target was set from agent2 before typed flags; the extra output is the flag types. Projected full run 3,433 × $0.00113 ≈ $3.88 (was $2.61); the $8.00 stop is unchanged.
+2. **agent-v4** = agent-v3 + one rule (04-TRD §2.4 edit 6): printed_zero only when the rated/nameplate value itself is printed as 0; empty or zero load-table cells (e.g. the S.F. column) are not contradictions. expected_variation flags are kept. Re-run eval-dev (Bhargavi); expected: FDL3501M's 3 flags gone, the 9 expected + 4 real extra flags still found.
