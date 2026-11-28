@@ -21,7 +21,13 @@ StoredFlagType = Literal[
     "contradiction", "register_mismatch", "check_fail", "judgement", "image_read", "expected_variation"
 ]
 StoredFlagCause = Literal[
-    "perf_header_enclosure", "printed_zero", "nameplate_vs_spec", "sync_speed", "enclosure_naming", "other"
+    "perf_header_enclosure",
+    "printed_zero",
+    "nameplate_vs_spec",
+    "sync_speed",
+    "enclosure_naming",
+    "register_partial",
+    "other",
 ]
 FlagSource = Literal["ember", "code"]
 FlagStatus = Literal["open", "accepted", "other", "edited", "not_in_doc", "info"]

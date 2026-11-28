@@ -70,7 +70,7 @@ Tests (fixtures from tests/fixtures/dev_drafts.json): on the 26 textv3 drafts �
              chosen_value: string, chosen_page: integer, other_value: string, other_page: integer } ]
 }
 ```
-`register_mismatch` flags and `enclosure_naming` info flags are created by code (§2.5), never by Ember.
+`register_mismatch` flags and `enclosure_naming` / `register_partial` info flags are created by code (§2.5), never by Ember.
 **Motor type used by checks and exports** = Ember's `motor_type`; if "" (or any value other than AC/DC, case-insensitive), the manifest's (AC list → AC; DC/unclear list, or a sheet in neither list → unknown: physics runs the AC checks and turns any AC-only FAIL into SKIP with "motor type unknown"; a REVIEW stays for Ember to decide; Phase 1 plan Q1/Q2). If Ember and the manifest disagree, code adds an info flag (type judgement, cause other, source code) with both.
 
 ### 2.4 Instructions (PROMPT_VERSION "agent-v4"), exact text
@@ -98,6 +98,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 - **Enclosure:** `value_raw` as printed; `value_norm` = family (TEFC, TENV, TEAO, ODP, …) via the Phase 0 map (XPFC→TEFC, XPNV→TENV, OPSB/OPEN/DP→ODP); `sheets.explosion_proof` = code starts with XP.
 - **Register compare,** per field with a register row, rules in this order (first match wins):
   1. Equal (numbers within the strict scorer's tolerances; text exact after case/space normalising) → nothing.
+  1b. Every register value matches and the sheet prints more ratings → info flag, cause `register_partial` (Bhargavi, Nov 28; e.g. speed 1755//1465 at 60//50 Hz vs register 1755).
   2. **Enclosure** (never reaches rule 3): same family **and** same explosion-proof status, different code → info flag, cause `enclosure_naming`. Family or explosion-proof differs → `register_mismatch` (queued). CCPX18346T: XPFC (explosion-proof) vs TEFC → queued.
   3. **Load-table value** (only rated_speed_rpm, full_load_current_a, efficiency_full_load_pct, power_factor_pct): the register number appears in a load-characteristics / performance-test table row for the same property (a page whose text has "Load Characteristics" or "Performance", on a line starting with Speed / Line amperes / Efficiency / Power Factor) → `expected_variation`, info. Anywhere else on the sheet does not count.
   4. Otherwise → `register_mismatch` (queued): chosen_value/page = the sheet's value; other_value = register value; other_page 0; detail names the register source.

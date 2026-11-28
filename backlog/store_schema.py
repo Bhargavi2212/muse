@@ -13,6 +13,9 @@ def _enum(column: str, values: str) -> str:
     return f"{column} TEXT NOT NULL CHECK ({column} IN ({', '.join(repr(v) for v in values.split())}))"
 
 
+CAUSES = (
+    "perf_header_enclosure printed_zero nameplate_vs_spec sync_speed enclosure_naming register_partial other"
+)
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT,
   corpus TEXT NOT NULL, prompt_version TEXT NOT NULL, effort TEXT NOT NULL, commit_hash TEXT NOT NULL,
@@ -35,7 +38,7 @@ CREATE TABLE IF NOT EXISTS fields (sheet_id INTEGER NOT NULL REFERENCES sheets(i
 CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY, sheet_id INTEGER NOT NULL REFERENCES sheets(id),
   field TEXT NOT NULL,
   {_enum("type", "contradiction register_mismatch check_fail judgement image_read expected_variation")},
-  {_enum("cause", "perf_header_enclosure printed_zero nameplate_vs_spec sync_speed enclosure_naming other")},
+  {_enum("cause", CAUSES)},
   detail TEXT NOT NULL, chosen_value TEXT NOT NULL, chosen_page INTEGER NOT NULL, other_value TEXT NOT NULL,
   other_page INTEGER NOT NULL, {_enum("source", "ember code")},
   {_enum("status", "open accepted other edited not_in_doc info")},

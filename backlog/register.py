@@ -130,7 +130,8 @@ def compare(
 ) -> list[CodeFlag]:
     """TRD §2.5 rules 1-4, first match wins, per field with a register row; returns the code-made flags.
 
-    1 equal (strict scorer tolerances) → nothing. 2 enclosure: same family and explosion-proof status →
+    1 equal (strict scorer tolerances) → nothing. 1b every register value matches and the sheet prints more
+    ratings (scorer "extra") → info `register_partial`. 2 enclosure: same family and explosion-proof status →
     info `enclosure_naming`, else `register_mismatch` (never rule 3). 3 one of the 4 load-table fields with
     the register value on its table line → `expected_variation` (info). 4 otherwise `register_mismatch`.
     """
@@ -151,12 +152,15 @@ def _compare_source(
         if reg is None:
             continue
         name, value, truth = row["field"], row["value_raw"], reg["value"]
-        if match(name, truth, value, key_voltage=voltage) == "ok":  # rule 1
+        result = match(name, truth, value, key_voltage=voltage)
+        if result == "ok":  # rule 1
             continue
         detail = f"register ({reg['source']}) says {truth!r}; the sheet prints {value!r}"
         kind: StoredFlagType = "register_mismatch"
         cause: StoredFlagCause = "other"
-        if name == "enclosure":  # rule 2
+        if result == "extra":  # rule 1b (Bhargavi, Nov 28): every register value matches, the sheet has more
+            cause, detail = "register_partial", f"the sheet prints more ratings than the register; {detail}"
+        elif name == "enclosure":  # rule 2
             same_family = enclosure_family(value) == enclosure_family(truth)
             if value.strip() and same_family and explosion_proof(value) == explosion_proof(truth):
                 cause, detail = "enclosure_naming", f"same family {enclosure_family(value)}; {detail}"

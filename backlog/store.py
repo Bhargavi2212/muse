@@ -59,6 +59,7 @@ FLAG_COLUMNS = (
     "other_value",
     "other_page",
 )
+INFO_CAUSES = frozenset({"enclosure_naming", "register_partial"})  # code-made register info (TRD §2.5)
 QUEUED_TYPES = frozenset({"contradiction", "register_mismatch", "check_fail"})  # 03 §2: the review queue
 SEALED_SOURCE = "sealed"  # register.source of the 200 sealed keys (plan Q8)
 ACTION_STATUS: dict[ResolveAction, FlagStatus] = {
@@ -78,8 +79,8 @@ IMPORTED_RUN = {
 
 
 def flag_status(type_: str, cause: str) -> FlagStatus:
-    """05 §1: queued types start open; everything else, and code-made enclosure naming, is info."""
-    return "open" if type_ in QUEUED_TYPES and cause != "enclosure_naming" else "info"
+    """05 §1: queued types start open; all else, and code-made naming/partial register flags, is info."""
+    return "open" if type_ in QUEUED_TYPES and cause not in INFO_CAUSES else "info"
 
 
 class Store:

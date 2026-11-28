@@ -177,6 +177,7 @@ def test_rewrite_after_error_replaces_earlier_rows(tmp_path: Path) -> None:
         ("image_read", "other", "info"),
         ("expected_variation", "other", "info"),
         ("register_mismatch", "enclosure_naming", "info"),  # code-made naming difference never queues
+        ("register_mismatch", "register_partial", "info"),  # TRD §2.5 rule 1b
     ],
 )
 def test_flag_status_rule(type_: str, cause: str, status: str) -> None:

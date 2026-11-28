@@ -297,3 +297,6 @@ Reviewed Phase 2 v1 against the Phase 1 code, docs 01–07 and today's decisions
 - **False queued flags: 1 of 35** (run 1, CXT31004T-5 enclosure TEFC vs truncated "TEF").
 - **Known limit:** CXT31004T-5 frame 405TC vs 405TSC queued 0/3 (agent-v3 caught it once). No agent-v5.
 - Frozen: PROMPT_VERSION agent-v4, tag `agent-v4` on ad862d3 (the code all three runs used). Ledger total $0.2875.
+
+## Decision Nov 28 (Bhargavi): register compare rule 1b, `register_partial`
+Phase 2 U6 review ran compare on the saved agent-v4 dev outputs (eval-dev-c7ac409) against the dev keys: of 8 queued register flags on the 14 dev sheets in the corpus, 4 were real (CCPX18346T and CDRX28324T XPFC vs TEFC; CTM1763T efficiency 88 vs 91.7; ECS101M0H1DC4 SF 1.15 vs 1.50) and 4 were the sheet printing more ratings than the register (scorer "extra": speeds 1755//1465 and 3520//2920 at 60//50 Hz; currents 19.2/16.8 and 32/12). Decision: TRD §2.5 rule 1b, "every register value matches and the sheet prints more ratings → info flag, cause register_partial" (code-made, like enclosure_naming; never queued). 05 flags.cause enum and TRD §2.5 updated.

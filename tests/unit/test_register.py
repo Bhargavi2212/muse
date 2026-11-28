@@ -200,3 +200,16 @@ def test_every_register_source_is_compared() -> None:
     assert [(f["other_value"], "plant CMMS" in f["detail"]) for f in flags] == [("215T", True)]
     carried = register.with_register_values([_field("frame", "213T")], rows)
     assert carried[0]["register_value"] == f"213T [{SRC}] | 215T [plant CMMS]"
+
+
+@pytest.mark.parametrize(
+    ("name", "sheet", "reg"),
+    [("rated_speed_rpm", "1755//1465", "1755"), ("full_load_current_a", "19.2/16.8", "19.2")],
+)
+def test_rule_1b_more_ratings_on_the_sheet_is_info_register_partial(name: str, sheet: str, reg: str) -> None:
+    """TRD §2.5 rule 1b (Bhargavi, Nov 28): register values all match, the sheet prints more → info flag."""
+    from backlog.store import flag_status
+
+    flags = _compare([_field(name, sheet)], [_reg(name, reg)])
+    assert [(f["type"], f["cause"]) for f in flags] == [("register_mismatch", "register_partial")]
+    assert flag_status(flags[0]["type"], flags[0]["cause"]) == "info"

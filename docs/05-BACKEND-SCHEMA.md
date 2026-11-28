@@ -23,7 +23,7 @@ fields(sheet_id FK, field, value_raw, value_norm, unit, page, state[accepted|fla
 
 flags(id PK, sheet_id FK, field,
       type[contradiction|register_mismatch|check_fail|judgement|image_read|expected_variation],
-      cause[perf_header_enclosure|printed_zero|nameplate_vs_spec|sync_speed|enclosure_naming|other],
+      cause[perf_header_enclosure|printed_zero|nameplate_vs_spec|sync_speed|enclosure_naming|register_partial|other],
       detail, chosen_value, chosen_page, other_value, other_page, source[ember|code],
       status[open|accepted|other|edited|not_in_doc|info],
       resolved_at, value_before, value_after)
@@ -38,7 +38,7 @@ register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))
 audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after)
 ```
 - `runs.commit_hash` = the git commit the run used (Phase 2 plan Q4: sealed.lock and the frozen-file check need it). `failed` = the run stopped on a run-level error (rejected key, store error, unrecoverable config; plan Q18).
-- `flags.status = info` for every flag that never enters the queue: judgement, image_read, expected_variation, and code-made enclosure naming differences (cause `enclosure_naming`).
+- `flags.status = info` for every flag that never enters the queue: judgement, image_read, expected_variation, code-made register_partial flags (TRD §2.5 rule 1b), and code-made enclosure naming differences (cause `enclosure_naming`).
 - `fields.state`: flagged if a queued flag (contradiction, register_mismatch, check_fail) is open on that field; blank if value ""; else accepted.
 - "Ember's note" on Sheet detail = the `detail` of that field's flags (no separate column).
 - `catalog_file` = PDF file name stem; `catalog_extracted` = Ember's catalog_number, normalised. Register matching uses `catalog_extracted`.

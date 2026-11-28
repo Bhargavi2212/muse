@@ -70,6 +70,7 @@ PATTERNS = {  # report.md pattern counts: (type, cause) → label
     ("contradiction", "nameplate_vs_spec"): "nameplate vs specifications",
     ("register_mismatch", "other"): "register mismatch",
     ("register_mismatch", "enclosure_naming"): "enclosure naming (info)",
+    ("register_mismatch", "register_partial"): "sheet prints more ratings than the register (info)",
     ("judgement", "sync_speed"): "rated speed = synchronous speed (judged)",
 }
 
