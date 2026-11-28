@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from backlog import agent, config, ember, intake, score
-from backlog.errors import BudgetStop, ConfigError, DirtyTree
+from backlog.errors import BacklogError, BudgetStop, ConfigError, DirtyTree
 from backlog.evals import report
 from backlog.models import ApiCallRow
 
@@ -98,11 +98,12 @@ async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settin
 
     semaphore = asyncio.Semaphore(config.EVAL_DEV_CONCURRENCY)
     stopped = False
+    fatal: list[BacklogError] = []  # run-level error (bad key, ledger not writable): start no more sheets
 
     async def one(sheet: DevSheet) -> None:
         nonlocal stopped
         async with semaphore:
-            if stopped:
+            if stopped or fatal:
                 return
             try:
                 result = await agent.run_sheet(
@@ -112,11 +113,16 @@ async def _run_all(sheets: list[DevSheet], *, run_id: str, run_dir: Path, settin
                 stopped = True
                 log.warning("budget stop reached; %s not run", sheet.code, extra={"event": "budget_stop"})
                 return
+            except ConfigError as exc:
+                fatal.append(exc)
+                return
             record = {"code": sheet.code, "sha256": intake.sha256(sheet.pdf), **dataclasses.asdict(result)}
             _write_atomic(run_dir / f"{sheet.code}.json", json.dumps(record, indent=1))
 
     async with ember.session(run_id=run_id, on_api_call=on_api_call):
         await asyncio.gather(*(one(s) for s in todo))
+    if fatal:
+        raise fatal[0]
     return stopped
 
 

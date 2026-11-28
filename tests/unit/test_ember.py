@@ -284,7 +284,7 @@ def test_no_key_in_logs(
 ) -> None:
     async def run() -> None:
         seen: list[httpx.Request] = []
-        with pytest.raises(EmberError):
+        with pytest.raises(ConfigError):
             await _call(settings, [httpx.Response(401, json={"error": "bad key test-key-1234"})], seen)
 
     caplog.set_level("DEBUG", logger="backlog")
@@ -389,7 +389,7 @@ async def test_error_body_echoing_the_key_is_redacted(
 ) -> None:
     caplog.set_level("DEBUG", logger="backlog")
     seen: list[httpx.Request] = []
-    with pytest.raises(EmberError) as err:
+    with pytest.raises(ConfigError) as err:
         await _call(settings, [httpx.Response(401, text="invalid key test-key-1234 for this org")], seen)
     trace = (settings.traces_dir / "r1" / "abc123.jsonl").read_text(encoding="utf-8")
     for where in (str(err.value), trace, caplog.text):
@@ -505,3 +505,15 @@ async def test_ledger_write_failure_stops_spending(
         with pytest.raises(ConfigError, match="could not write the ledger"):
             await ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0)
         assert s.ledger.spent == pytest.approx(before + ember.cost(OK_USAGE))
+
+
+@pytest.mark.parametrize("status", [401, 403])
+async def test_rejected_key_stops_the_run(settings: config.Settings, status: int) -> None:
+    """A 401/403 is wrong for every sheet: ConfigError (run-level), recorded once, no retry, key not shown."""
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    body = {"error": {"code": "invalid_api_key", "type": "authentication_error"}}
+    with pytest.raises(ConfigError, match=f"rejected MODEL_API_KEY .*HTTP {status}") as info:
+        await _call(settings, [httpx.Response(status, json=body)], seen, rows)
+    assert len(seen) == 1 and len(rows) == 1 and rows[0]["http_status"] == status
+    assert "test-key-1234" not in str(info.value) and "1234" in str(info.value)

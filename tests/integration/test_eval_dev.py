@@ -191,3 +191,23 @@ def test_budget_stop_mid_run_writes_the_report_and_names_what_did_not_run(
     assert result.exit_code == 3, result.output
     md = (workspace.repo_root / "eval" / "dev_abc1234.md").read_text(encoding="utf-8")
     assert "Sheets not run (budget stop): BBB2" in md and "1/2 sheets scored" in result.output
+
+
+def test_rejected_key_stops_the_run_with_exit_2(
+    workspace: config.Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nov 28: a bad key sent one call per sheet. Now the first 401 stops the run; no more sheets start."""
+    from backlog.errors import ConfigError
+
+    started: list[str] = []
+
+    async def rejected(*a: Any, **k: Any) -> Any:
+        started.append(k["sheet_id"])
+        raise ConfigError("Meta rejected MODEL_API_KEY (...0000) with HTTP 401")
+
+    monkeypatch.setattr(config, "EVAL_DEV_CONCURRENCY", 1)
+    monkeypatch.setattr(ember, "call", rejected)
+    result = _invoke()
+    assert result.exit_code == 2 and "rejected MODEL_API_KEY" in result.output
+    assert started == ["AAA1"]  # BBB2 never started
+    assert not list((workspace.runs_dir / "eval-dev-abc1234").glob("*.json"))

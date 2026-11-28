@@ -43,6 +43,7 @@ JsonObject = dict[str, object]
 OnApiCall = Callable[[ApiCallRow], None]
 
 RETRY_STATUSES = frozenset({429, 500, 503})
+AUTH_STATUSES = frozenset({401, 403})  # run-level: retrying other sheets can't help
 MAX_HANGS_IN_A_ROW = 2
 MAX_RETRY_WAIT_S = 60.0  # cap on Retry-After so a reservation isn't held for minutes
 ERROR_BODY_CHARS = 300
@@ -260,7 +261,7 @@ async def call(
     turn: int | None = None,
     sheet_sha: str | None = None,
 ) -> JsonObject:
-    """POST /responses (with retries). Returns the response body or raises BudgetStop / EmberError."""
+    """POST /responses (with retries). Returns the body; raises BudgetStop, EmberError or ConfigError."""
     s = current_session()
     run = run_id or s.run_id
     trace_path = s.traces_dir / run / f"{sheet_sha or '_no_sheet'}.jsonl"
@@ -362,6 +363,12 @@ async def call(
                     body_text,
                     extra={"sheet_id": sheet_id, "event": "api_error"},
                 )
+                if r.status_code in AUTH_STATUSES:  # the key is wrong for every sheet: stop the run
+                    unbilled_body_error(r, "")
+                    raise ConfigError(
+                        f"Meta rejected MODEL_API_KEY ({key_hint(s.key)}) with HTTP {r.status_code}: "
+                        f"{body_text}; fix the key in .env, then run again"
+                    )
                 raise unbilled_body_error(r, f"HTTP {r.status_code}: {body_text}")
             else:
                 try:

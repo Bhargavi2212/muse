@@ -231,7 +231,7 @@ async def run_sheet(
     sheet_id: str,
     motor_type_fallback: Literal["AC", "unknown"] | None,
 ) -> SheetResult:
-    """Run the agent on one sheet inside an `ember.session`. BudgetStop propagates; other failures → error."""
+    """Run the agent on one sheet in an `ember.session`. BudgetStop/ConfigError propagate; else → error."""
     started = time.monotonic()
     state = _State()
     try:
