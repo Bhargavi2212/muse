@@ -3,7 +3,7 @@
 - Every test runs with real network transports disabled: an httpx request that isn't on a MockTransport fails.
 - `fake_ember` replays canned Responses-API bodies keyed by (sheet_id, turn) with `ember.call`'s keywords.
 - `make_pdf` writes small text PDFs so unit tests never need vendor files.
-The `settings` override fixture arrives with backlog/config.py (U3).
+- `settings` points every path at tmp_path and installs it as the process-wide Settings.
 """
 
 import copy
@@ -16,7 +16,21 @@ import pytest
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from backlog import config
+
 ResponseKey = tuple[str | None, int | None]
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Iterator[config.Settings]:
+    """Settings with PHASE0_DIR and DATA_DIR under tmp_path (no .env, no real environment)."""
+    s = config.load_settings(
+        env_file=tmp_path / "no.env",
+        environ={"PHASE0_DIR": str(tmp_path / "phase0"), "DATA_DIR": str(tmp_path / "data")},
+    )
+    config.use_settings(s)
+    yield s
+    config.use_settings(None)
 
 
 @pytest.fixture(autouse=True)
