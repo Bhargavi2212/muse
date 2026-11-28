@@ -28,7 +28,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
-from backlog import agent, corpus, ember, intake
+from backlog import agent, corpus, ember, intake, normalise
 from backlog.errors import BudgetStop, ConfigError
 from backlog.events import Bus, Clock, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
@@ -67,6 +67,22 @@ class Finished:
 Step = Callable[[Finished], Finished]
 
 
+def normalise_step(item: Finished) -> Finished:
+    """Plan Q13 / U5: done sheets get normalised fields, the motor-type flag and derived sheet columns."""
+    final = item.result.final
+    if item.result.status != "done" or final is None:
+        return item
+    n = normalise.normalise_sheet(final, fallback=item.ref.motor_type_fallback, catalog_file=item.ref.catalog,
+                                  page_texts=item.page_texts)  # fmt: skip
+    item.fields = n.fields
+    item.code_flags = [*item.code_flags, *n.code_flags]
+    item.sheet_extra = {**item.sheet_extra, **n.sheet_extra}
+    return item
+
+
+DEFAULT_STEPS: tuple[Step, ...] = (normalise_step,)  # U6 appends the register compare
+
+
 @dataclass(frozen=True)
 class RunSummary:
     """What a run ended with (07 §2.1 runner.run)."""
@@ -90,7 +106,7 @@ class Runner:
         *,
         concurrency: int,
         bus: Bus | None = None,
-        steps: Sequence[Step] = (),
+        steps: Sequence[Step] = DEFAULT_STEPS,
         clock: Clock = time.monotonic,
     ) -> None:
         self.store = store
@@ -401,7 +417,7 @@ async def run(
     concurrency: int,
     store: Store,
     bus: Bus | None = None,
-    steps: Sequence[Step] = (),
+    steps: Sequence[Step] = DEFAULT_STEPS,
 ) -> RunSummary:
     """07 §2.1 `runner.run`: run the stored sheets of `run_id` with Ctrl+C handled per plan Q10."""
     runner = Runner(store, run_id, concurrency=concurrency, bus=bus, steps=steps)

@@ -216,3 +216,15 @@ def test_a_ledger_line_without_a_store_row_is_reported(
         fh.write(json.dumps({"kind": "api_call", "run_id": RUN_ID, "cost_usd": 0.001}) + "\n")
     result = _invoke()  # resumes with no new call, then checks
     assert result.exit_code == 0 and "ledger and store disagree" in result.output
+
+
+def test_eval_dev_rows_are_normalised(workspace: config.Settings, mock_api: set[str]) -> None:  # noqa: F811
+    """Plan U2/U5: eval-dev stores normalised fields like the runner."""
+    assert _invoke().exit_code == 0
+    store = _store(workspace)
+    sid = store.sheets(RUN_ID)[0]["id"]
+    row = store.conn.execute(
+        "SELECT value_raw, value_norm FROM fields WHERE sheet_id = ? AND field = 'enclosure'", (sid,)
+    ).fetchone()
+    assert tuple(row) == ("XPFC", "TEFC")
+    assert store.sheets(RUN_ID)[0]["motor_type"] == "AC"

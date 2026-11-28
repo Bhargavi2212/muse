@@ -8,6 +8,7 @@ import json
 import logging
 import random
 import re
+import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
@@ -339,3 +340,42 @@ async def test_error_sheets_get_a_sheet_done_event(
         e["row"] for e in read_events(runner.events_path(settings.runs_dir, RUN)) if e["type"] == "sheet_done"
     ]
     assert [r["status"] for r in done if r["catalog"] == "C001"] == ["error", "error"]  # first pass + retry
+
+
+async def test_stored_sheet_is_normalised(settings: config.Settings, api: Api, tmp_path: Path) -> None:
+    """Plan U5 [D]: a run's stored sheet carries value_norm, units, derived states and motor-type columns."""
+    store, prep = _setup(settings, tmp_path, 1)
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    sheet = store.sheets(RUN)[0]
+    assert (sheet["motor_type"], sheet["motor_type_source"], sheet["explosion_proof"]) == ("AC", "ember", 1)
+    assert sheet["catalog_extracted"] == "C000"
+    rows = {
+        r["field"]: dict(r)
+        for r in store.conn.execute("SELECT * FROM fields WHERE sheet_id = ?", (sheet["id"],))
+    }
+    assert (rows["enclosure"]["value_raw"], rows["enclosure"]["value_norm"], rows["enclosure"]["state"]) == (
+        "XPFC", "TEFC", "flagged"
+    )  # fmt: skip
+    assert rows["catalog_number"]["page_check"] == 1  # "C000" is printed on page 1
+
+
+async def test_ember_dc_on_an_ac_listed_motor_gets_the_info_flag(
+    settings: config.Settings, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.unit.test_schema import good_final
+
+    def dc_final(code: str) -> dict[str, Any]:
+        final = good_final()
+        final["motor_type"] = {"value": "DC", "page": 1}
+        final["fields"]["catalog_number"] = {"value": code, "page": 1}
+        return final_response(json.dumps(final))
+
+    monkeypatch.setattr(sys.modules[__name__], "_final_for", dc_final)
+    store, prep = _setup(settings, tmp_path, 1)
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    sheet = store.sheets(RUN)[0]
+    assert (sheet["motor_type"], sheet["motor_type_source"]) == ("DC", "ember")
+    flags = store.conn.execute(
+        "SELECT type, cause, status, source FROM flags WHERE field = 'motor_type'"
+    ).fetchall()
+    assert [tuple(f) for f in flags] == [("judgement", "other", "info", "code")]

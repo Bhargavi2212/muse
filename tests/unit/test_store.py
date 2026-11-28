@@ -405,3 +405,37 @@ async def test_writer_hands_errors_back_to_the_caller(tmp_path: Path) -> None:
     async with Writer(_store(tmp_path)) as writer:
         with pytest.raises(sqlite3.IntegrityError):
             await writer.call(Store.add_api_call, _api_row("never-created"))
+
+
+def test_resolve_re_derives_value_norm(tmp_path: Path) -> None:
+    """Plan U5 (U1 review): accepting XPFC stores the family TEFC as value_norm; editing re-normalises too."""
+    store = _store(tmp_path)
+    _run(store)
+    sid = _sheet(store)
+    final = _final_with([_flag("contradiction"), _flag("contradiction", field="voltage_v", cause="other")])
+    store.write_result(sid, _result(final))
+    by_field = {f["field"]: f["id"] for f in store.queue("r1")}
+    store.resolve_flag(by_field["enclosure"], "accept")
+    store.resolve_flag(by_field["voltage_v"], "edit", "230.0 V / 460.0 V")
+    rows = dict(
+        store.conn.execute("SELECT field, value_norm FROM fields WHERE sheet_id = ?", (sid,)).fetchall()
+    )
+    assert rows["enclosure"] == "TEFC" and rows["voltage_v"] == "230/460"
+
+
+def test_resolve_keeps_derived_sheet_columns_in_step(tmp_path: Path) -> None:
+    """Review U5: picking TEFC over XPFC clears explosion_proof; a catalog fix re-keys register matching."""
+    store = _store(tmp_path)
+    _run(store)
+    sid = _sheet(store)
+    final = _final_with(
+        [_flag("contradiction"), _flag("contradiction", field="catalog_number", cause="other")]
+    )
+    store.write_result(
+        sid, _result(final), sheet_extra={"explosion_proof": True, "catalog_extracted": "XPFC"}
+    )
+    by_field = {f["field"]: f["id"] for f in store.queue("r1")}
+    store.resolve_flag(by_field["enclosure"], "other")  # TEFC
+    store.resolve_flag(by_field["catalog_number"], "edit", "aaa 1")
+    sheet = store.sheets("r1")[0]
+    assert (sheet["explosion_proof"], sheet["catalog_extracted"]) == (0, "AAA1")

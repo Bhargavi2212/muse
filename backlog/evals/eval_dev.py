@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from backlog import agent, config, ember, intake, score
+from backlog import agent, config, ember, intake, normalise, score
 from backlog.errors import BacklogError, BudgetStop, ConfigError, DirtyTree
 from backlog.evals import report
 from backlog.logging_setup import setup_logging
@@ -116,14 +116,32 @@ def _store_sheets(store: Store, run_id: str, sheets: list[DevSheet]) -> dict[str
     return ids
 
 
-def _sync_results(store: Store, run_id: str, ids: dict[str, int], run_dir: Path) -> None:
+def _store_result(store: Store, sheet_id: int, sheet: DevSheet, result: SheetResult, fallback: Any) -> None:
+    """The result with normalised fields (Phase 2 U5), as the runner stores it."""
+    if result.status != "done" or result.final is None:
+        store.write_result(sheet_id, result)
+        return
+    pages = intake.page_texts(intake.packet_text(sheet.pdf))
+    n = normalise.normalise_sheet(result.final, fallback=fallback, catalog_file=sheet.code, page_texts=pages)
+    store.write_result(sheet_id, result, fields=n.fields, code_flags=n.code_flags, sheet_extra=n.sheet_extra)
+
+
+def _sync_results(
+    store: Store,
+    run_id: str,
+    ids: dict[str, int],
+    run_dir: Path,
+    sheets: list[DevSheet],
+    fallbacks: dict[str, Any],
+) -> None:
     """Saved results the store doesn't hold yet (e.g. a run resumed from before the store) are written."""
     stored = {row["id"]: row["status"] for row in store.sheets(run_id)}
-    for code, sheet_id in ids.items():
-        path = run_dir / f"{code}.json"
+    for sheet in sheets:
+        path, sheet_id = run_dir / f"{sheet.code}.json", ids[sheet.code]
         if stored.get(sheet_id) not in ("done", "error") and path.is_file():
             saved = json.loads(path.read_text(encoding="utf-8"))
-            store.write_result(sheet_id, SheetResult(**{k: saved[k] for k in RESULT_KEYS}))
+            result = SheetResult(**{k: saved[k] for k in RESULT_KEYS})
+            _store_result(store, sheet_id, sheet, result, fallbacks[sheet.code])
 
 
 async def _run_all(
@@ -131,10 +149,10 @@ async def _run_all(
 ) -> bool:
     """Run the agent on every sheet without a saved result. Returns True if the budget stop was hit."""
     todo = [s for s in sheets if not _done(run_dir / f"{s.code}.json")]
-    fallbacks = _fallbacks(settings, todo)
+    fallbacks = _fallbacks(settings, sheets)
     calls_file = run_dir / "api_calls.jsonl"
     ids = _store_sheets(store, run_id, sheets)
-    _sync_results(store, run_id, ids, run_dir)
+    _sync_results(store, run_id, ids, run_dir, sheets, fallbacks)
 
     def on_api_call(row: ApiCallRow) -> None:
         """Store row first (05 §3), then api_calls.jsonl; either failing stops the run (it was billed)."""
@@ -171,7 +189,7 @@ async def _run_all(
                 return
             record = {"code": sheet.code, "sha256": intake.sha256(sheet.pdf), **dataclasses.asdict(result)}
             _write_atomic(run_dir / f"{sheet.code}.json", json.dumps(record, indent=1))
-            store.write_result(ids[sheet.code], result)
+            _store_result(store, ids[sheet.code], sheet, result, fallbacks[sheet.code])
 
     async with ember.session(run_id=run_id, on_api_call=on_api_call):
         await asyncio.gather(*(one(s) for s in todo))

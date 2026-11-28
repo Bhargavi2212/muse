@@ -16,6 +16,7 @@ from typing import Any, TypeVar
 
 from backlog import config
 from backlog.errors import BacklogError, SealViolation
+from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule
 from backlog.models import (
     ApiCallRow,
     CodeFlag,
@@ -29,6 +30,7 @@ from backlog.models import (
     SheetResult,
     StoredSheetStatus,
 )
+from backlog.normalise import explosion_proof, normalise_value
 from backlog.score import FIELDS
 from backlog.store_schema import SCHEMA, _insert, _update, now
 
@@ -322,10 +324,13 @@ class Store:
                 "value_after": after,
             }
             _update(c, "flags", resolved, "id = ?", flag_id)
-            if field is not None:  # value_norm follows the resolved value (normalise re-derives it from U5)
-                _update(
-                    c, "fields", {"value_raw": after, "value_norm": after}, "sheet_id = ? AND field = ?", *key
-                )
+            if field is not None:  # plan U5 (U1 review): value_norm re-derived from the resolved value
+                norm, _unit = normalise_value(flag["field"], after)
+                values = {"value_raw": after, "value_norm": norm}
+                _update(c, "fields", values, "sheet_id = ? AND field = ?", *key)
+                derived = _derived_sheet_columns(flag["field"], after)
+                if derived:
+                    _update(c, "sheets", derived, "id = ?", flag["sheet_id"])
             _insert(
                 c, "audit", {"ts": ts, "flag_id": flag_id, "action": action, "before": before, "after": after}
             )
@@ -502,6 +507,15 @@ def _insert_flag(c: sqlite3.Connection, sheet_id: int, f: Flag | CodeFlag, sourc
         "flags",
         {**row, "sheet_id": sheet_id, "source": source, "status": flag_status(f["type"], f["cause"])},
     )
+
+
+def _derived_sheet_columns(field: str, value: str) -> dict[str, Any]:
+    """Sheet columns derived from a field (05 sheets; TRD §2.5): kept in step when a flag is resolved."""
+    if field == "enclosure":
+        return {"explosion_proof": explosion_proof(value)}
+    if field == "catalog_number":
+        return {"catalog_extracted": catalog_key(value) or None}
+    return {}
 
 
 def _refresh_states(c: sqlite3.Connection, sheet_id: int) -> None:
