@@ -1,0 +1,5 @@
+# 07 §9: LF everywhere (this machine has core.autocrlf=true).
+* text=auto eol=lf
+
+# Seal hashes must survive checkout byte for byte (04-TRD §1.2).
+eval/** -text

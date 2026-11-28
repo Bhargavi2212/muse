@@ -1,0 +1,26 @@
+# secrets and local environment
+.env
+.venv/
+
+# DATA_DIR and run output (04-TRD §1.3; CLAUDE.md §2.4): SQLite, traces, renders, exports, ledger
+data/
+runs/
+traces/
+ledger.jsonl
+*.sqlite*
+
+# vendor content: never committed (CLAUDE.md §2.4)
+*.pdf
+# vendor PDF page renders used by the mockups (local reference only)
+docs/mockups/pages/
+
+# tool caches and builds
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+dist/
+
+# pre-standard drafts kept per CLAUDE.md rule 9 (don't delete); rebuilt unit by unit, not published
+archive/backlog-drafts-nov28/

@@ -1,0 +1,59 @@
+[project]
+name = "datasheet-backlog"
+version = "0.1.0"
+description = "One Muse Ember agent per equipment datasheet: read, check with physics, flag contradictions."
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "jsonschema>=4.23",
+    "pypdf==5.1.0",  # Phase 0 measured with 5.1.0; packet_text must stay byte-identical (TRD §2.1)
+    "pypdfium2>=4.30",
+    "python-dotenv>=1.0",
+    "typer>=0.12",
+]
+
+[project.scripts]
+backlog = "backlog.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.15",
+    "types-jsonschema>=4.23",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backlog"]
+
+# 07 §3: ruff rules and line length; research/ is read-only disclosed code (07 §1.1).
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["research", "archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "PTH", "RUF"]
+
+# 07 §3: mypy --strict on backlog/; tests in normal mode.
+[tool.mypy]
+python_version = "3.12"
+files = ["backlog"]
+strict = true
+exclude = ["^research/", "^archive/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+strict = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = ["data: needs PHASE0_DIR files on this machine; skipped in CI (07 §6)"]
