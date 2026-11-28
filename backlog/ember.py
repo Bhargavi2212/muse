@@ -10,7 +10,9 @@ Every billed or assumed-billed attempt writes exactly one ledger line and calls 
   on one call raise EmberHang;
 - any other failure (non-200, unreadable 200 body, 429/500/503 still failing on the last attempt): $0.001
   assumed (Phase 1 plan Q4). 429/500/503 before the last attempt are retried with Retry-After, not billed.
-Error bodies are redacted before they reach a trace file or an exception. One process per DATA_DIR ledger.
+Error bodies are redacted before they reach a trace file or an exception. A lock file next to the ledger
+allows one spending process at a time. Reasoning tokens count toward max_output_tokens (Meta docs), so
+the worst case covers them.
 """
 
 import asyncio
@@ -22,7 +24,7 @@ import json
 import logging
 import os
 import re
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -170,6 +172,27 @@ class Session:
 _current: contextvars.ContextVar[Session | None] = contextvars.ContextVar("ember_session", default=None)
 
 
+@contextlib.contextmanager
+def _ledger_lock(ledger_path: Path) -> Iterator[None]:
+    """One spending process per ledger: two would each reserve against the same spend and could pass $8.00."""
+    lock = ledger_path.with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as exc:
+        holder = lock.read_text(encoding="utf-8").strip() or "unknown"
+        raise ConfigError(
+            f"another backlog process is spending (lock {lock}, pid {holder}); "
+            "if none is running, delete the lock"
+        ) from exc
+    try:
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
 @contextlib.asynccontextmanager
 async def session(
     *,
@@ -178,27 +201,28 @@ async def session(
     transport: httpx.AsyncBaseTransport | None = None,
     on_api_call: OnApiCall | None = None,
 ) -> AsyncIterator[Session]:
-    """Open the run's client (07 §3: one AsyncClient per run). `transport` is for tests only."""
+    """Open the run's client (07 §3: one AsyncClient per run) under the ledger lock; `transport`: tests."""
     settings = config.get_settings()
     key = api_key or load_api_key(settings.repo_root / ".env")
     register_secret(key)
-    async with httpx.AsyncClient(
-        base_url=config.BASE_URL, timeout=config.TIMEOUT_S, transport=transport
-    ) as client:
-        current = Session(
-            run_id=run_id,
-            client=client,
-            ledger=Ledger(settings.ledger_path),
-            key=key,
-            data_dir=settings.data_dir,
-            traces_dir=settings.traces_dir,
-            on_api_call=on_api_call,
-        )
-        token = _current.set(current)
-        try:
-            yield current
-        finally:
-            _current.reset(token)
+    with _ledger_lock(settings.ledger_path):
+        async with httpx.AsyncClient(
+            base_url=config.BASE_URL, timeout=config.TIMEOUT_S, transport=transport
+        ) as client:
+            current = Session(
+                run_id=run_id,
+                client=client,
+                ledger=Ledger(settings.ledger_path),
+                key=key,
+                data_dir=settings.data_dir,
+                traces_dir=settings.traces_dir,
+                on_api_call=on_api_call,
+            )
+            token = _current.set(current)
+            try:
+                yield current
+            finally:
+                _current.reset(token)
 
 
 def current_session() -> Session:
@@ -304,6 +328,12 @@ async def call(
                 if last:
                     raise EmberError(f"gave up after {config.MAX_ATTEMPTS} attempts (last: a hang)") from exc
                 continue
+            except (
+                httpx.HTTPError
+            ) as exc:  # not a transport error (e.g. DecodingError): a reply came, unreadable
+                record(config.ERROR_COST_USD, type(exc).__name__, {}, True)
+                trace({"error": type(exc).__name__})
+                raise EmberError(f"unreadable response ({type(exc).__name__})") from exc
             hangs_in_a_row = 0
             if r.status_code in RETRY_STATUSES and not last:
                 wait = _retry_after(r, attempt)
@@ -325,13 +355,16 @@ async def call(
             else:
                 try:
                     body = r.json()
-                except json.JSONDecodeError as exc:
+                except ValueError as exc:  # JSONDecodeError, or bytes that aren't UTF-8
                     raise unbilled_body_error(r, "HTTP 200 with a body that is not JSON") from exc
                 if not isinstance(body, dict):
                     raise unbilled_body_error(r, "HTTP 200 with a JSON body that is not an object")
                 usage = body.get("usage")
                 usage = usage if isinstance(usage, dict) else {}
-                record(cost(usage), 200, usage, False)
+                if usage:
+                    record(cost(usage), 200, usage, False)
+                else:  # billed but not reported: assume the error cost rather than $0
+                    record(config.ERROR_COST_USD, 200, {}, True)
                 trace(body)
                 return body
         finally:

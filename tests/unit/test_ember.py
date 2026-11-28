@@ -451,3 +451,38 @@ def test_public_trace_hides_search_lines_images_and_wrapped_packets() -> None:
     assert items[2]["output"]["redacted_search"]["lines"] == 1
     assert items[4]["output"] == '[{"check": "power_balance"}]'  # physics output (Ember's own draft) stays
     assert items[0]["content"][1] == "not-a-dict"
+
+
+async def test_non_utf8_200_is_billed_and_raises(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    with pytest.raises(EmberError, match="not JSON"):
+        await _call(settings, [httpx.Response(200, content=b"\xff\xfe\x00bad")], seen, rows)
+    assert [r["cost_usd"] for r in rows] == [config.ERROR_COST_USD]
+
+
+async def test_decoding_error_is_billed_and_raises(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    with pytest.raises(EmberError, match="unreadable"):
+        await _call(settings, [httpx.DecodingError], seen, rows)
+    assert [(r["http_status"], r["cost_usd"]) for r in rows] == [("DecodingError", config.ERROR_COST_USD)]
+
+
+async def test_200_without_usage_is_assumed_billed(settings: config.Settings) -> None:
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+    await _call(settings, [httpx.Response(200, json={"status": "completed", "output": []})], seen, rows)
+    assert rows[0]["cost_usd"] == config.ERROR_COST_USD and rows[0]["assumed_billed"] is True
+
+
+async def test_one_spending_process_per_ledger(settings: config.Settings) -> None:
+    lock = settings.ledger_path.with_suffix(".lock")
+    async with ember.session(run_id="r1", api_key="test-key-0000"):
+        assert lock.is_file()
+        with pytest.raises(ConfigError, match="another backlog process"):
+            async with ember.session(run_id="r2", api_key="test-key-0000"):
+                pass
+    assert not lock.exists()
+    async with ember.session(run_id="r3", api_key="test-key-0000"):  # free again
+        pass
