@@ -5,6 +5,7 @@ their own types here (pydantic API models arrive with the API in Phase 2+).
 """
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal, TypedDict
 
 MotorType = Literal["AC", "DC", "unknown"]
@@ -151,6 +152,23 @@ class PdfInfo:
     pages: int
     has_text: bool
     sha256: str
+
+
+@dataclass(frozen=True)
+class SheetRef:
+    """One PDF a run will process (07 §2.1 runner.run): its file, catalog and manifest motor-type fallback.
+
+    `motor_type_fallback` (TRD §2.3): "AC" (AC manifest), "unknown" (DC-or-unclear manifest), None (neither).
+    """
+
+    catalog: str
+    pdf: Path
+    motor_type_fallback: Literal["AC", "unknown"] | None
+
+    @property
+    def on_dc_list(self) -> bool:
+        """In the DC-or-unclear manifest (trial selection's DC pool, plan U3)."""
+        return self.motor_type_fallback == "unknown"
 
 
 @dataclass(frozen=True)

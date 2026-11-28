@@ -21,6 +21,7 @@ LAYERS: dict[str, int] = {
     "score": 1,
     "normalise": 1,
     "intake": 1,
+    "corpus": 1,
     "prompt": 1,
     # L2 I/O
     "ember": 2,

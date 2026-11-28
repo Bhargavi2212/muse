@@ -58,6 +58,7 @@ In the repo (committed): `eval/SEALS.md`, `eval/eval_codes.json`, `eval/dev_<com
 - Every API call of the product, eval-dev included (eval-dev creates a run row with corpus=dev), goes through `ember.py`, which writes one `api_calls` row and one ledger line with the same cost.
 - `sum(ledger) == 0.1576 + sum(api_calls.cost_usd)`; for each run, `runs.spent_usd == sum(api_calls.cost_usd where run_id = run)`.
 - `sheets.status = unsupported` only for a PDF in a folder run that is not a motor datasheet (DC motors are supported).
+- A later copy of a PDF already in the run (same sha256) gets **no row** (UNIQUE(run_id, sha256)): it is counted in `runs.n_found` but not `n_sheets`, and listed by the CLI. The `duplicate` status is kept in the enum but unused (Phase 2 plan Q20).
 - Every sheet with status=done has 15 `fields` rows.
 - `fields.state = flagged` ⇔ an open queued flag exists for that field.
 - Resolving a flag writes exactly one `audit` row; Skip writes none.

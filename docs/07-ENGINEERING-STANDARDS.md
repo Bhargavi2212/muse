@@ -35,9 +35,11 @@ datasheet-backlog/
 │  ├─ physics.py                pure checks, AC + DC branches
 │  ├─ score.py                  strict scorer + page check
 │  ├─ normalise.py              units, enclosure family, explosion-proof, motor type resolution
-│  ├─ intake.py                 hashing, dedupe, text layer, packet_text, page PDF, manifests
+│  ├─ intake.py                 hashing, dedupe, text layer, packet_text, page PDF, manifests (frozen at agent-v4)
+│  ├─ corpus.py                 corpora, folder runs, motor-word test, duplicates, trial selection (L1; Phase 2 U3)
 │  ├─ ember.py                  the only HTTP client to Meta: budget, retry, ledger, traces
-│  ├─ store.py                  SQLite schema + queries (05)
+│  ├─ store.py                  SQLite queries + writer (05)
+│  ├─ store_schema.py           SQLite tables + statement builders (split from store.py for size)
 │  ├─ tools.py                  the three tools + JSON definitions
 │  ├─ prompt.py                 builds agent-v4 text from research/phase0 + the 6 edits (TRD §2.4)
 │  ├─ agent.py                  one sheet: request loop → SheetResult
@@ -68,8 +70,8 @@ datasheet-backlog/
 | Layer | Modules | May import | Never |
 |---|---|---|---|
 | L0 | config, errors, models, logging_setup | stdlib, pydantic, python-dotenv (config only, to read `.env`) | anything in backlog above L0 |
-| L1 pure | physics, score, normalise, intake, prompt | L0 | network, DB, ember |
-| L2 I/O | ember, store, events | L0–L1 | agent, runner, api |
+| L1 pure | physics, score, normalise, intake, corpus, prompt | L0 | network, DB, ember |
+| L2 I/O | ember, store, store_schema, events | L0–L1 | agent, runner, api |
 | L3 | tools, agent | L0–L2 | store (agent returns a SheetResult; the runner stores it) |
 | L4 | register, runner, exports, evals, baseline, computer, replay | L0–L3 | api, cli |
 | L5 | api, cli | everything | — |

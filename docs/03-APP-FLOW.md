@@ -72,7 +72,7 @@ Replay site: opens on Live run playing the recorded run; every other screen read
 | 429 / 5xx | Back off with Retry-After | Banner only if it lasts > 1 min |
 | No final answer after the turn limit | status=error, trace kept | Row ⚠ "no answer", in the Errors filter |
 | No text layer | Agent gets an empty packet + page count; it uses get_page_image | Sheet detail: "text layer: none" |
-| Duplicate PDF | status=duplicate, skipped | Start screen: "N duplicates skipped" |
+| Duplicate PDF | skipped; counted (runs.n_found − n_sheets) and listed by the CLI, no sheet row (05: UNIQUE(run_id, sha256)) | Start screen: "N duplicates skipped" |
 | DC / unclear motor (manifest fallback; Ember's motor_type decides) | Runs with the DC physics branch when the final type is DC; Maximo class MOTOR-DC | Start screen: "N DC / unclear (DC checks)" |
 | $8 budget stop | status=paused_budget, nothing lost, no resume | Amber bar at the $8 line; "Budget stop reached" |
 | Extracted catalog ≠ file name | Logged on the sheet; register match uses the extracted value | Sheet detail note |
