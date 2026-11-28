@@ -39,11 +39,11 @@ Dev set (26 sheets; tuning set, not held out). Commit `ad862d3`. Strict scorer (
 | M1711T | efficiency_full_load_pct | contradiction / printed_zero | FOUND | 87.4 / 80.3 (p6) vs 0 (p6) |
 | M1711T | power_factor_pct | contradiction / printed_zero | FOUND | 84 / 52 (p6) vs 0 (p6) |
 
-EXTRA queued flags (2): check each against the PDF and mark real or false.
+EXTRA queued flags (2): check each against the PDF and mark real or false. Marked by Bhargavi, Nov 28: CESSWDM3546-5 PF real (as in agent-v3); CXT31004T-5 enclosure false ("TEF" is the truncated header description).
 | sheet | field | type | cause | chosen (page) | other (page) | detail | real? |
 |---|---|---|---|---|---|---|---|
-| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p2) | Nameplate PF 70 vs specifications Power Factor 67 and performance Power Factor 67 |  |
-| CXT31004T-5 | enclosure | contradiction | perf_header_enclosure | TEFC (p2) | TEF (p5) | Specifications page shows Enclosure TEFC, while performance-data page headers on pages 5-7 and packet headers show truncated TEF |  |
+| CESSWDM3546-5 | power_factor_pct | contradiction | nameplate_vs_spec | 70 (p4) | 67 (p2) | Nameplate PF 70 vs specifications Power Factor 67 and performance Power Factor 67 | real (Bhargavi) |
+| CXT31004T-5 | enclosure | contradiction | perf_header_enclosure | TEFC (p2) | TEF (p5) | Specifications page shows Enclosure TEFC, while performance-data page headers on pages 5-7 and packet headers show truncated TEF | false (Bhargavi) |
 
 ## 4. Info flags (not queued)
 | type | cause | count |
@@ -68,4 +68,4 @@ EXTRA queued flags (2): check each against the PDF and mark real or false.
 | all 9 expected flags FOUND | PASS |
 | 3 PM motors: judgement / sync_speed on rated_speed_rpm | PASS |
 | ECS100T2H5EF4: image_read flags | PASS |
-| every EXTRA flag hand-checked by Bhargavi | (to do) |
+| every EXTRA flag hand-checked by Bhargavi | done: 1 real, 1 false |

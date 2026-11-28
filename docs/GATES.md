@@ -274,3 +274,13 @@ In Phase 0 `physics_check`, efficiency and PF were converted from percent to fra
 ## Decision Nov 28 (Bhargavi): Phase 1 cost and agent-v4
 1. **Cost $0.00113/sheet accepted** in place of the ≤ $0.0010 target (Phase 1 spec §5 item 4; 06 Phase 1). Reason: the target was set from agent2 before typed flags; the extra output is the flag types. Projected full run 3,433 × $0.00113 ≈ $3.88 (was $2.61); the $8.00 stop is unchanged.
 2. **agent-v4** = agent-v3 + one rule (04-TRD §2.4 edit 6): printed_zero only when the rated/nameplate value itself is printed as 0; empty or zero load-table cells (e.g. the S.F. column) are not contradictions. expected_variation flags are kept. Re-run eval-dev (Bhargavi); expected: FDL3501M's 3 flags gone, the 9 expected + 4 real extra flags still found.
+
+## Phase 1 eval-dev, Nov 28 13:47 ET: agent-v4 run 1 (commit ad862d3, report eval/dev_ad862d3.md)
+- Strict 96.9% (369/381; +name mapping 98.4%); 26/26 called the check and gave valid finals; 9/9 expected flags FOUND (CTM1763T / M1711T printed_zero kept); FDL3501M's 3 false printed_zero flags gone. Avg $0.00106/sheet (max $0.00203); cached input 61.7%. Run spend $0.0276; ledger $0.2406.
+- Of agent-v3's 4 real extras only CESSWDM3546-5 PF is queued. ECS101M0H1DC4 current (1.2 vs 1.05) and SF (1.15 vs 1.00) came back as expected_variation (info, not queued); CXT31004T-5 frame (405TC vs 405TSC) not flagged.
+- 2 EXTRA flags marked by Bhargavi: CESSWDM3546-5 PF **real**; CXT31004T-5 enclosure TEFC vs "TEF" **false** (truncated header description).
+
+## Decision Nov 28 (Bhargavi): agent-v4 cost and variance check
+1. **Cost $0.00106/sheet accepted** (agent-v4 run 1) in place of the ≤ $0.0010 target, as for agent-v3 ($0.00113). Projected full run 3,433 × $0.00106 ≈ $3.64; the $8.00 stop is unchanged.
+2. **Measure run-to-run variance before tagging:** agent-v4 run twice more on the same code (2 × ≈ $0.03), run directories archived between runs (data/archive/). Table: for each real contradiction (the 9 expected + CESSWDM3546-5 PF, CXT31004T-5 frame, ECS101M0H1DC4 current, ECS101M0H1DC4 SF), how many of the 3 runs queued it, plus accuracy and cost per run. Bhargavi then picks agent-v4 or an agent-v5.
+3. Tag = the frozen prompt version (`agent-vN`), per the docs edit b604f39.
