@@ -480,9 +480,28 @@ async def test_one_spending_process_per_ledger(settings: config.Settings) -> Non
     lock = settings.ledger_path.with_suffix(".lock")
     async with ember.session(run_id="r1", api_key="test-key-0000"):
         assert lock.is_file()
-        with pytest.raises(ConfigError, match="another backlog process"):
+        with pytest.raises(ConfigError, match="another backlog session"):
             async with ember.session(run_id="r2", api_key="test-key-0000"):
                 pass
     assert not lock.exists()
     async with ember.session(run_id="r3", api_key="test-key-0000"):  # free again
         pass
+
+
+async def test_ledger_write_failure_stops_spending(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ledger line that cannot be written raises ConfigError (run-level); the spend is still counted."""
+    seen: list[httpx.Request] = []
+
+    def broken(self: ember.Ledger, row: Any) -> None:
+        raise OSError("disk full")
+
+    async with ember.session(
+        run_id="r1", api_key="test-key-0000", transport=_transport([httpx.Response(200, json=OK_BODY)], seen)
+    ) as s:
+        monkeypatch.setattr(ember.Ledger, "_append", broken)
+        before = s.ledger.spent
+        with pytest.raises(ConfigError, match="could not write the ledger"):
+            await ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0)
+        assert s.ledger.spent == pytest.approx(before + ember.cost(OK_USAGE))

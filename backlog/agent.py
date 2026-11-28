@@ -4,7 +4,8 @@ Loop ported from research/phase0/agent_phase0.py `run_sheet`: send the packet; f
 tool, echo the call and its output back; page images go in one user message after that turn's outputs; at most
 MAX_TOOL_TURNS tool turns, then one "stop using tools" turn. The final message must be valid schema agent-v3.
 One sheet's failure is a status=error result with its trace kept (07 §4): API errors, a bad final answer, and
-any unexpected exception (logged with its traceback). BudgetStop and cancellation propagate to the caller.
+any unexpected exception (logged with its traceback). BudgetStop, ConfigError (e.g. the ledger can't be
+written) and cancellation propagate: they stop the run, not just the sheet.
 `turns` = API calls made for the sheet (Phase 0 counted distinct tool turns + 1; they differ only when no
 final answer arrives after the stop turn).
 """
@@ -19,7 +20,7 @@ from typing import Literal, cast
 import jsonschema
 
 from backlog import config, ember, intake
-from backlog.errors import BudgetStop, EmberError, SchemaError
+from backlog.errors import BudgetStop, ConfigError, EmberError, SchemaError
 from backlog.models import AgentFinal, SheetResult, ToolCall, Usage
 from backlog.prompt import build_instructions
 from backlog.tools import FIELDS, TOOLS, run_tool
@@ -237,7 +238,7 @@ async def run_sheet(
         await _converse(
             pdf, run_id=run_id, sheet_id=sheet_id, motor_type_fallback=motor_type_fallback, state=state
         )
-    except BudgetStop:
+    except (BudgetStop, ConfigError):  # run-level: the budget stop, or the ledger/config is broken
         raise
     except Exception as exc:  # 07 §4: one sheet's failure never stops a run; recorded with its traceback
         log.exception(

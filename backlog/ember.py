@@ -143,8 +143,16 @@ class Ledger:
         self.reserved = max(0.0, self.reserved - amount)
 
     def record(self, row: ApiCallRow) -> None:
-        self._append({"kind": "api_call", **row})
+        """Count the spend first (billed either way), then write the line; a failed write stops the run."""
         self._spent += row["cost_usd"]
+        try:
+            self._append({"kind": "api_call", **row})
+        except OSError as exc:
+            raise ConfigError(
+                f"could not write the ledger {self.path} after a billed call "
+                f"(${row['cost_usd']:.5f}): {exc}; "
+                "spending stopped, add the line by hand before running again"
+            ) from exc
 
     def _append(self, row: Mapping[str, object]) -> None:
         with self.path.open("a", encoding="utf-8") as fh:
@@ -180,9 +188,12 @@ def _ledger_lock(ledger_path: Path) -> Iterator[None]:
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError as exc:
-        holder = lock.read_text(encoding="utf-8").strip() or "unknown"
+        try:
+            holder = lock.read_text(encoding="utf-8").strip() or "unknown"
+        except FileNotFoundError:  # released between our open and our read
+            holder = "just released; try again"
         raise ConfigError(
-            f"another backlog process is spending (lock {lock}, pid {holder}); "
+            f"another backlog session is spending (lock {lock}, pid {holder}); "
             "if none is running, delete the lock"
         ) from exc
     try:

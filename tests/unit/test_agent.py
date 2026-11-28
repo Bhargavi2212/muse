@@ -282,3 +282,19 @@ async def test_invalid_final_keeps_its_trace(settings: config.Settings, sheet: P
     assert len(traces) == 1
     record = json.loads(traces[0].read_text(encoding="utf-8").splitlines()[0])
     assert record["response"]["output"][0]["content"][0]["text"] == '{"fields": {}}'
+
+
+async def test_config_error_stops_the_run_not_just_the_sheet(
+    settings: config.Settings, monkeypatch: pytest.MonkeyPatch, sheet: Path
+) -> None:
+    from backlog.errors import ConfigError
+
+    async def ledger_broken(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise ConfigError("could not write the ledger")
+
+    monkeypatch.setattr(ember, "call", ledger_broken)
+    async with ember.session(
+        run_id="r1", api_key="test-key-0000", transport=httpx.MockTransport(lambda r: None)
+    ):  # type: ignore[arg-type,return-value]
+        with pytest.raises(ConfigError):
+            await agent.run_sheet(sheet, run_id="r1", sheet_id="S1", motor_type_fallback=None)
