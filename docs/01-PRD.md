@@ -9,7 +9,7 @@ Legend: [MEASURED] our own runs · [VERIFIED] checked against a source · [ASSUM
 ---
 
 ## 1. One line
-Datasheet Backlog sends a Muse Ember agent to every equipment datasheet in a catalog. It reads the sheet, checks it with engineering physics, looks at the page itself when the text isn't enough, and flags where the vendor contradicts itself or your register, for **under a tenth of a cent per sheet** [MEASURED: $0.00076].
+Datasheet Backlog sends a Muse Ember agent to every equipment datasheet in a catalog. It reads the sheet, checks it with engineering physics, looks at the page itself when the text isn't enough, and flags where the vendor contradicts itself or your register, for **under a tenth of a cent per sheet** [MEASURED: $0.00096, agent-v4, 3 dev runs].
 
 ## 2. The problem
 - A plant's maintenance system (IBM Maximo, SAP PM) keeps one record per equipment tag (e.g. motor `M-204`). Its specs (HP, volts, full-load amps, speed, efficiency, insulation class, enclosure…) should come from the vendor datasheet. In practice they're typed by hand, partly or never. Only 20% of asset-intensive organisations trust their asset data across teams (Limble survey, 2026) [VERIFIED].
@@ -39,11 +39,11 @@ Scope for Dec 2 (Bhargavi, Nov 28): **all 3,433 Baldor motor datasheets** (3,277
 | Fields read from page images when the text layer is empty | 0 | **7** (ECS100T2H5EF4) |
 | Sheets where the vendor contradicts itself, found and explained | 0 | **7** (4 enclosure, 1 insulation class, 2 nameplate efficiency/PF printed as 0) |
 | Judgement calls explained (e.g. PM motor at synchronous speed) | 0 | **3/3** |
-| Cost per sheet | $0.00044 | **$0.00076** |
+| Cost per sheet | $0.00044 | **$0.00076** (agent2); **$0.00096** final agent-v4 with typed flags (3 runs) |
 | Input served from Meta's prompt cache | – | **64%** |
 
 - Accuracy is the same; that's not the point. The agent finds what a reader can't: values on drawings, contradictions between pages, and the reason behind each call.
-- **All 3,433 motors ≈ $2.61** [MEASURED per-sheet × count; reconfirmed by eval-dev with the final schema]. A plant receiving 50 new sheets a week: about **$2 a year**.
+- **All 3,433 motors ≈ $3.30** [MEASURED: agent-v4 $0.00096/sheet × count]. A plant receiving 50 new sheets a week: about **$2.50 a year**.
 - Kill-test answer (gates step 5): a one-time cleanup could afford a bigger model. An agent on every sheet, forever, at every plant, can't.
 - **Honest limit:** on Baldor-only, a hand-written template parser could read many fields too, because one vendor means one layout. It finds zero contradictions, zero image-only fields and makes zero judgement calls. We measure it (§10) and say so.
 
@@ -148,7 +148,7 @@ Every scene is a real sheet from the run, not staged.
 | Requirement | How |
 |---|---|
 | Problem statements | "Cheap enough to run on everything" + "Beyond text, under budget" |
-| Scale the Real World | An agent on every sheet of a 3,433-sheet catalog, ~$2.61 |
+| Scale the Real World | An agent on every sheet of a 3,433-sheet catalog, ≈ $3.30 |
 | Best Frontier Build | Ember as a tool-using agent: decides when to check, search and look; explains judgement calls |
 | Banned list | No Streamlit; not a dashboard product; not RAG; not an image analyzer (images only when the agent asks) |
 | Ember only, ≤ $10 | Ember is the only model; $8 hard stop; per-call ledger |
@@ -167,7 +167,7 @@ The lane (documents → checked structured output) is crowded, with strong entri
 | Flag noise in the queue | Flag types (§7); precision sample published |
 | Vendor content in public files | Replay: page renders only for ~40 demo/evidence sheets, with source links. Public trace: packet text replaced by its hash. No bulk PDF hosting [ASSUMPTION: check Baldor terms] |
 | Meta API hangs | 90 s timeout, retry, resumable; assumed billed |
-| Budget | $3.37 planned (full run 3,433 ≈ $2.61; sealed $0) + $0.16 Phase 0 = $3.53; pumps TBD after the hunt; $8 stop; details 04-TRD §5 |
+| Budget | ≈ $4.20 still planned (full run ≈ $3.30; sealed $0) + $0.29 spent by Nov 28 14:00 = ≈ $4.49; pumps TBD after the hunt; $8 stop; details 04-TRD §5 |
 | Time (other commitments in parallel) | Muse first until Dec 2; build order in 06 |
 | Claude Code use for the build | Disclose in the write-up; Discord question unanswered as of Nov 26; watch it |
 

@@ -284,3 +284,9 @@ In Phase 0 `physics_check`, efficiency and PF were converted from percent to fra
 1. **Cost $0.00106/sheet accepted** (agent-v4 run 1) in place of the ≤ $0.0010 target, as for agent-v3 ($0.00113). Projected full run 3,433 × $0.00106 ≈ $3.64; the $8.00 stop is unchanged.
 2. **Measure run-to-run variance before tagging:** agent-v4 run twice more on the same code (2 × ≈ $0.03), run directories archived between runs (data/archive/). Table: for each real contradiction (the 9 expected + CESSWDM3546-5 PF, CXT31004T-5 frame, ECS101M0H1DC4 current, ECS101M0H1DC4 SF), how many of the 3 runs queued it, plus accuracy and cost per run. Bhargavi then picks agent-v4 or an agent-v5.
 3. Tag = the frozen prompt version (`agent-vN`), per the docs edit b604f39.
+
+## Decision Nov 28, 13:51 ET (Bhargavi): Claude Code use
+Building the code with Claude Code is fine; no organizer confirmation needed. Muse Ember stays the only model inside the product; the README discloses that the code was written with Claude Code from these docs.
+
+## Phase 2 spec v2 (planning session, Nov 28 14:10 ET)
+Reviewed Phase 2 v1 against the Phase 1 code, docs 01–07 and today's decisions; rewrote it as v2 (changes listed in its §8). Costs everywhere moved to agent-v4's measured $0.00096/sheet (3 dev runs; estimate constant $0.00100): full run ≈ $3.30 (limit $4.00), plan ≈ $4.49 total incl. $0.29 spent, ≈ $3.50 headroom under the $8 stop. 07 §2.1 gains `agent.run_sheet(..., on_tool_call=None)` for live tool_call events.

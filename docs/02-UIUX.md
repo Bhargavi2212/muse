@@ -34,7 +34,7 @@ Replay mode: the same screens, driven by the recorded real run, no API calls ($0
 ### 4.1 Start run
 - **Source:** a folder of PDFs, or a prepared corpus: "Baldor motors (3,433: AC + DC)", "Dev set (26)", "Other vendors (3 layouts)" once keyed. (The sealed eval is scored from the full run, not started here.)
 - **Existing register (optional):** CSV of current values to compare against (demo default: the vendor-database extract for the 26 dev motors; the 200 sealed motors are added only after the sealed eval is locked). Shows how many sheets in the run have a register row.
-- **Before Start:** sheets found, AC / DC-or-unclear / duplicates, with/without text layer, register rows matched, **estimated cost** (sheets × $0.00076 × 1.10 margin), budget left before $8. Start is disabled if the estimate exceeds the budget left.
+- **Before Start:** sheets found, AC / DC-or-unclear / duplicates, with/without text layer, register rows matched, **estimated cost** (sheets × $0.00100 × 1.10 margin; agent-v4 measured $0.00096), budget left before $8. Start is disabled if the estimate exceeds the budget left.
 - **Settings (collapsed):** concurrency (default 32), effort (minimal), trial size (default 20; Phase 2 uses 100).
 
 ### 4.2 Live run (demo scene 2)

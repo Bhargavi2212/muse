@@ -4,7 +4,7 @@ Source: the design canvas "Datasheet Backlog — UI screens" (Nov 28), approved 
 
 | File | Screen (02-UIUX) | Real data shown |
 |---|---|---|
-| Main.dc.html | 4.1 Start run | corpus counts, estimate $2.87 (3,433 sheets), budget left $7.84 |
+| Main.dc.html | 4.1 Start run | corpus counts, estimate $3.78 (3,433 × $0.00100 × 1.10), budget left $7.71 |
 | LiveRun.dc.html | 4.2 Live run | 12 of the 26 dev sheets (agent2, Nov 27) with their agent trails |
 | ReviewQueue.dc.html | 4.3 Review queue | CCPX18346T enclosure, Page A (p2) / Page B (p6), grouped by cause |
 | SheetDetail.dc.html | 4.4 Sheet detail | ECS100T2H5EF4 agent timeline + page 4 |

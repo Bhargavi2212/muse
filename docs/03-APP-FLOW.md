@@ -12,7 +12,7 @@ Start run (UI or CLI: backlog run --corpus baldor-ac | --folder <path> [--trial 
         sha256 → duplicate in this run? → status=duplicate, skipped
         motor type from the manifests (AC / DC-or-unclear) → stored on the sheet; DC gets the DC physics branch (GATES Nov 28 10:05)
         page count, text layer yes/no, packet text (layout mode, every page)
-  → estimate: n_sheets (all motor PDFs) × $0.00076 × 1.10 (10% margin for image pages and retries) → refuse if > budget left
+  → estimate: n_sheets (all motor PDFs) × $0.00100 × 1.10 (agent-v4 measured $0.00096, rounded up) (10% margin for image pages and retries) → refuse if > budget left
   → create run row (status=running, prompt_version=agent-v4, effort=minimal)
   → worker pool (async, concurrency 32), per sheet:
         agent loop (04-TRD §2): every tool call is stored and emitted as SSE `tool_call`
