@@ -91,7 +91,7 @@ A top strip + a live feed. Not a dashboard grid.
 | 4 Ember looks | 4.4 agent timeline | ECS100T2H5EF4 |
 | 5 Ember decides | 4.4 timeline + ⚖ note | ECS100T2H5EF4 / ECS101M0H1DC4 |
 | 6 Not a regex | 4.6 Evidence (baseline vs agent) + 4.3 Page A/B | CCPX18346T + one WEG sheet |
-| 7 Review, export, CMMS | 4.3 → 4.5 → the real CMMS (computer use, 04-TRD §8) | two queue items, Maximo CSV, CEWDM4419T |
+| 7 Review, export, CMMS | 4.3 → 4.5 → the real CMMS (computer use, 04-TRD §8) | two queue items, Maximo CSV, a clean sheet picked from the full run |
 | 8 Numbers | 4.6 Evidence | sealed eval, cross-vendor per layout, full run |
 
 ## 8. Out of scope

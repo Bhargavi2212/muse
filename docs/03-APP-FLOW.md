@@ -7,10 +7,11 @@ How a run, a review, the evals and a replay move through the system. Screens: 02
 
 ## 1. Run lifecycle
 ```
-Start run (UI or CLI: backlog run --corpus baldor-ac | --folder <path> [--trial N])
+Start run (UI or CLI: backlog run --corpus baldor | --folder <path> [--trial N])
   → intake (per PDF):
         sha256 → duplicate in this run? → status=duplicate, skipped
-        motor type from the manifests (AC / DC-or-unclear) → stored on the sheet; DC gets the DC physics branch (GATES Nov 28 10:05)
+        fallback motor type from the manifests (AC / unknown; Ember's motor_type wins after the agent, TRD §2.3); DC gets the DC physics branch (GATES Nov 28 10:05)
+        text-layer PDFs with no HP/kW and no RPM in their first 3 pages → unsupported (scans without text are never rejected: Ember reads their pages)
         page count, text layer yes/no, packet text (layout mode, every page)
   → estimate: n_sheets (all motor PDFs) × $0.00100 × 1.10 (agent-v4 measured $0.00096, rounded up) (10% margin for image pages and retries) → refuse if > budget left
   → create run row (status=running, prompt_version=agent-v4, effort=minimal)
@@ -72,6 +73,6 @@ Replay site: opens on Live run playing the recorded run; every other screen read
 | No final answer after the turn limit | status=error, trace kept | Row ⚠ "no answer", in the Errors filter |
 | No text layer | Agent gets an empty packet + page count; it uses get_page_image | Sheet detail: "text layer: none" |
 | Duplicate PDF | status=duplicate, skipped | Start screen: "N duplicates skipped" |
-| DC / unclear motor (manifest) | Runs with the DC physics branch; Maximo class MOTOR-DC | Start screen: "N DC / unclear (DC checks)" |
+| DC / unclear motor (manifest fallback; Ember's motor_type decides) | Runs with the DC physics branch when the final type is DC; Maximo class MOTOR-DC | Start screen: "N DC / unclear (DC checks)" |
 | $8 budget stop | status=paused_budget, nothing lost, no resume | Amber bar at the $8 line; "Budget stop reached" |
 | Extracted catalog ≠ file name | Logged on the sheet; register match uses the extracted value | Sheet detail note |
