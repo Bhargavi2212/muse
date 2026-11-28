@@ -12,7 +12,7 @@ import typer
 
 from backlog import commands, config
 from backlog.errors import BacklogError, ConfigError
-from backlog.evals import eval_dev
+from backlog.evals import eval_dev, eval_sealed
 from backlog.logging_setup import setup_logging
 
 app = typer.Typer(
@@ -176,3 +176,20 @@ def register_compare_command(run_id: str = typer.Argument(...)) -> None:
     _run_command(
         "register-compare", lambda: commands.register_compare(config.get_settings(), run_id, typer.echo)
     )
+
+
+@app.command("eval-sealed")
+def eval_sealed_command(
+    run: str = typer.Option(..., "--run", help="The full run (full-<commit>) to score."),
+) -> None:
+    """Score the full run on the 200 sealed keys ONCE: eval/sealed_results.md + eval/sealed.lock. $0."""
+    settings = config.get_settings()
+
+    def go() -> int:
+        commands.require_clean(settings.repo_root)  # the scorer that runs is HEAD's: clean and frozen
+        commands.check_frozen(settings.repo_root, commands.FROZEN_FILES_SEALED)  # HEAD's score.py too
+        results, lock = eval_sealed.run(settings, run)
+        typer.echo(f"written {results} and {lock}; commit both with the key file (CLAUDE.md §2.4), then push")
+        return 0
+
+    _run_command("eval-sealed", go)

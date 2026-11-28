@@ -173,12 +173,17 @@ def test_load_csv_validates(tmp_path: Path) -> None:
 
 def test_sealed_load_is_refused_without_the_lock(tmp_path: Path) -> None:
     """Spec U6: --sealed without eval/sealed.lock → SealViolation, and the key file is never opened."""
+    from backlog import config
+
     keys = tmp_path / "keys.json"  # does not even exist: the lock check comes first
+    settings = config.load_settings(env_file=tmp_path / "no.env", environ={"SEALED_KEYS": str(keys)},
+                                    repo_root=tmp_path)  # fmt: skip
     with pytest.raises(SealViolation):
-        register.load_sealed(keys, tmp_path / "sealed.lock")
+        register.load_sealed(settings)
     keys.write_text(json.dumps({"AAA1": _product("AAA1", frame="213T")}), encoding="utf-8")
-    (tmp_path / "sealed.lock").write_text("{}", encoding="utf-8")
-    rows = register.load_sealed(keys, tmp_path / "sealed.lock")
+    settings.sealed_lock.parent.mkdir(parents=True, exist_ok=True)
+    settings.sealed_lock.write_text("{}", encoding="utf-8")
+    rows = register.load_sealed(settings)
     assert {(r["field"], r["source"]) for r in rows} == {("catalog_number", "sealed"), ("frame", "sealed")}
 
 

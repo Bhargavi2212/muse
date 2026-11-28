@@ -336,7 +336,7 @@ def register_load(settings: config.Settings, source: str, file: Path | None, ech
             raise ConfigError("register-load csv needs a file")
         rows = register.load_csv(file)
     elif source == "sealed":
-        rows = register.load_sealed(settings.sealed_keys, settings.sealed_lock)  # refuses without the lock
+        rows = register.load_sealed(settings)  # refuses without eval/sealed.lock
     else:
         raise ConfigError(f"unknown register source {source!r}: dev, csv <file> or --sealed")
     store = open_store(settings)

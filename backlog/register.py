@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from backlog import intake
+from backlog import config, intake
 from backlog.errors import ConfigError, SealViolation
 from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule
 from backlog.models import CodeFlag, FieldRow, RegisterRow, StoredFlagCause, StoredFlagType
@@ -88,15 +88,15 @@ def load_csv(path: Path) -> list[RegisterRow]:
     ]
 
 
-def load_sealed(sealed_keys: Path, sealed_lock: Path) -> list[RegisterRow]:
+def load_sealed(settings: config.Settings) -> list[RegisterRow]:
     """`register-load --sealed`: refused unless eval/sealed.lock exists (CLAUDE.md §2.5, TRD §2.6).
 
     The file is a JSON object of 200 entries, catalog → {code, description, source, retrieved, attributes}
     (plan review §A Q2). It is opened only after the lock check.
     """
-    if not sealed_lock.exists():
-        raise SealViolation(f"register-load --sealed refused: {sealed_lock} does not exist")
-    data = json.loads(sealed_keys.read_text(encoding="utf-8"))
+    if not settings.sealed_lock.exists():
+        raise SealViolation(f"register-load --sealed refused: {settings.sealed_lock} does not exist")
+    data = json.loads(settings.sealed_keys.read_text(encoding="utf-8"))
     rows: list[RegisterRow] = []
     for catalog, product in sorted(data.items()):
         rows += _rows(catalog, product_key(product), SEALED_SOURCE)
