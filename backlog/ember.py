@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import re
+import time
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -35,12 +36,13 @@ from dotenv import dotenv_values
 from backlog import config
 from backlog.errors import BudgetStop, ConfigError, EmberError, EmberHang
 from backlog.logging_setup import MIN_SECRET_LEN, redact, register_secret
-from backlog.models import ApiCallRow, Purpose
+from backlog.models import ApiCallRow, CallOutcome, CallStats, Purpose
 
 log = logging.getLogger(__name__)
 
 JsonObject = dict[str, object]
 OnApiCall = Callable[[ApiCallRow], None]
+OnCallStats = Callable[[CallStats], None]  # Phase 3 U3: the runner's notices
 
 RETRY_STATUSES = frozenset({429, 500, 503})
 AUTH_STATUSES = frozenset({401, 403})  # run-level: retrying other sheets can't help
@@ -171,6 +173,7 @@ class Session:
     data_dir: Path
     traces_dir: Path
     on_api_call: OnApiCall | None = None
+    on_call_stats: OnCallStats | None = None
     by_sheet: dict[str, float] = field(default_factory=dict)
 
     def cost_for(self, sheet_id: str) -> float:
@@ -212,6 +215,7 @@ async def session(
     api_key: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     on_api_call: OnApiCall | None = None,
+    on_call_stats: OnCallStats | None = None,
 ) -> AsyncIterator[Session]:
     """Open the run's client (07 §3: one AsyncClient per run) under the ledger lock; `transport`: tests."""
     settings = config.get_settings()
@@ -229,6 +233,7 @@ async def session(
                 data_dir=settings.data_dir,
                 traces_dir=settings.traces_dir,
                 on_api_call=on_api_call,
+                on_call_stats=on_call_stats,
             )
             token = _current.set(current)
             try:
@@ -308,6 +313,20 @@ async def call(
                 + "\n"
             )
 
+    def stats(started: float, outcome: CallOutcome, wait: float = 0.0) -> None:
+        """How the attempt went, for the runner's slow / back-off notices (03 §7). Never raises: a failing
+        callback is logged, so it can't cost a billed call its ledger line or a retry (review U3)."""
+        if s.on_call_stats is None:
+            return
+        try:
+            s.on_call_stats(
+                CallStats(
+                    sheet_id=sheet_id, latency_s=time.monotonic() - started, outcome=outcome, wait_s=wait
+                )
+            )
+        except Exception:
+            log.exception("call stats callback failed", extra={"sheet_id": sheet_id, "event": "stats_error"})
+
     def unbilled_body_error(r: httpx.Response, why: str) -> EmberError:
         record(config.ERROR_COST_USD, r.status_code, {}, True)
         trace({"http_status": r.status_code, "body": redact(r.text)[:TRACE_BODY_CHARS]})
@@ -318,6 +337,7 @@ async def call(
         last = attempt == config.MAX_ATTEMPTS - 1
         wait = 0.0
         s.ledger.reserve(worst)  # before every attempt, retries included (CLAUDE.md §2.3)
+        started = time.monotonic()
         try:
             try:
                 r = await s.client.post(
@@ -328,6 +348,7 @@ async def call(
                 trace({"error": type(exc).__name__})
                 if isinstance(exc, asyncio.CancelledError):
                     raise
+                stats(started, "hang")
                 hangs_in_a_row += 1
                 log.warning(
                     "Ember call hung (%s), attempt %d",
@@ -349,6 +370,7 @@ async def call(
             hangs_in_a_row = 0
             if r.status_code in RETRY_STATUSES and not last:
                 wait = _retry_after(r, attempt)
+                stats(started, "retry", wait)
                 log.info(
                     "Ember HTTP %d, retrying in %.0f s",
                     r.status_code,
@@ -356,6 +378,7 @@ async def call(
                     extra={"sheet_id": sheet_id, "event": "api_retry"},
                 )
             elif r.status_code != 200:
+                stats(started, "error")
                 body_text = redact(r.text)[:ERROR_BODY_CHARS]
                 log.warning(
                     "Ember HTTP %d: %s",
@@ -374,8 +397,10 @@ async def call(
                 try:
                     body = r.json()
                 except ValueError as exc:  # JSONDecodeError, or bytes that aren't UTF-8
+                    stats(started, "error")
                     raise unbilled_body_error(r, "HTTP 200 with a body that is not JSON") from exc
                 if not isinstance(body, dict):
+                    stats(started, "error")
                     raise unbilled_body_error(r, "HTTP 200 with a JSON body that is not an object")
                 usage = body.get("usage")
                 usage = usage if isinstance(usage, dict) else {}
@@ -384,6 +409,7 @@ async def call(
                 else:  # billed but not reported: assume the error cost rather than $0
                     record(config.ERROR_COST_USD, 200, {}, True)
                 trace(body)
+                stats(started, "ok")  # after the ledger line and the trace
                 return body
         finally:
             s.ledger.release(worst)

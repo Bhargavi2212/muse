@@ -68,8 +68,8 @@ Replay site: opens on Live run playing the recorded run; every other screen read
 ## 7. Error and edge flows
 | Situation | What happens | What the user sees |
 |---|---|---|
-| Meta API call > 90 s | Retry once (sheet status=retrying); two hangs → status=error, retried at the end of the run; every hang recorded as billed | Row shows "retrying"; banner if p95 latency > 20 s |
-| 429 / 5xx | Back off with Retry-After | Banner only if it lasts > 1 min |
+| Meta API call > 90 s | Retry once (sheet status=retrying); two hangs → status=error, retried at the end of the run; every hang recorded as billed | Row shows "retrying"; banner if p95 latency > 20 s (the last 50 calls; `notice` events from ember's per-call stats, Phase 3 plan D12) |
+| 429 / 5xx | Back off with Retry-After | Banner only if it lasts > 1 min (retries with no successful call in between; `notice` rate_limited, cleared by `recovered`) |
 | No final answer after the turn limit | status=error, trace kept | Row ⚠ "no answer", in the Errors filter |
 | No text layer | Agent gets an empty packet + page count; it uses get_page_image | Sheet detail: "text layer: none" |
 | Duplicate PDF | skipped; counted (runs.n_found − n_sheets) and listed by the CLI, no sheet row (05: UNIQUE(run_id, sha256)) | Start screen: "N duplicates skipped" |

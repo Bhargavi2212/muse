@@ -664,3 +664,20 @@ def test_filter_step_blanks_a_dc_motors_zero_poles() -> None:
     ac = runner.filter_step(item("AC"))
     assert ac.fields is not None and ac.fields[0]["value_raw"] == "00"  # an AC motor keeps a printed 0
     assert final["fields"]["number_of_poles"]["value"] == "00"  # Ember's answer unchanged
+
+
+async def test_call_stats_become_notice_events_in_events_jsonl(
+    settings: config.Settings, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Phase 3 U3 (plan D12): ember's per-call stats reach the runner's notices and events.jsonl."""
+    from backlog import events
+
+    monkeypatch.setattr(events, "SLOW_P95_S", -1.0)  # every call counts as slow
+    monkeypatch.setattr(events, "SLOW_MIN_CALLS", 1)
+    store, prep = _setup(settings, tmp_path, 3)
+    r = runner.Runner(store, RUN, concurrency=1, bus=_bus(settings))
+    await r.run(prep.sheets)
+    assert len(r.notices._latencies) == 6  # 3 sheets x 2 turns, one stats report per call
+    logged = events.read_events(runner.events_path(settings.runs_dir, RUN))
+    notices = [e for e in logged if e["type"] == "notice"]
+    assert [n["kind"] for n in notices] == ["slow"]  # once, until it recovers

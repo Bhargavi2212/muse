@@ -109,6 +109,18 @@ class Usage(TypedDict):
     reasoning_tokens: int
 
 
+CallOutcome = Literal["ok", "retry", "hang", "error"]
+
+
+class CallStats(TypedDict):
+    """How one API attempt went (Phase 3 U3): ember.py reports it; the runner turns it into notices."""
+
+    sheet_id: str | None
+    latency_s: float
+    outcome: CallOutcome
+    wait_s: float
+
+
 class ApiCallRow(TypedDict):
     """One API call as written to the ledger and api_calls (05 §1, §3)."""
 

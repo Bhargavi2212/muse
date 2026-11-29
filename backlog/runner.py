@@ -30,7 +30,7 @@ from typing import Any
 
 from backlog import agent, corpus, ember, flag_filters, intake, normalise, register
 from backlog.errors import BudgetStop, ConfigError
-from backlog.events import Bus, Clock, SheetRow
+from backlog.events import Bus, Clock, Notices, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
 from backlog.store import Store, derived_sheet_columns
 
@@ -188,6 +188,7 @@ class Runner:
         self.run_id = run_id
         self.concurrency = concurrency
         self.bus = bus or Bus(None, clock=clock)
+        self.notices = Notices(self.bus.publish, clock=clock)  # 03 §7 banners (Phase 3 plan D12)
         self.steps = list(default_steps(store) if steps is None else steps)
         self.clock = clock
         self.paused_reason: str | None = None
@@ -241,7 +242,9 @@ class Runner:
         self._finished_before = sum(1 for sid in refs if self._status(sid) == "done")  # errors are redone
         holding_lock = False
         try:
-            async with ember.session(run_id=self.run_id, on_api_call=self._on_api_call):
+            async with ember.session(
+                run_id=self.run_id, on_api_call=self._on_api_call, on_call_stats=self.notices.on_call
+            ):
                 holding_lock = True  # only now is this process the run (a second `--resume` fails above)
                 self._set_status("running")
                 await self._pool(todo, retry=False)

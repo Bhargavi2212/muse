@@ -22,13 +22,13 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost"]  # Host header check: no DNS rebindin
 
 def create_app(settings: config.Settings) -> FastAPI:
     """The app for these settings; routes come from the routes_* modules."""
-    from backlog.api import routes_exports, routes_queue, routes_runs, routes_sheets
+    from backlog.api import routes_exports, routes_queue, routes_runs, routes_sheets, sse
 
     app = FastAPI(title="Datasheet Backlog", version="0.1.0")
     app.state.settings = settings
     app.add_middleware(CORSMiddleware, allow_origins=DEV_ORIGINS, allow_methods=["*"], allow_headers=["*"])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
-    for module in (routes_runs, routes_sheets, routes_queue, routes_exports):
+    for module in (routes_runs, routes_sheets, routes_queue, routes_exports, sse):
         app.include_router(module.router)
     return app
 

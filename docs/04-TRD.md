@@ -116,7 +116,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | POST | /runs/estimate | {corpus or folder} → found, AC / DC-or-unclear / not a motor datasheet, duplicates, with/without text, register rows matched, est $, budget left |
 | POST | /runs | start {corpus or folder, concurrency, trial_n?} → run id (refuses over budget) |
 | GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
-| GET | /runs/{id}/events | SSE: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}` |
+| GET | /runs/{id}/events?from=n | SSE tailing the run's events.jsonl; each message's `id` is its line number, and `from` (or the Last-Event-ID header) resumes after that line, nothing lost or repeated (Phase 3 U3: `t` can't mark a resume point, a sheet_done and its cost event share one); `sheet_done` enriched to a FeedRow from the store (values + agent trail, plan D7); heartbeat every 15 s; ends after a final status: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}`, `notice {kind: slow|rate_limited|retrying|recovered, detail, sheet_id}` (03 §7 banners, plan D12) |
 | POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
 | GET | /runs/{id}/sheets?status=&cursor=&limit= | FeedRows, newest finished first, keyset-paged (`next_cursor`); Live table + Errors filter |
 | GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |

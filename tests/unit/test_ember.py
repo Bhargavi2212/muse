@@ -517,3 +517,63 @@ async def test_rejected_key_stops_the_run(settings: config.Settings, status: int
         await _call(settings, [httpx.Response(status, json=body)], seen, rows)
     assert len(seen) == 1 and len(rows) == 1 and rows[0]["http_status"] == status
     assert "test-key-1234" not in str(info.value) and "1234" in str(info.value)
+
+
+async def test_call_stats_report_each_attempt_without_changing_the_request(settings: config.Settings) -> None:
+    """Phase 3 U3 (plan D12): ember reports each attempt's outcome; the requests are byte-identical."""
+    plain: list[httpx.Request] = []
+    await _call(settings, [httpx.Response(200, json=OK_BODY)], plain)
+    seen: list[httpx.Request] = []
+    stats: list[Any] = []
+    responses = [httpx.ReadTimeout, httpx.Response(429, headers={"Retry-After": "7"}),
+                 httpx.Response(200, json=OK_BODY)]  # fmt: skip
+    async with ember.session(
+        run_id="r1",
+        api_key="test-key-1234",
+        transport=_transport(responses, seen),
+        on_call_stats=stats.append,
+    ):
+        await ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0, sheet_sha="abc123")
+    assert [(s["outcome"], s["wait_s"], s["sheet_id"]) for s in stats] == [
+        ("hang", 0.0, "S1"),
+        ("retry", 7.0, "S1"),
+        ("ok", 0.0, "S1"),
+    ]
+    assert all(s["latency_s"] >= 0 for s in stats)
+    assert {r.content for r in seen} == {plain[0].content}  # the callback never touches the request
+
+
+async def test_a_failing_stats_callback_never_costs_a_ledger_line(settings: config.Settings) -> None:
+    """Review U3: the callback is logged and ignored; the billed call keeps its ledger row and trace."""
+    seen: list[httpx.Request] = []
+    rows: list[Any] = []
+
+    def broken(_: Any) -> None:
+        raise OSError("disk full")
+
+    responses = [httpx.Response(429, headers={"Retry-After": "1"}), httpx.Response(200, json=OK_BODY)]
+    async with ember.session(
+        run_id="r1",
+        api_key="test-key-1234",
+        transport=_transport(responses, seen),
+        on_api_call=rows.append,
+        on_call_stats=broken,
+    ):
+        body = await ember.call(
+            PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0, sheet_sha="abc123"
+        )
+    assert body == OK_BODY and len(seen) == 2
+    assert len(rows) == 1 and len(_ledger(settings)) == 2  # opening line + the billed call
+
+
+async def test_an_error_reply_reports_error(settings: config.Settings) -> None:
+    stats: list[Any] = []
+    async with ember.session(
+        run_id="r1",
+        api_key="test-key-1234",
+        transport=_transport([httpx.Response(400, text="bad")], []),
+        on_call_stats=stats.append,
+    ):
+        with pytest.raises(EmberError):
+            await ember.call(PAYLOAD, purpose="agent", run_id="r1", sheet_id="S1", turn=0, sheet_sha="abc123")
+    assert [s["outcome"] for s in stats] == ["error"]
