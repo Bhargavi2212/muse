@@ -120,7 +120,9 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
 | GET | /runs/{id}/sheets?status=&cursor=&limit= | FeedRows, newest finished first, keyset-paged (`next_cursor`); Live table + Errors filter |
 | GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |
-| GET | /sheets/{id}/pages/{n}.png | page render (pypdfium2, cached) |
+| GET | /sheets/{id}/pages/{n}.png | page render, 1600 px wide (pypdfium2; cached at DATA_DIR/pages/<sha>/<n>.png) |
+| GET | /sheets/{id}/pages/{n}/boxes?text= | rectangles (0–1, page-relative, top-left origin) of every match of `text` on that page as a whole token (case-insensitive, spaces collapsed; "F" never boxes the f of "Field", "60" boxes "60HZ" but not "600"); text drawn invisible or white, off the page or on a rotated page gets none; empty if none. Every pdfium call in the API process holds one lock (pdfium is not thread-safe) |
+| GET | /sheets/{id}/pdf | the sheet's PDF from this machine (live only; replay links to `sheets.source_url`, Phase 3 plan D15) |
 | GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
 | GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags as **items** (one per sheet + field + type + value pair; Page B lists every other page), grouped type → cause with item counts and pattern counts (sheets with the cause / done sheets); each item carries the linked open register_mismatch, the enclosure meanings (normalise) and, for check_fail, the recorded check results (Phase 3 plan D3, D4, D11) |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → status + one audit row (Skip is UI-only) |

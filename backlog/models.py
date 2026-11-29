@@ -298,6 +298,15 @@ class ToolCallOut(ApiModel):
     ms: int | None
 
 
+class Rect(ApiModel):
+    """A highlight box on a page render: page-relative 0-1, origin top-left (Phase 3 U4)."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+
 class CheckOut(ApiModel):
     """One physics check as the tool returned it to Ember (GATES Nov 29: shown beside Ember's text)."""
 

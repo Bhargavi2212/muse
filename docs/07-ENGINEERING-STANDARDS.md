@@ -38,6 +38,7 @@ datasheet-backlog/
 │  ├─ intake.py                 hashing, dedupe, text layer, packet_text, page PDF, manifests (frozen at agent-v4.1)
 │  ├─ corpus.py                 corpora, folder runs, motor-word test, duplicates, trial selection (L1; Phase 2 U3)
 │  ├─ sheet_info.py             description, text path, source URL for the screens (L1; Phase 3 U1)
+│  ├─ pages.py                  page PNG renders and highlight boxes (pypdfium2; L1; Phase 3 U4)
 │  ├─ ember.py                  the only HTTP client to Meta: budget, retry, ledger, traces
 │  ├─ store.py                  SQLite queries + writer (05)
 │  ├─ store_schema.py           SQLite tables + statement builders (split from store.py for size)
@@ -54,7 +55,7 @@ datasheet-backlog/
 │  ├─ baseline/                 template_parser.py (Phase 4)
 │  ├─ computer/                 driver.py (Phase 5, TRD §8)
 │  ├─ replay.py                 static replay export (TRD §6)
-│  ├─ api/                      app.py (FastAPI factory)  routes_runs.py  routes_sheets.py  routes_queue.py  routes_exports.py  sse.py
+│  ├─ api/                      app.py (FastAPI factory)  routes_runs.py  routes_sheets.py  routes_pages.py  routes_queue.py  routes_exports.py  sse.py
 │  └─ cli.py                    Typer app: every command in TRD §1.2
 ├─ web/                         React app (§7)
 ├─ tests/
@@ -73,7 +74,7 @@ datasheet-backlog/
 | Layer | Modules | May import | Never |
 |---|---|---|---|
 | L0 | config, errors, models, logging_setup | stdlib, pydantic, python-dotenv (config only, to read `.env`) | anything in backlog above L0 |
-| L1 pure | physics, score, normalise, intake, corpus, prompt, flag_filters, sheet_info | L0 | network, DB, ember |
+| L1 pure | physics, score, normalise, intake, corpus, prompt, flag_filters, sheet_info, pages | L0 | network, DB, ember |
 | L2 I/O | ember, store, store_schema, queries, queue_view, events | L0–L1 | agent, runner, api |
 | L3 | tools, agent | L0–L2 | store (agent returns a SheetResult; the runner stores it) |
 | L4 | register, runner, exports, evals, baseline, computer, replay | L0–L3 | api, cli |
