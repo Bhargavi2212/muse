@@ -38,6 +38,7 @@ export function fakeAdapter(
     boxes: async () => [],
     exportUrl: () => null,
     sourcePdfUrl: () => null,
+    sourceLines: async () => ({}),
     estimate: never,
     startRun: never,
     pause: async (runId) => {

@@ -1,0 +1,140 @@
+// The flag card (ReviewQueue mockup, plan D3/D4/D11). Only stored or code-made text: the values with their
+// pages, "Means" from normalise for an enclosure, Ember's explanation exactly as stored, a register note from
+// a template, and for a check that failed, the check result the tool returned beside Ember's text.
+import type { QueueItem } from '../data/types';
+import { TYPE_BADGE } from '../lib/fields';
+
+const pages = (ps: number[]) =>
+  ps
+    .filter((p) => p > 0)
+    .map((p) => `p${p}`)
+    .join(', '); // 0: no page
+
+function meaning(item: QueueItem, code: string): string {
+  const m = item.meanings.find((x) => x.code === code);
+  if (!m) return '';
+  const xp =
+    m.explosion_proof === true ? 'explosion-proof' : m.explosion_proof === false ? 'not explosion-proof' : '';
+  return [xp, m.family && m.family !== m.code ? `${m.family} family` : ''].filter(Boolean).join(', ');
+}
+
+/** Plan D4: "Your register says {value} ({source}). It matches Page {X}." + the explosion-proof line. */
+export function registerNote(item: QueueItem): string | null {
+  const reg = item.register_note;
+  if (!reg) return null;
+  const same = (a: string) => a.trim().toUpperCase() === reg.value.trim().toUpperCase();
+  const matches = same(item.other_value)
+    ? ' It matches Page B.'
+    : same(item.chosen_value)
+      ? ' It matches Page A.'
+      : '';
+  // the source may carry its own brackets ("… (saved Nov 26)"): then a comma, not nested brackets
+  const from = reg.source.includes('(') ? `, from ${reg.source}` : ` (${reg.source})`;
+  let line = `Your register says ${reg.value}${from}.${matches}`;
+  if (item.field === 'enclosure') {
+    const ours = item.meanings.find((m) => m.code === item.chosen_value);
+    const theirs = item.meanings.find((m) => same(m.code));
+    if (ours && theirs && ours.explosion_proof !== theirs.explosion_proof && ours.explosion_proof !== null) {
+      const [xp, not] = ours.explosion_proof ? [ours.code, theirs.code] : [theirs.code, ours.code];
+      line += ` ${xp} is explosion-proof; ${not} is not.`;
+    }
+  }
+  return line;
+}
+
+const CHECK_ORDER: Record<string, number> = { FAIL: 0, REVIEW: 1, SKIP: 2, PASS: 3 };
+
+export function FlagCard({ item }: { item: QueueItem }) {
+  const isRegister = item.type === 'register_mismatch';
+  const showMeans = item.field === 'enclosure' && item.meanings.length > 0;
+  const rows = [
+    { value: item.chosen_value, where: pages(item.chosen_pages), means: meaning(item, item.chosen_value) },
+  ];
+  if (isRegister || item.other_value.trim())
+    rows.push({
+      value: item.other_value,
+      where: isRegister ? 'your register' : pages(item.other_pages),
+      means: meaning(item, item.other_value),
+    });
+  const note = registerNote(item);
+  const checks = [...item.checks].sort((a, b) => (CHECK_ORDER[a.result] ?? 2) - (CHECK_ORDER[b.result] ?? 2));
+  const notPassed = checks.filter((c) => c.result !== 'PASS');
+  const passed = checks.filter((c) => c.result === 'PASS');
+  const cell = 'border-b border-rule px-3 py-[9px] text-left align-top';
+  return (
+    <div className="rounded-[10px] border border-border bg-surface p-[18px]">
+      <div className="inline-flex items-center gap-1.5 rounded-xl bg-queued-bg px-2.5 py-1 text-xs font-bold text-queued">
+        {TYPE_BADGE[item.type] ?? item.type} · {item.cause_label}
+      </div>
+      <div className="mt-3.5 overflow-hidden rounded-lg border border-rule">
+        <table className="w-full border-collapse text-[13px] [&_tr:last-child_td]:border-b-0">
+          <thead>
+            <tr className="bg-row-hover">
+              <th className={`${cell} font-semibold`}>Value</th>
+              <th className={`${cell} font-semibold`}>Where</th>
+              {showMeans && <th className={`${cell} font-semibold`}>Means</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                <td className={`${cell} mono font-bold`}>{r.value || '(blank)'}</td>
+                <td className={cell}>{r.where}</td>
+                {showMeans && <td className={cell}>{r.means}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-4">
+        <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
+          {isRegister ? 'Register compare' : "Ember's explanation"}
+        </div>
+        {item.details.map((d, i) => (
+          <p key={i} className="m-0 mt-1.5 text-sm leading-[1.55]">
+            {d}
+          </p>
+        ))}
+        {!isRegister && (
+          <p className="m-0 mt-1.5 text-sm">
+            Kept <b className="mono">{item.chosen_value || '(blank)'}</b>.
+          </p>
+        )}
+      </div>
+      {checks.length > 0 && (
+        <div className="mt-4">
+          <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
+            What the check returned to Ember
+          </div>
+          <CheckList checks={notPassed} />
+          {passed.length > 0 && (
+            <details className="mt-1 text-[13px] text-muted">
+              <summary className="cursor-pointer">{passed.length} passed</summary>
+              <CheckList checks={passed} />
+            </details>
+          )}
+        </div>
+      )}
+      {note && (
+        <div className="mt-3.5 rounded-lg border border-register-border bg-register-bg p-3 text-[13.5px] leading-normal">
+          {note}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CheckList({ checks }: { checks: QueueItem['checks'] }) {
+  return (
+    <ul className="m-0 mt-1.5 list-none p-0 text-[13px]">
+      {checks.map((c, i) => (
+        <li key={i} className="mono border-b border-rule py-1 last:border-b-0">
+          <b className={c.result === 'FAIL' ? 'text-queued' : c.result === 'PASS' ? 'text-accepted' : ''}>
+            {c.result}
+          </b>{' '}
+          {c.check}: {c.detail}
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -5,6 +5,7 @@ import type { RouteObject } from 'react-router';
 import { App } from './App';
 import { LiveRun, RunRedirect } from './screens/LiveRun';
 import { NotFound } from './screens/NotFound';
+import { ReviewQueue } from './screens/ReviewQueue';
 
 export const routes: RouteObject[] = [
   {
@@ -14,6 +15,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <RunRedirect /> },
       { path: 'run', element: <RunRedirect /> },
       { path: 'run/:runId', element: <LiveRun /> },
+      { path: 'queue', element: <ReviewQueue /> },
       { path: '*', element: <NotFound /> },
     ],
   },

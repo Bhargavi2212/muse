@@ -156,6 +156,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 | `queue.json` | same as `GET /queue?run=` |
 | `evidence.json` | same as `GET /evidence` |
 | `pages/<sheet_id>/<n>.png` + `pages.txt` | renders for the ~40 demo/evidence sheets only, each with its vendor PDF URL |
+| `lines/<sheet_id>.json` | for sheets without renders: `{field: [{page, value, line}]}`, the source text line of each queued value on each of its pages (replay fallback, 03 §5; keyed by field so equal values can't collide) |
 
 ## 7. Evaluation harness
 | Command | Set | Rules |

@@ -130,6 +130,7 @@ export const liveAdapter: DataAdapter = {
   exportUrl: (runId, kind: ExportKind, includeQueued = false) =>
     `${API_BASE}/exports/${encodeURIComponent(runId)}/${kind}${includeQueued ? '?include_queued=true' : ''}`,
   sourcePdfUrl: (sheetId) => `${API_BASE}/sheets/${sheetId}/pdf`,
+  sourceLines: async () => ({}), // live always has page renders
   estimate: (body: EstimateIn) => post<EstimateOut>('/runs/estimate', body),
   startRun: (body: StartIn) => post<RunActionOut>('/runs', body),
   pause: (runId) => post<RunActionOut>(`/runs/${encodeURIComponent(runId)}/pause`),

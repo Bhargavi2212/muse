@@ -24,6 +24,7 @@ function fakeAdapter(mode: 'live' | 'replay'): DataAdapter {
     boxes: async () => [],
     exportUrl: () => null,
     sourcePdfUrl: () => null,
+    sourceLines: async () => ({}),
     estimate: never,
     startRun: never,
     pause: never,

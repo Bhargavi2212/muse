@@ -207,6 +207,12 @@ describe('replayAdapter', () => {
     expect((await rec.getSheets(f.RUN_ID)).rows).toHaveLength(2); // the failed fetch wasn't cached
   });
 
+  it('knows which pages have renders once the queue has arrived (no run.json race)', async () => {
+    const rec = replay();
+    await rec.getQueue(f.RUN_ID); // a cold deep link: the queue is the first thing asked for
+    expect(rec.pageUrl(1, 2)).toBe(`${REPLAY}pages/1/2.png`);
+  });
+
   it('keeps the newest row per sheet, newest first, and filters errors', async () => {
     const page = await replay().getSheets(f.RUN_ID);
     expect(page.rows.map((r) => r.id)).toEqual([2, 1]);

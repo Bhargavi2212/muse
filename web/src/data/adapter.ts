@@ -21,6 +21,9 @@ import type {
 export type ExportKind =
   'register.csv' | 'register.xlsx' | 'maximo.csv' | 'maximo.xlsx' | 'queue.csv' | 'report.md' | 'trace.jsonl';
 
+/** Replay's lines/<sheet_id>.json (TRD §6): field → where each queued value of it is printed. */
+export type SourceLines = Record<string, { page: number; value: string; line: string }[]>;
+
 /** The queue filters the screens use (the API also takes `vendor`; no screen filters by vendor yet). */
 export interface QueueFilter {
   type?: string;
@@ -65,6 +68,8 @@ export interface DataAdapter {
   boxes(sheetId: number, page: number, text: string): Promise<Rect[]>;
   exportUrl(runId: string, kind: ExportKind, includeQueued?: boolean): string | null;
   sourcePdfUrl(sheetId: number, sourceUrl: string | null): string | null;
+  /** Replay, for sheets without page renders: the source text line(s) of each queued value (03 §5). */
+  sourceLines(sheetId: number): Promise<SourceLines>;
   // writes: live only (replay throws ReadOnlyError)
   estimate(body: EstimateIn): Promise<EstimateOut>;
   startRun(body: StartIn): Promise<RunActionOut>;

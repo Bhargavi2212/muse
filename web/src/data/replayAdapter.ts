@@ -1,6 +1,6 @@
 // The public replay (02 §5, TRD §6): the recorded run's static files under `replay/`, played back at 1× or
 // 20×, $0, no API. Read-only: every write throws ReadOnlyError and the screens show "Replay: read-only".
-import type { DataAdapter, ExportKind, QueueFilter, StreamOptions } from './adapter';
+import type { DataAdapter, ExportKind, QueueFilter, SourceLines, StreamOptions } from './adapter';
 import { ReadOnlyError } from './adapter';
 import type { BudgetOut, FeedRow, QueueOut, Rect, RunEvent, RunOut, SheetDetail, SheetsPage } from './types';
 import { isFeedRow } from './types';
@@ -49,11 +49,12 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
         .filter((line) => line.trim())
         .map((line) => JSON.parse(line) as RunEvent),
     );
-  const run = () => fetchJson<ReplayRun>('run.json');
-  let pages: Record<string, number[]> = {};
-  void run()
-    .then((r) => (pages = r.replay.pages))
-    .catch(() => undefined);
+  let pages: Record<string, number[]> = {}; // which pages have renders (pageUrl is sync: filled by run())
+  const run = () =>
+    fetchJson<ReplayRun>('run.json').then((r) => {
+      pages = r.replay.pages;
+      return r;
+    });
 
   const readOnly = (what: string) => () => Promise.reject(new ReadOnlyError(what));
 
@@ -72,8 +73,12 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
       const rows = [...latest.values()].reverse().filter((r) => !opts.status || r.status === opts.status);
       return { rows, next_cursor: null };
     },
-    getSheet: (sheetId) => fetchJson<SheetDetail>(`sheets/${sheetId}.json`),
+    async getSheet(sheetId) {
+      await run(); // pageUrl needs run.json's page list before a screen asks for a page
+      return fetchJson<SheetDetail>(`sheets/${sheetId}.json`);
+    },
     async getQueue(_runId, filter: QueueFilter = {}): Promise<QueueOut> {
+      await run(); // as getSheet: page renders are known before the queue's pages are shown
       return filterQueue(await fetchJson<QueueOut>('queue.json'), filter);
     },
     getBudget: async () => (await run()).replay.budget,
@@ -119,6 +124,13 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     },
     exportUrl: (_runId: string, _kind: ExportKind) => null,
     sourcePdfUrl: (_sheetId, sourceUrl) => sourceUrl,
+    async sourceLines(sheetId) {
+      try {
+        return await fetchJson<SourceLines>(`lines/${sheetId}.json`);
+      } catch {
+        return {}; // a sheet with renders has no lines file
+      }
+    },
     estimate: readOnly('an estimate'),
     startRun: readOnly('starting a run'),
     pause: readOnly('pausing'),

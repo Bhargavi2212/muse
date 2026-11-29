@@ -141,7 +141,7 @@ web/
    ├─ main.tsx  App.tsx  routes.tsx         react-router: /start /run/:id /queue /sheet/:id /export /evidence
    ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; Tailwind 4 reads them through @theme, no tailwind.config)
    ├─ data/
-   │  ├─ adapter.ts                         interface DataAdapter { mode, defaultRunId, getRun, getSheets, getSheet, getQueue, getBudget, getCorpora, streamEvents, pageUrl, boxes, exportUrl, sourcePdfUrl, estimate, startRun, pause, resume, resolveFlag, loadRegister } (getEvidence: Phase 4)
+   │  ├─ adapter.ts                         interface DataAdapter { mode, defaultRunId, getRun, getSheets, getSheet, getQueue, getBudget, getCorpora, streamEvents, pageUrl, boxes, exportUrl, sourcePdfUrl, sourceLines, estimate, startRun, pause, resume, resolveFlag, loadRegister } (getEvidence: Phase 4)
    │  ├─ liveAdapter.ts                     FastAPI + SSE
    │  └─ replayAdapter.ts                   static JSON + timed events.jsonl; resolveFlag disabled (read-only)
    ├─ types/api.ts                          GENERATED from FastAPI OpenAPI (openapi-typescript); never hand-edited; CI checks it's current
