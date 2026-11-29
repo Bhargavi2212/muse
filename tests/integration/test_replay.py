@@ -1,0 +1,191 @@
+# ruff: noqa: F811  (the `ws` fixture is imported from test_cli and requested by name)
+"""Replay export (Phase 3 U11, TRD §6): the files match the API's models, events are enriched, the demo sheets
+get renders + boxes + public traces, other sheets get source lines, refusals."""
+
+import json
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from backlog import config, queries, replay
+from backlog.errors import ConfigError
+from backlog.models import QueueOut, RunOut, SheetDetail
+from backlog.store import Store
+from tests.integration.test_cli import _cli, ws  # noqa: F401 (the workspace fixture)
+
+RUN = "full-abc1234"
+DEMO_URL = "https://www.baldor.com/api/products/AAA1/infopacket"
+
+
+@pytest.fixture
+def recorded(ws: config.Settings) -> config.Settings:
+    """A finished (mocked) run with a vendor URL on AAA1 and a queued value on BBB2's page 1."""
+    assert _cli("run", "--corpus", "baldor", "--yes").exit_code == 0
+    store = Store.open(ws.store_path)
+    store.conn.execute("UPDATE sheets SET source_url = ? WHERE catalog_file = 'AAA1'", (DEMO_URL,))
+    store.conn.execute(
+        "UPDATE fields SET value_raw = '213T', value_norm = '213T', state = 'accepted', page = 1"
+        " WHERE field = 'frame' AND sheet_id = (SELECT id FROM sheets WHERE catalog_file = 'AAA1')"
+    )
+    bbb2 = store.conn.execute("SELECT id FROM sheets WHERE catalog_file = 'BBB2'").fetchone()[0]
+    store.conn.execute(
+        "INSERT INTO flags (sheet_id, field, type, cause, detail, chosen_value, chosen_page, other_value,"
+        " other_page, source, status) VALUES (?, 'rated_speed_rpm', 'contradiction', 'other', 'd', '1750', 1,"
+        " '1800', 1, 'ember', 'open')",
+        (bbb2,),
+    )
+    store.conn.commit()
+    store.close()
+    return ws
+
+
+def _motor(ws: config.Settings) -> str:
+    """The preview motor: AAA1, given an accepted frame by the fixture (a Maximo row)."""
+    return "AAA1"
+
+
+def _export(ws: config.Settings, demo: list[str], out: Path) -> dict[str, int]:
+    motor = _motor(ws)
+    store = Store.open(ws.store_path, readonly=True)
+    try:
+        return replay.export_replay(ws, store, RUN, out, demo, preview_motor=motor)
+    finally:
+        store.close()
+
+
+def test_replay_files_match_the_api_models(recorded: config.Settings, tmp_path: Path) -> None:
+    out = tmp_path / "replay"
+    counts = _export(recorded, ["AAA1"], out)
+    run = json.loads((out / "run.json").read_text("utf-8"))
+    RunOut.model_validate({k: v for k, v in run.items() if k != "replay"})
+    store = Store.open(recorded.store_path, readonly=True)
+    ids = {r["catalog_file"]: r["id"] for r in store.sheets(RUN)}
+    store.close()
+    aaa1 = ids["AAA1"]
+    assert run["replay"]["pages"] == {str(aaa1): [1]} and run["replay"]["budget"]["stop_usd"] == 8.0
+    assert run["replay"]["recorded_at"] and run["replay"]["duration_s"] >= 0
+    for sid in ids.values():
+        SheetDetail.model_validate_json((out / "sheets" / f"{sid}.json").read_text("utf-8"))
+    assert counts["sheets"] == len(ids) == 5
+    QueueOut.model_validate_json((out / "queue.json").read_text("utf-8"))
+
+    events = [json.loads(ln) for ln in (out / "events.jsonl").read_text("utf-8").splitlines()]
+    done = [e for e in events if e["type"] == "sheet_done"]
+    store = Store.open(recorded.store_path, readonly=True)
+    feed = {r.id: r.model_dump(mode="json") for r in queries.feed_rows(store.conn, list(ids.values()))}
+    store.close()
+    assert len(done) == 5 and all(e["row"] == feed[e["row"]["id"]] for e in done)  # as the SSE stream sends
+    assert events[-1] == {"type": "status", "t": events[-1]["t"], "status": "done"}
+
+    png = out / "pages" / str(aaa1) / "1.png"
+    assert Image.open(png).size[0] == 1600
+    boxes = json.loads((out / "boxes" / str(aaa1) / "1.json").read_text("utf-8"))
+    assert boxes and all(isinstance(v, list) for v in boxes.values())
+    assert (out / "pages.txt").read_text("utf-8") == f"{aaa1} AAA1 {DEMO_URL}\n"
+
+    trace = (out / "traces" / f"{aaa1}.jsonl").read_text("utf-8")
+    assert trace.strip() and "redacted_packet" in trace and "5 HP 1750 RPM" not in trace  # packet hashed
+    assert not (out / "traces" / f"{ids['BBB2']}.jsonl").exists()  # demo sheets only
+    assert run["replay"]["traces"] == [aaa1]
+
+    lines = json.loads((out / "lines" / f"{ids['BBB2']}.json").read_text("utf-8"))
+    assert lines["rated_speed_rpm"] == [{"page": 1, "value": "1750", "line": "5 HP 1750 RPM"}]
+    assert not (out / "lines" / f"{aaa1}.json").exists()  # rendered: no fallback needed
+    assert run["replay"]["lines"] == [ids["BBB2"]]
+
+    if os.environ.get("REPLAY_FIXTURE_OUT"):  # regenerate the committed e2e fixture from this export
+        shutil.rmtree(os.environ["REPLAY_FIXTURE_OUT"], ignore_errors=True)
+        shutil.copytree(out, os.environ["REPLAY_FIXTURE_OUT"])
+    assert sorted(p.name for p in (out / "exports").iterdir()) == sorted(replay.EXPORT_FILES)
+    assert "trace.jsonl" not in replay.EXPORT_FILES
+    preview = json.loads((out / "maximo_preview.json").read_text("utf-8"))
+    assert preview["rows"] and {r["ASSETNUM"] for r in preview["rows"]} == {preview["catalog"]}
+
+
+def test_refuses_unknown_sheets_and_sheets_without_a_url(recorded: config.Settings, tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="not sheets of"):
+        _export(recorded, ["NOPE1"], tmp_path / "r")
+    with pytest.raises(ConfigError, match="no source_url"):
+        _export(recorded, ["BBB2"], tmp_path / "r")
+    assert not (tmp_path / "r").exists()
+
+
+def test_replay_export_command(recorded: config.Settings) -> None:
+    (recorded.repo_root / "replay").mkdir()
+    (recorded.repo_root / "replay" / "pages.txt").write_text("# demo\nAAA1  # one\n", "utf-8")
+    missing = _cli("replay-export", RUN)  # the default preview motor isn't in this run
+    assert missing.exit_code == 2 and "pick another preview motor" in missing.output
+    assert not (recorded.repo_root / "web" / "public" / "replay").exists()  # nothing half-written
+    assert not (recorded.data_dir / "cache" / "replay-tmp").exists()  # and nothing left behind
+    result = _cli("replay-export", RUN, "--out", "out-replay", "--preview-motor", _motor(recorded))
+    assert result.exit_code == 0, result.output
+    assert "sheets 5" in result.output and "pages 1" in result.output and "MB in" in result.output
+    assert (recorded.repo_root / "out-replay" / "run.json").is_file()
+
+
+def test_pure_parts() -> None:
+    detail = {
+        "sheet": {"pages": 4},
+        "flags": [{"chosen_page": 2, "other_page": 0, "chosen_value": "XPFC", "other_value": ""}],
+        "fields": [{"page": 3, "value_raw": "213T"}, {"page": 9, "value_raw": "x"}],
+        "tool_calls": [
+            {"tool": "get_page_image", "args": {"page": "4"}},
+            {"tool": "get_page_image", "args": {}},
+        ],
+    }
+    assert replay.demo_pages(detail) == [2, 3, 4]
+    assert replay.box_texts(detail, 2) == ["XPFC"] and replay.box_texts(detail, 3) == ["213T"]
+    assert [replay._page_number(x) for x in (4, "4", "2.0", "2.5", None, "x")] == [4, 4, 2, None, None, None]
+    flags = [
+        {"field": "frame", "chosen_value": "213T", "chosen_page": 1, "other_value": "215T", "other_page": 2}
+    ]
+    assert replay.source_lines(["Frame | 213T", "frame 215T here"], flags) == {
+        "frame": [
+            {"page": 1, "value": "213T", "line": "Frame | 213T"},
+            {"page": 2, "value": "215T", "line": "frame 215T here"},
+        ]
+    }
+
+
+FIXTURE = Path(__file__).parents[2] / "web" / "e2e" / "fixture" / "replay"
+
+
+def test_committed_e2e_fixture_matches_the_api_models() -> None:
+    """The Playwright fixture (made by test_replay_files_match_the_api_models with REPLAY_FIXTURE_OUT) is
+    still readable as the API's models."""
+    run = json.loads((FIXTURE / "run.json").read_text("utf-8"))
+    RunOut.model_validate({k: v for k, v in run.items() if k != "replay"})
+    QueueOut.model_validate_json((FIXTURE / "queue.json").read_text("utf-8"))
+    for path in (FIXTURE / "sheets").glob("*.json"):
+        SheetDetail.model_validate_json(path.read_text("utf-8"))
+    assert run["replay"]["pages"] and "lines" in run["replay"] and "traces" in run["replay"]
+
+
+def test_combined_ratings_find_the_line_of_their_first_part() -> None:
+    """Review U11: "4.1 / 2.05" is printed as two cells, never joined; its first part's line is shown."""
+    flags = [{"field": "full_load_current_a", "chosen_value": "4.1 / 2.05", "chosen_page": 1,
+              "other_value": "9.9", "other_page": 1}]  # fmt: skip
+    assert replay.source_lines(["Amps | 4.1 | 2.05"], flags) == {
+        "full_load_current_a": [{"page": 1, "value": "4.1 / 2.05", "line": "Amps | 4.1 | 2.05"}]
+    }  # 9.9 is not printed: no entry, the screen says so
+
+
+def test_an_old_replay_is_replaced_whole(recorded: config.Settings, tmp_path: Path) -> None:
+    out = tmp_path / "replay"
+    (out / "pages" / "999").mkdir(parents=True)
+    (out / "pages" / "999" / "1.png").write_bytes(b"old")  # a sheet no longer listed
+    _export(recorded, ["AAA1"], out)
+    assert not (out / "pages" / "999").exists()
+
+
+def test_events_file_lines_the_stream_skips_are_skipped(recorded: config.Settings, tmp_path: Path) -> None:
+    events = recorded.runs_dir / RUN / "events.jsonl"
+    events.write_text(
+        events.read_text("utf-8") + "{torn\n" + '{"type":"sheet_done","t":9,"row":{}}\n', "utf-8"
+    )
+    _export(recorded, ["AAA1"], tmp_path / "r")
+    lines = (tmp_path / "r" / "events.jsonl").read_text("utf-8").splitlines()
+    assert all(json.loads(ln)["type"] != "sheet_done" or json.loads(ln)["row"].get("id") for ln in lines)

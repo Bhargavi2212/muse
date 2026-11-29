@@ -219,17 +219,41 @@ describe('replayAdapter', () => {
     expect((await replay().getSheets(f.RUN_ID, { status: 'error' })).rows).toEqual([]);
   });
 
-  it('is read-only and has no exports, renders only for recorded pages', async () => {
+  it('is read-only, offers the shipped exports (not the full trace), renders only recorded pages', async () => {
     const rec = replay();
     await rec.getRun(f.RUN_ID);
     await expect(rec.resolveFlag(10, { action: 'accept' })).rejects.toBeInstanceOf(ReadOnlyError);
     await expect(rec.startRun({ corpus: 'baldor', concurrency: 32 })).rejects.toThrow('Replay: read-only');
-    expect(rec.exportUrl(f.RUN_ID, 'maximo.xlsx')).toBeNull();
+    expect(rec.exportUrl(f.RUN_ID, 'maximo.xlsx')).toBe(`${REPLAY}exports/maximo.xlsx`);
+    expect(rec.exportUrl(f.RUN_ID, 'maximo.csv', true)).toBe(`${REPLAY}exports/maximo_incl_unverified.csv`);
+    expect(rec.exportUrl(f.RUN_ID, 'trace.jsonl')).toBeNull();
     expect(rec.pageUrl(1, 2)).toBe(`${REPLAY}pages/1/2.png`);
     expect(rec.pageUrl(1, 3)).toBeNull(); // no render: the screen shows the source line instead (03 §5)
     expect(rec.sourcePdfUrl(1, 'https://example.invalid/TEST1.pdf')).toBe(
       'https://example.invalid/TEST1.pdf',
     );
+  });
+
+  it('refuses a run.json from an older export instead of quietly showing less', async () => {
+    const old: Record<string, unknown> = { ...f.replayRun.replay };
+    delete old.lines;
+    delete old.traces;
+    server.use(http.get(`${REPLAY}run.json`, () => HttpResponse.json({ ...f.replayRun, replay: old })));
+    await expect(replay().getRun(f.RUN_ID)).rejects.toThrow('older replay-export');
+  });
+
+  it('asks only for the lines files run.json lists (no 404s for the rest)', async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get(`${REPLAY}lines/:id`, ({ params }) => {
+        asked.push(String(params.id));
+        return HttpResponse.json({ frame: [{ page: 2, value: '213T', line: 'Frame 213T' }] });
+      }),
+    );
+    const rec = replay();
+    expect(await rec.sourceLines(1)).toEqual({});
+    expect((await rec.sourceLines(2)).frame).toHaveLength(1);
+    expect(asked).toEqual(['2.json']);
   });
 
   it('filters the recorded queue like the API and recounts', () => {

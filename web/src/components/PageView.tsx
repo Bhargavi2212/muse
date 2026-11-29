@@ -72,7 +72,8 @@ export function PageView(props: {
           {pdf && (
             <>
               {' · '}
-              <a href={pdf} target="_blank" rel="noreferrer">
+              {/* underlined: inside caption text, colour alone wouldn't mark it as a link (axe) */}
+              <a href={pdf} target="_blank" rel="noreferrer" className="underline underline-offset-2">
                 open source PDF
               </a>
             </>

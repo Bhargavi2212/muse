@@ -152,10 +152,11 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 ## 6. Replay format (`web/public/replay/`)
 | File | Shape |
 |---|---|
-| `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}}` (Phase 3 U6: the replay site has no API) |
+| `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}, lines: [sheet ids with a lines file], traces: [sheet ids with a public trace]}` (Phase 3 U6: the replay site has no API) |
 | `events.jsonl` | the SSE events with `t` (seconds from start), in order |
 | `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
 | `maximo_preview.json` | `{catalog, rows}`: the Export preview's motor and its maximo.csv rows |
+| `exports/` | the run's small export files as written at export time: maximo.xlsx/.csv, maximo_incl_unverified.xlsx/.csv, register.xlsx/.csv, queue.csv, report.md (not the full token trace) |
 | `queue.json` | same as `GET /queue?run=` |
 | `evidence.json` | same as `GET /evidence` |
 | `pages/<sheet_id>/<n>.png` + `pages.txt` | renders for the ~40 demo/evidence sheets only, each with its vendor PDF URL |

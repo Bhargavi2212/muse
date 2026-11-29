@@ -1,0 +1,1 @@
+1 AAA1 https://www.baldor.com/api/products/AAA1/infopacket

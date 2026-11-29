@@ -58,6 +58,11 @@ jobs:
         run: |
           npx vite build
           npx vite build --mode replay
+      - name: Replay smoke (Playwright, Chromium; fixture e2e/fixture/replay; axe)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
 
   secrets:
     runs-on: ubuntu-latest

@@ -1,0 +1,7 @@
+﻿catalog,field,type,cause,status,chosen_value,chosen_page,other_value,other_page,detail,source,value_before,value_after,resolved_at
+AAA1,enclosure,contradiction,perf_header_enclosure,open,XPFC,2,TEFC,6,page 6 header says TEFC,ember,,,
+BBB2,enclosure,contradiction,perf_header_enclosure,open,XPFC,2,TEFC,6,page 6 header says TEFC,ember,,,
+BBB2,rated_speed_rpm,contradiction,other,open,1750,1,1800,1,d,ember,,,
+CCC3,enclosure,contradiction,perf_header_enclosure,open,XPFC,2,TEFC,6,page 6 header says TEFC,ember,,,
+DDD4,enclosure,contradiction,perf_header_enclosure,open,XPFC,2,TEFC,6,page 6 header says TEFC,ember,,,
+EEE5,enclosure,contradiction,perf_header_enclosure,open,XPFC,2,TEFC,6,page 6 header says TEFC,ember,,,

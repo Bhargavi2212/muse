@@ -30,7 +30,14 @@ export const budget: BudgetOut = { spent_usd: 5.2725, stop_usd: 8, left_usd: 2.7
 
 export const replayRun: ReplayRun = {
   ...run,
-  replay: { recorded_at: run.finished_at!, duration_s: 1.5, budget, pages: { '1': [2, 6] } },
+  replay: {
+    recorded_at: run.finished_at!,
+    duration_s: 1.5,
+    budget,
+    pages: { '1': [2, 6] },
+    lines: [2],
+    traces: [1],
+  },
 };
 
 export const feedRow: FeedRow = {

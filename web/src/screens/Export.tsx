@@ -136,7 +136,8 @@ export function Export() {
           ))}
           {adapter.mode === 'replay' && (
             <p className="m-0 text-[13px] text-muted">
-              Replay: downloads come from the local app; this replay is read-only.
+              Replay: the files as exported from the recorded run. The full token trace stays with the local
+              app; each demo sheet&apos;s public trace is linked from its Sheet detail.
             </p>
           )}
           <fieldset className="m-0 rounded-[10px] border border-border bg-surface px-5 py-3.5 text-sm">

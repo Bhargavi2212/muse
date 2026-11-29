@@ -170,6 +170,28 @@ def export_command(
     )
 
 
+@app.command("replay-export")
+def replay_export_command(
+    run_id: str = typer.Argument(...),
+    pages: Path = typer.Option(
+        Path("replay/pages.txt"), "--pages", help="Demo sheets with page renders (repo-relative)."
+    ),
+    out: Path = typer.Option(
+        Path("web/public/replay"), "--out", help="Where the replay files go, replaced (repo-relative)."
+    ),
+    preview_motor: str = typer.Option("CEBM3710T", "--preview-motor", help="The Export preview's motor."),
+) -> None:
+    """The public replay's static files (TRD §6): events, sheets, queue, exports, demo pages. $0."""
+
+    def go() -> int:  # settings read inside, so a bad .env is reported like every other command's error
+        settings = config.get_settings()
+        return commands.replay_export(
+            settings, run_id, demo_list=pages, out=out, preview_motor=preview_motor, echo=typer.echo
+        )
+
+    _run_command("replay-export", go)
+
+
 @app.command("register-load")
 def register_load_command(
     source: str | None = typer.Argument(None, help="dev, or csv (then FILE)."),

@@ -6,3 +6,6 @@ package-lock.json
 playwright-report
 test-results
 public
+dist-e2e
+e2e/fixture
+dist-replay

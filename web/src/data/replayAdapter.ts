@@ -23,6 +23,10 @@ export interface ReplayRun extends RunOut {
     budget: BudgetOut;
     /** sheet id → page numbers with a render in pages/<id>/<n>.png (the ~40 demo sheets only). */
     pages: Record<string, number[]>;
+    /** sheets with a lines/<id>.json (queued values' source lines, for sheets without renders) */
+    lines: number[];
+    /** sheets with a public trace in traces/<id>.jsonl */
+    traces: number[];
   };
 }
 
@@ -60,9 +64,16 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
         .map((line) => JSON.parse(line) as RunEvent),
     );
   let pages: Record<string, number[]> = {}; // which pages have renders (pageUrl is sync: filled by run())
+  let withLines = new Set<number>(); // which sheets have a lines file (never ask for one that isn't there)
+  let withTraces = new Set<number>();
   const run = () =>
     fetchJson<ReplayRun>('run.json').then((r) => {
       pages = r.replay.pages;
+      // required: a replay exported before these lists existed must be re-exported, never silently degraded
+      if (!Array.isArray(r.replay.lines) || !Array.isArray(r.replay.traces))
+        throw new Error('run.json is from an older replay-export: run `backlog replay-export` again');
+      withLines = new Set(r.replay.lines);
+      withTraces = new Set(r.replay.traces);
       return r;
     });
 
@@ -143,11 +154,21 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
         return []; // no precomputed boxes: no box (never a guess)
       }
     },
-    exportUrl: (_runId: string, _kind: ExportKind) => null,
+    // the small export files ship with the replay (Bhargavi, Nov 29); the full token trace (179 MB) doesn't
+    exportUrl: (_runId: string, kind: ExportKind, includeQueued = false) => {
+      if (kind === 'trace.jsonl') return null;
+      const name =
+        includeQueued && kind.startsWith('maximo.')
+          ? kind.replace('maximo.', 'maximo_incl_unverified.')
+          : kind;
+      return `${base}exports/${name}`;
+    },
     sourcePdfUrl: (_sheetId, sourceUrl) => sourceUrl,
     // public traces are exported for the demo sheets (the ones with renders) only (plan U11)
-    traceUrl: (sheetId) => (pages[String(sheetId)] ? `${base}traces/${sheetId}.jsonl` : null),
+    traceUrl: (sheetId) => (withTraces.has(sheetId) ? `${base}traces/${sheetId}.jsonl` : null),
     async sourceLines(sheetId) {
+      await run();
+      if (!withLines.has(sheetId)) return {};
       try {
         return await fetchJson<SourceLines>(`lines/${sheetId}.json`);
       } catch {

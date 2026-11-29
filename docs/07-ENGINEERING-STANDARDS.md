@@ -25,7 +25,8 @@ datasheet-backlog/
 ├─ .python-version              3.12 (matches the machine: 3.12.7)
 ├─ .env.example                 every variable, no values
 ├─ .gitignore  .gitattributes  .pre-commit-config.yaml  .editorconfig
-├─ .github/workflows/ci.yml     backend: lint, types, tests · web: lint, types, tests, build · secret scan
+├─ .github/workflows/ci.yml     backend: lint, types, tests · web: lint, types, tests, build, replay smoke (Playwright + axe) · secret scan
+├─ replay/pages.txt             the demo sheets that get page renders in the public replay (Bhargavi)
 ├─ backlog/                     Python package (layers in §2)
 │  ├─ __init__.py  __main__.py
 │  ├─ config.py                 Settings (paths from .env, prices, budget, limits, PROMPT_VERSION)
@@ -55,7 +56,7 @@ datasheet-backlog/
 │  ├─ evals/                    eval_dev.py  eval_sealed.py  eval_xvendor.py  flag_sample.py  report.py
 │  ├─ baseline/                 template_parser.py (Phase 4)
 │  ├─ computer/                 driver.py (Phase 5, TRD §8)
-│  ├─ replay.py                 static replay export (TRD §6)
+│  ├─ replay.py                 static replay export (TRD §6; Phase 3 U11)
 │  ├─ api/                      app.py (FastAPI factory)  routes_runs.py  routes_sheets.py  routes_pages.py  routes_queue.py  routes_exports.py  routes_control.py  sse.py  serve.py
 │  └─ cli.py                    Typer app: every command in TRD §1.2
 ├─ web/                         React app (§7)
@@ -136,7 +137,9 @@ One sheet's failure never stops a run: it is stored with its trace and retried o
 ```
 web/
 ├─ package.json  package-lock.json  .nvmrc (26)  vite.config.ts (+ vitest: vm pool, Node 26)  tsconfig.json (strict)  eslint.config.js  .prettierrc  openapi.json (dumped by `python -m backlog.api.openapi`)
-├─ public/replay/               written by `backlog replay-export` (TRD §6); git-ignored except a small sample for tests
+├─ public/replay/               written by `backlog replay-export` (TRD §6); git-ignored
+├─ e2e/                         replay.spec.ts (Playwright, Chromium: every route, keyboard path, axe) + fixture/replay/ (made by tests/integration/test_replay.py with REPLAY_FIXTURE_OUT; committed)
+├─ playwright.config.ts         builds the replay site and serves /replay/* from the fixture
 └─ src/
    ├─ main.tsx  App.tsx  routes.tsx         react-router: /start /run/:id /queue /sheet/:id /export /evidence
    ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; Tailwind 4 reads them through @theme, no tailwind.config)

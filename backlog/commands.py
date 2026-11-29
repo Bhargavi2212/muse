@@ -14,7 +14,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from backlog import config, corpus, ember, exports, intake, register, run_control, runner, sheet_info
+from backlog import (
+    config,
+    corpus,
+    ember,
+    exports,
+    intake,
+    register,
+    replay,
+    run_control,
+    runner,
+    sheet_info,
+)
 from backlog.errors import BudgetStop, ConfigError, DirtyTree
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
@@ -33,6 +44,8 @@ CODES_FILE = "eval/eval_codes.json"
 
 
 # --- provenance (plan Q3) ---------------------------------------------------------------------------------
+
+
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)
@@ -294,6 +307,30 @@ def export(settings: config.Settings, run_id: str, *, include_queued: bool, echo
         return 0
     finally:
         store.close()
+
+
+REPLAY_WARN_BYTES = 100_000_000  # plan U11: over ~100 MB, ask before the Phase 4 deploy
+
+
+def replay_export(
+    settings: config.Settings, run_id: str, *, demo_list: Path, out: Path, preview_motor: str, echo: Echo
+) -> int:
+    """`backlog replay-export RUN_ID`: the public replay's static files (TRD §6) into `out` ($0)."""
+    demo_list = demo_list if demo_list.is_absolute() else settings.repo_root / demo_list
+    out = out if out.is_absolute() else settings.repo_root / out
+    if not demo_list.is_file():
+        raise ConfigError(f"{demo_list} is missing: it lists the demo sheets that get page renders")
+    store = _open_readonly(settings, run_id)
+    try:
+        demo = replay.read_list(demo_list)
+        counts = replay.export_replay(settings, store, run_id, out, demo, preview_motor=preview_motor)
+    finally:
+        store.close()
+    size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
+    echo(" | ".join(f"{k} {v}" for k, v in counts.items()) + f" | {size / 1e6:.1f} MB in {out}")
+    if size > REPLAY_WARN_BYTES:
+        echo(f"over {REPLAY_WARN_BYTES / 1e6:.0f} MB: ask Bhargavi before deploying (plan U11)")
+    return 0
 
 
 def register_load(settings: config.Settings, source: str, file: Path | None, echo: Echo) -> int:

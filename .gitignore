@@ -21,13 +21,14 @@ __pycache__/
 .mypy_cache/
 node_modules/
 dist/
+web/dist-e2e/
+web/dist-replay/
 
 # pre-standard drafts kept per CLAUDE.md rule 9 (don't delete); rebuilt unit by unit, not published
 archive/backlog-drafts-nov28/
 
 # web (Phase 3): replay export output is generated (only the small test fixture is committed)
 web/public/replay/
-web/public/.replay-tmp/
 web/test-results/
 web/playwright-report/
 web/openapi.json.tmp

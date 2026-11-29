@@ -6,6 +6,7 @@ import type { ExportKind } from '../data/adapter';
 import type { MaximoRowOut } from '../data/types';
 import { fakeAdapter, renderAt } from '../test/fakeAdapter';
 import * as f from '../test/fixtures';
+import { createReplayAdapter } from '../data/replayAdapter';
 import { Export, PREVIEW_MOTOR } from './Export';
 
 const row = (attr: string, aln: string, num: string, unit: string): MaximoRowOut => ({
@@ -113,9 +114,20 @@ describe('Export', () => {
     expect(screen.queryByText(/No rows for/)).toBeNull();
   });
 
-  it('replay: no download links, and it says why', async () => {
-    setup('replay');
-    expect(await screen.findByText(/downloads come from the local app/)).toBeInTheDocument();
-    expect(screen.queryAllByRole('link')).toEqual([]);
+  it('replay: the shipped export files, no full trace, and it says so', async () => {
+    // the replay adapter's own export URLs; data from the fake (jsdom has no replay files to fetch)
+    const adapter = fakeAdapter('replay', { exportUrl: createReplayAdapter('/replay/').exportUrl });
+    renderAt(adapter, '/export', `/export?run=${f.RUN_ID}`, <Export />);
+    expect(await screen.findByText(/the files as exported from the recorded run/)).toBeInTheDocument();
+    expect(await link('Maximo spec import: maximo.xlsx')).toHaveAttribute(
+      'href',
+      '/replay/exports/maximo.xlsx',
+    );
+    expect(screen.queryByRole('link', { name: /trace\.jsonl/ })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /Also queued values/ }));
+    expect(await link('Maximo spec import: maximo_incl_unverified.csv')).toHaveAttribute(
+      'href',
+      '/replay/exports/maximo_incl_unverified.csv',
+    );
   });
 });
