@@ -1,12 +1,17 @@
 # Default gitleaks rules, plus one narrow allowlist (07 §9).
 # `prompt_cache_key` is a Responses-API cache label (TRD §2.1), not a credential; gitleaks' generic-api-key rule
-# flags any `*_key = "<high-entropy string>"`. Only that exact JSON/dict line shape is allowed.
+# flags any `*_key = "<high-entropy string>"`. Only that exact JSON/dict line shape is allowed; likewise a
+# `"<name>_sha256": "<64 hex>"` line (eval/sealed.lock's seal hashes are public, eval/SEALS.md).
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Responses-API prompt cache labels are not secrets"
+description = "Responses-API prompt cache labels and SHA-256 file hashes are not secrets"
 regexTarget = "line"
 # Anchored to the whole line, so a real secret on the same line is still reported.
-regexes = ['''^\s*["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["'],?\s*$''']
+regexes = [
+  '''^\s*["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["'],?\s*$''',
+  # eval/sealed.lock records file hashes (CLAUDE.md §2.5): a "<name>_sha256": "<64 hex>" line, nothing else
+  '''^\s*"[a-z_]+_sha256"\s*:\s*"[0-9a-f]{64}",?\s*$''',
+]

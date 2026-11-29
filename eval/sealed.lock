@@ -1,0 +1,9 @@
+{
+ "run_id": "full-42060e7",
+ "commit": "42060e7",
+ "prompt_version": "agent-v4.1",
+ "sealed_keys_sha256": "cbf3bc009401b5606768457212e2b1633132d6eba869e29f80e6a35882bf390c",
+ "eval_codes_sha256": "8eb8e9a1b27a51e48f0c69327cd56c6a7424cfca493c63273a1b3c28bbe66a3b",
+ "results_sha256": "74908db35f97cf7514e055b6062ae66a2f550c4b8534c79980d2aa5822faff60",
+ "scored_at": "2026-11-29T15:02:01+00:00"
+}
