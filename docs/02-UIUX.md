@@ -60,7 +60,7 @@ A top strip + a live feed. Not a dashboard grid.
 - Cost line: input / cached / output / reasoning tokens, $, seconds. Link to the raw trace JSON.
 
 ### 4.5 Export (demo scene 6)
-- **Register (CSV, XLSX)** · **Maximo spec import CSV** · **Review queue CSV** · **Run report + token trace (JSON / MD)**.
+- **Register (CSV, XLSX)** · **Maximo spec import (XLSX, CSV)** (the XLSX keeps ALNVALUE as text so Excel never turns "2/4" into a date; Bhargavi, Nov 29) · **Review queue CSV** · **Run report + token trace (JSON / MD)**.
 - Preview of the Maximo CSV's first rows (ASSETNUM, CLASSSTRUCTUREID, ASSETATTRID, ALNVALUE, NUMVALUE, MEASUREUNITID).
 - Option: accepted values only, or include queued values marked "unverified".
 

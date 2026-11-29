@@ -203,6 +203,18 @@ def eval_sealed_command(
     _run_command("eval-sealed", go)
 
 
+@app.command("serve")
+def serve_command(port: int = typer.Option(8000, "--port", help="Port on 127.0.0.1.")) -> None:
+    """Start the local API for the web screens on 127.0.0.1 (never another interface; Phase 3 spec §2)."""
+    import uvicorn
+
+    from backlog.api.app import HOST, create_app
+
+    settings = config.get_settings()
+    setup_logging(log_dir=settings.data_dir / "logs", run_id="api")
+    uvicorn.run(create_app(settings), host=HOST, port=port)
+
+
 @app.command("backfill-sheet-info")
 def backfill_sheet_info_command(run_id: str = typer.Argument(...)) -> None:
     """Fill each sheet's description, text-layer path and source URL from the PDFs (code only). $0."""

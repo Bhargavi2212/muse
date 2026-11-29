@@ -1,0 +1,156 @@
+"""The review queue as the screens show it (Phase 3 U2, plan D3, D4, D11): items grouped type → cause.
+
+An item = the open queued flags with the same sheet, field, type and value pair (CCPX18346T's p2-vs-p6
+and p2-vs-p8 enclosure flags are one card; Page B lists both pages). It carries the linked open
+register_mismatch, the enclosure meanings from `normalise` (code, never free text) and, for a check_fail,
+the check results the tool returned to Ember. Read-only (L2), split from queries.py for size.
+"""
+
+import sqlite3
+from typing import Any
+
+from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule (= register.py)
+from backlog.models import (
+    CAUSE_LABELS,
+    CheckOut,
+    EnclosureMeaning,
+    QueueCause,
+    QueueGroup,
+    QueueItem,
+    QueueOut,
+    RegisterNote,
+    StoredFlagCause,
+    StoredFlagType,
+)
+from backlog.normalise import enclosure_family, explosion_proof
+from backlog.queries import QUEUED_TYPES, marks, stored_json
+
+TYPE_ORDER = {t: i for i, t in enumerate(QUEUED_TYPES)}
+
+
+def queue(
+    conn: sqlite3.Connection,
+    run_id: str,
+    *,
+    type_: str | None = None,
+    field: str | None = None,
+    cause: str | None = None,
+    vendor: str | None = None,
+) -> QueueOut:
+    """`GET /queue`: open queued flags as items grouped type → cause, with pattern counts (sheets with the
+    cause / done sheets, both within the vendor filter when one is set)."""
+    where = [f"s.run_id = ? AND f.status = 'open' AND f.type IN ({marks(len(QUEUED_TYPES))})"]
+    args: list[Any] = [run_id, *QUEUED_TYPES]
+    for column, value in (("f.type", type_), ("f.field", field), ("f.cause", cause), ("s.vendor", vendor)):
+        if value:
+            where.append(f"{column} = ?")
+            args.append(value)
+    rows = conn.execute(
+        "SELECT f.*, s.catalog_file, s.description, s.pages, s.catalog_extracted FROM flags f"
+        f" JOIN sheets s ON s.id = f.sheet_id WHERE {' AND '.join(where)}"
+        " ORDER BY s.catalog_file, f.field, f.id",
+        args,
+    ).fetchall()
+    grouped: dict[tuple[Any, ...], list[sqlite3.Row]] = {}
+    for r in rows:
+        key = (r["sheet_id"], r["field"], r["type"], r["chosen_value"], r["other_value"])
+        grouped.setdefault(key, []).append(r)
+    items = [_item(conn, flags) for flags in grouped.values()]
+    vendor_sql, vendor_args = (" AND vendor = ?", [vendor]) if vendor else ("", [])
+    in_run = conn.execute(
+        f"SELECT COUNT(*) FROM sheets WHERE run_id = ? AND status = 'done'{vendor_sql}",
+        (run_id, *vendor_args),
+    ).fetchone()[0]
+    by_type: dict[StoredFlagType, dict[StoredFlagCause, list[QueueItem]]] = {}
+    for item in items:
+        by_type.setdefault(item.type, {}).setdefault(item.cause, []).append(item)
+    groups = []
+    for t in sorted(by_type, key=lambda x: TYPE_ORDER[x]):
+        causes = [
+            QueueCause(
+                cause=c,
+                label=CAUSE_LABELS[c],
+                n_items=len(its),
+                sheets_with_cause=len({i.sheet_id for i in its}),
+                sheets_in_run=in_run,
+                items=its,
+            )
+            for c, its in sorted(by_type[t].items(), key=lambda kv: -len(kv[1]))
+        ]
+        groups.append(QueueGroup(type=t, n_items=sum(c.n_items for c in causes), causes=causes))
+    return QueueOut(run_id=run_id, n_items=len(items), groups=groups)
+
+
+def _item(conn: sqlite3.Connection, flags: list[sqlite3.Row]) -> QueueItem:
+    """One card. Flags in it may differ in cause (R2: one sheet); the card is filed under the first's."""
+    first = flags[0]
+    note = _register_note(conn, first) if first["type"] != "register_mismatch" else None
+    codes = [first["chosen_value"], first["other_value"], note.value if note else ""]
+    meanings = (
+        [
+            EnclosureMeaning(code=c, family=enclosure_family(c), explosion_proof=explosion_proof(c))
+            for c in dict.fromkeys(v.strip() for v in codes if v.strip())
+        ]
+        if first["field"] == "enclosure"
+        else []
+    )
+    return QueueItem(
+        key="-".join(str(f["id"]) for f in flags),
+        flag_ids=[f["id"] for f in flags],
+        sheet_id=first["sheet_id"],
+        catalog=first["catalog_file"],
+        description=first["description"],
+        pages=first["pages"],
+        field=first["field"],
+        type=first["type"],
+        cause=first["cause"],
+        cause_label=CAUSE_LABELS[first["cause"]],
+        chosen_value=first["chosen_value"],
+        chosen_pages=sorted({f["chosen_page"] for f in flags}),
+        other_value=first["other_value"],
+        other_pages=sorted({f["other_page"] for f in flags}),
+        details=list(dict.fromkeys(f["detail"] for f in flags)),
+        register_note=note,
+        meanings=meanings,
+        checks=recorded_checks(conn, first["sheet_id"]) if first["type"] == "check_fail" else [],
+    )
+
+
+def _register_note(conn: sqlite3.Connection, flag: sqlite3.Row) -> RegisterNote | None:
+    """The open register_mismatch on the same sheet + field, and the register source holding that value."""
+    reg = conn.execute(
+        "SELECT id, other_value FROM flags WHERE sheet_id = ? AND field = ?"
+        " AND type = 'register_mismatch' AND status = 'open' ORDER BY id LIMIT 1",
+        (flag["sheet_id"], flag["field"]),
+    ).fetchone()
+    if reg is None:
+        return None
+    catalog = catalog_key(flag["catalog_extracted"] or flag["catalog_file"])
+    sources = conn.execute(
+        "SELECT DISTINCT source FROM register WHERE catalog = ? AND field = ? AND value = ? ORDER BY source",
+        (catalog, flag["field"], reg["other_value"]),
+    ).fetchall()
+    return RegisterNote(
+        flag_id=reg["id"], value=reg["other_value"], source=" · ".join(r[0] for r in sources) or "register"
+    )
+
+
+def recorded_checks(conn: sqlite3.Connection, sheet_id: int) -> list[CheckOut]:
+    """Every check the sheet's LAST run_physics_check call returned to Ember (GATES Nov 29, CD1803R): the
+    final draft's check, which Ember's flags describe. Earlier calls are on Sheet detail's timeline."""
+    row = conn.execute(
+        "SELECT result FROM tool_calls WHERE sheet_id = ? AND tool = 'run_physics_check'"
+        " ORDER BY id DESC LIMIT 1",
+        (sheet_id,),
+    ).fetchone()
+    result = stored_json(row["result"]) if row else None
+    checks = result.get("checks", result) if isinstance(result, dict) else result
+    if not isinstance(checks, list):
+        return []
+    return [
+        CheckOut(
+            check=str(c.get("check", "")), result=str(c.get("result", "")), detail=str(c.get("detail", ""))
+        )
+        for c in checks
+        if isinstance(c, dict)
+    ]

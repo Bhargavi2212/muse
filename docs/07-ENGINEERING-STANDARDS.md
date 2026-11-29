@@ -41,6 +41,8 @@ datasheet-backlog/
 │  ├─ ember.py                  the only HTTP client to Meta: budget, retry, ledger, traces
 │  ├─ store.py                  SQLite queries + writer (05)
 │  ├─ store_schema.py           SQLite tables + statement builders (split from store.py for size)
+│  ├─ queries.py                read-only queries for the API and replay: feed rows, queue items, sheet detail (L2; Phase 3 U2)
+│  ├─ queue_view.py             the review queue as items grouped type → cause (L2; Phase 3 U2)
 │  ├─ tools.py                  the three tools + JSON definitions
 │  ├─ prompt.py                 builds agent-v4 text from research/phase0 + the 6 edits (TRD §2.4)
 │  ├─ agent.py                  one sheet: request loop → SheetResult
@@ -72,7 +74,7 @@ datasheet-backlog/
 |---|---|---|---|
 | L0 | config, errors, models, logging_setup | stdlib, pydantic, python-dotenv (config only, to read `.env`) | anything in backlog above L0 |
 | L1 pure | physics, score, normalise, intake, corpus, prompt, flag_filters, sheet_info | L0 | network, DB, ember |
-| L2 I/O | ember, store, store_schema, events | L0–L1 | agent, runner, api |
+| L2 I/O | ember, store, store_schema, queries, queue_view, events | L0–L1 | agent, runner, api |
 | L3 | tools, agent | L0–L2 | store (agent returns a SheetResult; the runner stores it) |
 | L4 | register, runner, exports, evals, baseline, computer, replay | L0–L3 | api, cli |
 | L5 | api, cli | everything | — |

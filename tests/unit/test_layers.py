@@ -29,6 +29,8 @@ LAYERS: dict[str, int] = {
     "ember": 2,
     "store": 2,
     "store_schema": 2,  # store.py split for size (07 §3)
+    "queries": 2,  # read-only API queries (Phase 3 plan D17)
+    "queue_view": 2,
     "events": 2,
     # L3
     "tools": 3,

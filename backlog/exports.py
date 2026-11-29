@@ -81,28 +81,59 @@ def write_all(
     run_id: str, out_dir: Path, *, store: Store, traces_dir: Path, include_queued: bool = False
 ) -> list[Path]:
     """Write every export of `run_id` into `out_dir`; returns the paths (07 §2.1)."""
+    return [
+        *write_tables(run_id, out_dir, store=store, include_queued=include_queued),
+        write_trace(run_id, out_dir, store=store, traces_dir=traces_dir),
+    ]
+
+
+def write_tables(run_id: str, out_dir: Path, *, store: Store, include_queued: bool = False) -> list[Path]:
+    """Register (csv, xlsx), Maximo (csv, xlsx), queue.csv and report.md: everything a review changes."""
     out_dir.mkdir(parents=True, exist_ok=True)
     sheets = store.sheets(run_id, status="done")
     fields = _fields_by_sheet(store, run_id)
-    queued = _queued_counts(store, run_id)
-    header, rows = register_table(sheets, fields, queued)
+    header, rows = register_table(sheets, fields, _queued_counts(store, run_id))
     paths = [
         _write_csv(out_dir / "register.csv", header, rows),
         _write_xlsx(out_dir / "register.xlsx", header, rows),
-    ]
-    maximo = maximo_rows(sheets, fields, include_queued)
-    paths += [
-        _write_csv(out_dir / "maximo.csv", list(MAXIMO_COLUMNS), maximo),
-        _write_maximo_xlsx(out_dir / "maximo.xlsx", maximo),
+        *write_maximo(out_dir, sheets, fields, include_queued=include_queued),
         _write_csv(out_dir / "queue.csv", list(QUEUE_COLUMNS), queue_rows(store, run_id)),
     ]
     report = out_dir / "report.md"
     report.write_text(report_md(store, run_id, sheets), encoding="utf-8")
+    return [*paths, report]
+
+
+def write_maximo(
+    out_dir: Path,
+    sheets: Sequence[dict[str, Any]],
+    fields: dict[int, dict[str, dict[str, Any]]],
+    *,
+    include_queued: bool,
+) -> list[Path]:
+    """maximo.csv + maximo.xlsx (the only files `include_queued` changes)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    maximo = maximo_rows(sheets, fields, include_queued)
+    return [
+        _write_csv(out_dir / "maximo.csv", list(MAXIMO_COLUMNS), maximo),
+        _write_maximo_xlsx(out_dir / "maximo.xlsx", maximo),
+    ]
+
+
+def write_maximo_for(run_id: str, out_dir: Path, *, store: Store, include_queued: bool) -> list[Path]:
+    """`write_maximo` from the store (the API's include-queued download, Phase 3 plan D2)."""
+    sheets = store.sheets(run_id, status="done")
+    return write_maximo(out_dir, sheets, _fields_by_sheet(store, run_id), include_queued=include_queued)
+
+
+def write_trace(run_id: str, out_dir: Path, *, store: Store, traces_dir: Path) -> Path:
+    """trace.jsonl, the public trace (changes only when the run makes API calls)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
     trace = out_dir / "trace.jsonl"
     with trace.open("w", encoding="utf-8") as fh:
         for record in public_traces(traces_dir / run_id, store.sheets(run_id)):
             fh.write(json.dumps(record) + "\n")
-    return [*paths, report, trace]
+    return trace
 
 
 def export_dir(settings: config.Settings, run_id: str) -> Path:

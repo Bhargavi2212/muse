@@ -118,13 +118,13 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
 | GET | /runs/{id}/events | SSE: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}` |
 | POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
-| GET | /runs/{id}/sheets?status=&cursor= | sheet rows (live feed, Errors filter) |
+| GET | /runs/{id}/sheets?status=&cursor=&limit= | FeedRows, newest finished first, keyset-paged (`next_cursor`); Live table + Errors filter |
 | GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |
 | GET | /sheets/{id}/pages/{n}.png | page render (pypdfium2, cached) |
 | GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
-| GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags, grouped by type → cause, with counts |
+| GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags as **items** (one per sheet + field + type + value pair; Page B lists every other page), grouped type → cause with item counts and pattern counts (sheets with the cause / done sheets); each item carries the linked open register_mismatch, the enclosure meanings (normalise) and, for check_fail, the recorded check results (Phase 3 plan D3, D4, D11) |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → status + one audit row (Skip is UI-only) |
-| GET | /exports/{run}/{kind} | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl |
+| GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued files go to `exports/<run>/with-queued/` (plan D2) |
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
 

@@ -1,12 +1,14 @@
 """Shared types for Phase 1 (07 §1.1, §3): JSON shapes as TypedDicts, value objects as frozen dataclasses.
 
 Shapes follow 04-TRD §2.3 (agent output) and 05-BACKEND-SCHEMA (api_calls, tool_calls). Later phases add
-their own types here (pydantic API models arrive with the API in Phase 2+).
+their own types here; the pydantic API models (Phase 3) are at the end.
 """
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
+
+from pydantic import BaseModel, ConfigDict
 
 MotorType = Literal["AC", "DC", "unknown"]
 CheckOutcome = Literal["PASS", "FAIL", "REVIEW", "SKIP"]
@@ -218,3 +220,245 @@ class SheetScore:
     n_key_fields: int
     unscored_fields: list[str] = field(default_factory=list)
     unknown_key_labels: list[str] = field(default_factory=list)
+
+
+# --- API response models (Phase 3 U2; 07 §8: one place; /openapi.json → web/src/types/api.ts) ---------------
+# Plain-language cause labels (Phase 3 plan U2), used by the API and copied by name in the web app.
+CAUSE_LABELS: dict[str, str] = {
+    "perf_header_enclosure": "Performance-page header disagrees",
+    "printed_zero": "Rating printed as 0",
+    "nameplate_vs_spec": "Nameplate vs spec page",
+    "sync_speed": "Rated speed = synchronous speed",
+    "enclosure_naming": "Same enclosure, different code",
+    "register_partial": "Sheet prints more ratings than the register",
+    "other": "Other",
+    "not_applicable": "Doesn't apply to this motor (DC poles)",
+    "rounding": "Same value, rounded",
+    "formatting": "Same value, different formatting",
+    "partial": "One page prints more ratings",
+    "unit_kw": "Power printed in kW",
+    "wrong_branch": "Checked with the wrong motor type",
+}
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class FieldOut(ApiModel):
+    field: str
+    value_raw: str
+    value_norm: str
+    unit: str
+    page: int
+    state: FieldState
+    from_image: bool
+    judgement: bool
+    register_value: str | None
+    page_check: bool | None
+
+
+class FlagOut(ApiModel):
+    id: int
+    field: str
+    type: StoredFlagType
+    cause: StoredFlagCause
+    cause_label: str
+    status: FlagStatus
+    source: FlagSource
+    detail: str
+    chosen_value: str
+    chosen_page: int
+    other_value: str
+    other_page: int
+    resolved_at: str | None
+    value_before: str | None
+    value_after: str | None
+
+
+class ToolCallOut(ApiModel):
+    id: int
+    turn: int
+    tool: str
+    args: dict[str, Any]
+    result: Any
+    note: str
+    ms: int | None
+
+
+class CheckOut(ApiModel):
+    """One physics check as the tool returned it to Ember (GATES Nov 29: shown beside Ember's text)."""
+
+    check: str
+    result: str
+    detail: str
+
+
+class TrailChip(ApiModel):
+    """Agent trail (plan D7): tool calls in order, one chip per queued flag, info flags grouped by type."""
+
+    kind: Literal["tool", "queued", "info"]
+    label: str
+    type: str | None = None
+    field: str | None = None
+    count: int = 1
+
+
+class Cell(ApiModel):
+    value: str
+    state: FieldState
+
+
+class FeedRow(ApiModel):
+    """A Live run row (spec §2): SheetRow + the table's six values + the agent trail."""
+
+    id: int
+    catalog: str
+    status: StoredSheetStatus
+    motor_type: str | None
+    n_flags_queued: int
+    n_tool_calls: int
+    cost_usd: float | None
+    seconds: float | None
+    error: str | None
+    values: dict[str, Cell]
+    trail: list[TrailChip]
+
+
+class SheetsPage(ApiModel):
+    rows: list[FeedRow]
+    next_cursor: str | None
+
+
+class SheetOut(ApiModel):
+    id: int
+    run_id: str
+    catalog_file: str
+    catalog_extracted: str | None
+    vendor: str
+    description: str | None
+    pages: int | None
+    has_text: bool | None
+    text_source: Literal["layout", "rebuilt", "image_only"] | None
+    source_url: str | None
+    motor_type: MotorType | None
+    motor_type_source: Literal["ember", "manifest"] | None
+    explosion_proof: bool | None
+    status: StoredSheetStatus
+    turns: int | None
+    n_tool_calls: int | None
+    input_tokens: int | None
+    cached_tokens: int | None
+    output_tokens: int | None
+    reasoning_tokens: int | None
+    cost_usd: float | None
+    seconds: float | None
+    error: str | None
+
+
+class SheetDetail(ApiModel):
+    sheet: SheetOut
+    fields: list[FieldOut]
+    flags: list[FlagOut]
+    tool_calls: list[ToolCallOut]
+
+
+class RegisterNote(ApiModel):
+    """The open register_mismatch on the same sheet + field (the card's register note, plan D4)."""
+
+    flag_id: int
+    value: str
+    source: str
+
+
+class EnclosureMeaning(ApiModel):
+    """Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4."""
+
+    code: str
+    family: str
+    explosion_proof: bool | None
+
+
+class QueueItem(ApiModel):
+    """One queue card (plan D3): open queued flags with the same sheet, field, type and value pair."""
+
+    key: str
+    flag_ids: list[int]
+    sheet_id: int
+    catalog: str
+    description: str | None
+    pages: int | None
+    field: str
+    type: StoredFlagType
+    cause: StoredFlagCause
+    cause_label: str
+    chosen_value: str
+    chosen_pages: list[int]
+    other_value: str
+    other_pages: list[int]
+    details: list[str]
+    register_note: RegisterNote | None
+    meanings: list[EnclosureMeaning]
+    checks: list[CheckOut]
+
+
+class QueueCause(ApiModel):
+    cause: StoredFlagCause
+    label: str
+    n_items: int
+    sheets_with_cause: int
+    sheets_in_run: int
+    items: list[QueueItem]
+
+
+class QueueGroup(ApiModel):
+    type: StoredFlagType
+    n_items: int
+    causes: list[QueueCause]
+
+
+class QueueOut(ApiModel):
+    run_id: str
+    n_items: int
+    groups: list[QueueGroup]
+
+
+class FlagCount(ApiModel):
+    type: StoredFlagType
+    cause: StoredFlagCause
+    status: FlagStatus
+    n: int
+
+
+class RunOut(ApiModel):
+    id: str
+    corpus: str
+    prompt_version: str
+    effort: str
+    commit_hash: str
+    status: RunStatus
+    started_at: str
+    finished_at: str | None
+    n_found: int
+    n_sheets: int
+    by_status: dict[str, int]
+    spent_usd: float
+    per_sheet_usd: float
+    cached_share: float
+    avg_seconds: float
+    n_tool_calls: int
+    flags: list[FlagCount]
+    commits: dict[str, Any]
+
+
+class BudgetOut(ApiModel):
+    spent_usd: float
+    stop_usd: float
+    left_usd: float
+
+
+class CorpusOut(ApiModel):
+    name: str
+    label: str
+    n_sheets: int
+    description: str

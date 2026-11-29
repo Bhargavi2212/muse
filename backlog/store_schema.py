@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS sheets_run ON sheets(run_id, status);
 CREATE INDEX IF NOT EXISTS flags_sheet ON flags(sheet_id, status);
 CREATE INDEX IF NOT EXISTS api_calls_run ON api_calls(run_id);
+CREATE INDEX IF NOT EXISTS tool_calls_sheet ON tool_calls(sheet_id);  -- Sheet detail, queue checks (Phase 3)
 """
 
 

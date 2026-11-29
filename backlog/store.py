@@ -112,7 +112,14 @@ class Store:
         retried on the next open and never runs twice. Product code opens the store with `open_store`.
         """
         if readonly:
-            conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, timeout=SQLITE_TIMEOUT_S)
+            # the API runs a request's dependency and handler on different worker threads; the
+            # connection is still used by one request at a time (review U2)
+            conn = sqlite3.connect(
+                f"{path.resolve().as_uri()}?mode=ro",
+                uri=True,
+                timeout=SQLITE_TIMEOUT_S,
+                check_same_thread=False,
+            )
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             conn = sqlite3.connect(path, timeout=SQLITE_TIMEOUT_S)
