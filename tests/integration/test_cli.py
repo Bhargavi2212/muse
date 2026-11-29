@@ -348,3 +348,14 @@ def test_resume_refuses_a_run_of_another_prompt_version(ws: config.Settings) -> 
     store.close()
     result = _cli("run", "--resume", "dev-abc1234")
     assert result.exit_code == 2 and "start a new run" in result.output
+
+
+def test_rederive_command(ws: config.Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _cli("rederive", "full-abc1234").exit_code == 2  # no store, no run
+    assert _cli("run", "--corpus", "baldor", "--yes").exit_code == 0
+    calls = _store(ws).api_calls_count()
+    monkeypatch.setattr(commands, "require_clean", lambda repo: "fff9999")
+    result = _cli("rederive", "full-abc1234")
+    assert result.exit_code == 0 and "5 done sheets re-derived with commit fff9999" in result.output
+    assert _store(ws).api_calls_count() == calls  # $0
+    assert "re-derived by fff9999" in _cli("status", "full-abc1234").output

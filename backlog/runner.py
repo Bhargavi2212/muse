@@ -28,7 +28,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
-from backlog import agent, corpus, ember, intake, normalise, register
+from backlog import agent, corpus, ember, flag_filters, intake, normalise, register
 from backlog.errors import BudgetStop, ConfigError
 from backlog.events import Bus, Clock, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
@@ -55,6 +55,9 @@ class Finished:
     fields: list[FieldRow] | None = None
     code_flags: list[CodeFlag] = field(default_factory=list)
     sheet_extra: dict[str, Any] = field(default_factory=dict)
+    ember_flags: list[dict[str, Any]] | None = (
+        None  # Ember's flags after the flag filters (None: as returned)
+    )
     _pages: list[str] | None = None
 
     @property
@@ -82,6 +85,24 @@ def normalise_step(item: Finished) -> Finished:
     item.fields = n.fields
     item.code_flags = [*item.code_flags, *n.code_flags]
     item.sheet_extra = {**item.sheet_extra, **n.sheet_extra}
+    return item
+
+
+def filter_step(item: Finished) -> Finished:
+    """Bhargavi, Nov 29: the code-only flag filters (flag_filters.py) on a normalised done sheet.
+
+    Downgraded Ember flags stay as info with their filter cause; a DC motor's "0"/"00" poles field is blanked.
+    """
+    final = item.result.final
+    if item.result.status != "done" or final is None or item.fields is None:
+        return item
+    flags, blank = flag_filters.apply(final, item.sheet_extra.get("motor_type") or "unknown")
+    item.ember_flags = flags
+    if blank:
+        item.fields = [
+            FieldRow(**{**f, "value_raw": "", "value_norm": ""}) if f["field"] in blank else f
+            for f in item.fields
+        ]
     return item
 
 
@@ -132,7 +153,7 @@ def keep_reviewed_step(store: Store) -> Step:
 
 def default_steps(store: Store) -> tuple[Step, ...]:
     """The finish_sheet pipeline of a run: normalise, then register compare (plan Q13)."""
-    return (normalise_step, register_step(store))
+    return (normalise_step, filter_step, register_step(store))
 
 
 @dataclass(frozen=True)
@@ -299,6 +320,7 @@ class Runner:
             fields=item.fields,
             code_flags=item.code_flags,
             sheet_extra=item.sheet_extra,
+            ember_flags=item.ember_flags,
         )
         self._finished += 1
         self.bus.publish({"type": "sheet_done", "row": self.sheet_row(item.sheet_id)})
@@ -514,7 +536,7 @@ def rederive(
     interrupted re-derivation is simply done again by the next resume at that commit. Returns the count.
     """
     if steps is None:
-        chosen: list[Step] = [normalise_step, keep_reviewed_step(store), register_step(store)]
+        chosen: list[Step] = [normalise_step, filter_step, keep_reviewed_step(store), register_step(store)]
     else:
         chosen = list(steps)
     n = 0
@@ -536,7 +558,7 @@ def rederive(
         for step in chosen:
             item = step(item)
         if item.fields is not None:
-            store.rederive(s["id"], item.fields, item.code_flags, item.sheet_extra)
+            store.rederive(s["id"], item.fields, item.code_flags, item.sheet_extra, item.ember_flags)
             n += 1
     store.record_commits(run_id, rederived=commit)
     return n

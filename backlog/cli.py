@@ -201,3 +201,15 @@ def eval_sealed_command(
         return 0
 
     _run_command("eval-sealed", go)
+
+
+@app.command("rederive")
+def rederive_command(run_id: str = typer.Argument(...)) -> None:
+    """Re-run normalise, flag filters and register compare on a run's stored answers (code only). $0."""
+    settings = config.get_settings()
+
+    def go() -> int:
+        commit = commands.require_clean(settings.repo_root)  # results tie to a commit
+        return commands.rederive(settings, run_id, commit=commit, echo=typer.echo)
+
+    _run_command("rederive", go)

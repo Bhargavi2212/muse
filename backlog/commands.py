@@ -353,6 +353,31 @@ def register_load(settings: config.Settings, source: str, file: Path | None, ech
     return 0
 
 
+def rederive(settings: config.Settings, run_id: str, *, commit: str, echo: Echo) -> int:
+    """`backlog rederive RUN_ID`: normalise, flag filters and register compare again on the stored answers,
+    with this commit's code ($0, no Ember call); runs.commits records it (Bhargavi, Nov 29)."""
+    store = open_store(settings)
+    try:
+        run = store.run(run_id)
+        if run is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        manifests = intake.load_manifests(
+            settings.require("corpus_manifest"), settings.require("dc_manifest")
+        )
+        refs = {
+            s["id"]: SheetRef(
+                s["catalog_file"], Path(s["path"]), intake.manifest_motor_type(s["catalog_file"], manifests)
+            )
+            for s in store.sheets(run_id)
+            if s["status"] != "unsupported"
+        }
+        n = runner.rederive(store, run_id, refs, commit=commit)
+    finally:
+        store.close()
+    echo(f"{run_id}: {n} done sheets re-derived with commit {commit} ($0, no Ember call)")
+    return 0
+
+
 def register_compare(settings: config.Settings, run_id: str, echo: Echo) -> int:
     """`backlog register-compare RUN_ID`: rules 1-4 again on stored results, code only ($0, TRD §2.6)."""
     store = open_store(settings)

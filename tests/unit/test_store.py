@@ -440,3 +440,86 @@ def test_resolve_keeps_derived_sheet_columns_in_step(tmp_path: Path) -> None:
     store.resolve_flag(by_field["catalog_number"], "edit", "aaa 1")
     sheet = store.sheets("r1")[0]
     assert (sheet["explosion_proof"], sheet["catalog_extracted"]) == (0, "AAA1")
+
+
+def _table_digest(conn: Any, table: str) -> tuple[int, str]:
+    import hashlib
+
+    rows = conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+    return len(rows), hashlib.sha256(repr([tuple(r) for r in rows]).encode()).hexdigest()
+
+
+def test_flag_cause_migration_keeps_every_other_table_identical(tmp_path: Path) -> None:
+    """Bhargavi, Nov 29: rebuilding flags for the filter causes leaves every other table identical
+    (row counts + checksum), keeps every flag row (ids too: audit refers to them), backs up the store."""
+    from backlog import store_schema
+
+    new = ", ".join(repr(c) for c in store_schema.FILTER_CAUSES.split())
+    old_schema = store_schema.SCHEMA.replace(", " + new, "")
+    assert "wrong_branch" not in old_schema and "'register_partial', 'other'" in old_schema
+    path = tmp_path / "data" / "backlog.sqlite"
+    path.parent.mkdir()
+    raw = sqlite3.connect(path)
+    raw.executescript(old_schema)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA foreign_keys = ON")
+    old = Store(raw, path)  # an old store, filled through the normal API
+    _run(old)
+    sid = _sheet(old)
+    old.write_result(sid, _result(_final_with([_flag("contradiction")])))
+    old.add_api_call(_api_row("r1", 0.001))
+    old.resolve_flag(old.queue("r1")[0]["id"], "other")  # an audit row that points at a flag id
+    dev_row = {"catalog": "AAA1", "field": "frame", "value": "213T", "source": "dev"}
+    old.add_register_rows([dev_row], sealed_lock=tmp_path / "none.lock")  # type: ignore[list-item]
+    tables = ["runs", "sheets", "fields", "tool_calls", "api_calls", "register", "audit"]
+    before = {t: _table_digest(raw, t) for t in tables}
+    flags_before = [tuple(r) for r in raw.execute("SELECT * FROM flags ORDER BY id")]
+    raw.execute("CREATE TABLE flags_new (x INTEGER)")  # review: a failed earlier attempt's leftover
+    raw.commit()
+    raw.close()
+
+    migrated = Store.open(path)
+    assert {t: _table_digest(migrated.conn, t) for t in tables} == before
+    assert [tuple(r) for r in migrated.conn.execute("SELECT * FROM flags ORDER BY id")] == flags_before
+    flags_sql = migrated.conn.execute("SELECT sql FROM sqlite_master WHERE name = 'flags'").fetchone()[0]
+    assert "wrong_branch" in flags_sql
+    assert migrated.conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    [backup] = (path.parent / "archive").glob("backlog-before-flag-causes-*.sqlite")
+    with sqlite3.connect(backup) as b:  # made first: it holds the old flags table and every old row
+        old_sql = b.execute("SELECT sql FROM sqlite_master WHERE name = 'flags'").fetchone()[0]
+        assert "wrong_branch" not in old_sql
+        assert [tuple(r) for r in b.execute("SELECT * FROM flags ORDER BY id")] == flags_before
+    b.close()
+    assert migrated.conn.execute("SELECT name FROM sqlite_master WHERE name = 'flags_new'").fetchone() is None
+    rounding = CodeFlag(**{**_flag("contradiction"), "cause": "rounding"})  # type: ignore[typeddict-item]
+    migrated.replace_code_flags(sid, [rounding])  # a new cause is accepted now
+    migrated.close()
+    again = Store.open(path)  # migrates once only
+    assert again.conn.execute("SELECT COUNT(*) FROM flags").fetchone()[0] == len(flags_before) + 1
+    assert len(list((path.parent / "archive").glob("*.sqlite"))) == 1
+
+
+def test_rederive_matches_each_ember_flag_to_its_own_twin(tmp_path: Path) -> None:
+    """Review: two Ember flags with the same values but different causes keep their own cause and detail on
+    re-derive, even when the first is resolved; nothing is deleted."""
+    store = _store(tmp_path)
+    _run(store)
+    sid = _sheet(store)
+    a = {**_flag("contradiction", cause="printed_zero"), "detail": "X"}
+    b = {**_flag("contradiction", cause="nameplate_vs_spec"), "detail": "Y"}
+    store.write_result(sid, _result(_final_with([a, b])))
+    first = store.conn.execute("SELECT id FROM flags WHERE detail = 'X'").fetchone()[0]
+    store.resolve_flag(first, "other")
+    filtered_b = {
+        **b,
+        "cause": "formatting",
+        "detail": "[filter formatting; Ember: contradiction/nameplate_vs_spec] Y",
+    }
+    store.rederive(sid, [], [], {}, ember_flags=[a, filtered_b])
+    rows = store.conn.execute(
+        "SELECT id, cause, status, detail FROM flags WHERE source = 'ember' ORDER BY id"
+    )
+    got = [tuple(r) for r in rows]
+    assert got[0] == (first, "printed_zero", "other", "X")  # resolved: as reviewed
+    assert got[1][1:] == ("formatting", "info", filtered_b["detail"])  # its own twin, not A's
+    assert len(got) == 2

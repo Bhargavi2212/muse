@@ -13,9 +13,20 @@ def _enum(column: str, values: str) -> str:
     return f"{column} TEXT NOT NULL CHECK ({column} IN ({', '.join(repr(v) for v in values.split())}))"
 
 
+# Flag filters (Bhargavi, Nov 29): not_applicable rounding formatting partial unit_kw wrong_branch.
+FILTER_CAUSES = "not_applicable rounding formatting partial unit_kw wrong_branch"
 CAUSES = (
-    "perf_header_enclosure printed_zero nameplate_vs_spec sync_speed enclosure_naming register_partial other"
+    "perf_header_enclosure printed_zero nameplate_vs_spec sync_speed enclosure_naming register_partial other "
+    + FILTER_CAUSES
 )
+FLAGS_TABLE = f"""CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY,
+  sheet_id INTEGER NOT NULL REFERENCES sheets(id), field TEXT NOT NULL,
+  {_enum("type", "contradiction register_mismatch check_fail judgement image_read expected_variation")},
+  {_enum("cause", CAUSES)},
+  detail TEXT NOT NULL, chosen_value TEXT NOT NULL, chosen_page INTEGER NOT NULL, other_value TEXT NOT NULL,
+  other_page INTEGER NOT NULL, {_enum("source", "ember code")},
+  {_enum("status", "open accepted other edited not_in_doc info")},
+  resolved_at TEXT, value_before TEXT, value_after TEXT);"""
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT,
   corpus TEXT NOT NULL, prompt_version TEXT NOT NULL, effort TEXT NOT NULL, commit_hash TEXT NOT NULL,
@@ -37,14 +48,7 @@ CREATE TABLE IF NOT EXISTS fields (sheet_id INTEGER NOT NULL REFERENCES sheets(i
   value_raw TEXT NOT NULL, value_norm TEXT NOT NULL, unit TEXT NOT NULL, page INTEGER NOT NULL,
   {_enum("state", "accepted flagged blank")}, from_image INTEGER NOT NULL, judgement INTEGER NOT NULL,
   register_value TEXT, page_check INTEGER, PRIMARY KEY(sheet_id, field));
-CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY, sheet_id INTEGER NOT NULL REFERENCES sheets(id),
-  field TEXT NOT NULL,
-  {_enum("type", "contradiction register_mismatch check_fail judgement image_read expected_variation")},
-  {_enum("cause", CAUSES)},
-  detail TEXT NOT NULL, chosen_value TEXT NOT NULL, chosen_page INTEGER NOT NULL, other_value TEXT NOT NULL,
-  other_page INTEGER NOT NULL, {_enum("source", "ember code")},
-  {_enum("status", "open accepted other edited not_in_doc info")},
-  resolved_at TEXT, value_before TEXT, value_after TEXT);
+{FLAGS_TABLE}
 CREATE TABLE IF NOT EXISTS tool_calls (id INTEGER PRIMARY KEY,
   sheet_id INTEGER NOT NULL REFERENCES sheets(id),
   turn INTEGER NOT NULL, tool TEXT NOT NULL, args TEXT NOT NULL, result TEXT NOT NULL, note TEXT NOT NULL,

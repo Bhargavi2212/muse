@@ -23,7 +23,8 @@ fields(sheet_id FK, field, value_raw, value_norm, unit, page, state[accepted|fla
 
 flags(id PK, sheet_id FK, field,
       type[contradiction|register_mismatch|check_fail|judgement|image_read|expected_variation],
-      cause[perf_header_enclosure|printed_zero|nameplate_vs_spec|sync_speed|enclosure_naming|register_partial|other],
+      cause[perf_header_enclosure|printed_zero|nameplate_vs_spec|sync_speed|enclosure_naming|register_partial|other|
+            not_applicable|rounding|formatting|partial|unit_kw|wrong_branch],
       detail, chosen_value, chosen_page, other_value, other_page, source[ember|code],
       status[open|accepted|other|edited|not_in_doc|info],
       resolved_at, value_before, value_after)
@@ -39,6 +40,7 @@ audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after
 ```
 - `sheets.final_json` = Ember's final answer as returned (re-derivation and the sealed eval score from it); `sheets.ember_commit` = the commit that made that sheet's Ember calls; `runs.commits` = {ember: {commit: sheets}, rederived: {commit, at}} (Bhargavi, Nov 28: a resume at a new commit re-derives every done sheet with that commit's code, $0, and both are shown in status, report.md and sealed_results.md).
 - `runs.commit_hash` = the git commit the run used (Phase 2 plan Q4: sealed.lock and the frozen-file check need it). `failed` = the run stopped on a run-level error (rejected key, store error, unrecoverable config; plan Q18).
+- Flag filters (Bhargavi, Nov 29; `flag_filters.py`): an Ember flag that is only formatting, rounding, a partial rating, a DC motor's 0/00 poles (not_applicable), a kW rating whose power balance passes in kW (unit_kw) or a DC-branch pass (wrong_branch) is stored with that cause and status `info`, its detail starting `[filter <cause>; Ember: <type>/<cause>]`. Ember's answer (`sheets.final_json`) is never changed. A store made before these causes has its flags table rebuilt once (backup in DATA_DIR/archive/).
 - `flags.status = info` for every flag that never enters the queue: judgement, image_read, expected_variation, code-made register_partial flags (TRD §2.5 rule 1b), and code-made enclosure naming differences (cause `enclosure_naming`).
 - `fields.state`: flagged if a queued flag (contradiction, register_mismatch, check_fail) is open on that field; blank if value ""; else accepted.
 - "Ember's note" on Sheet detail = the `detail` of that field's flags (no separate column).

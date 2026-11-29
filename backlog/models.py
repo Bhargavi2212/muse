@@ -28,6 +28,13 @@ StoredFlagCause = Literal[
     "enclosure_naming",
     "register_partial",
     "other",
+    # flag filters (Bhargavi, Nov 29): Ember flags downgraded to info by code
+    "not_applicable",
+    "rounding",
+    "formatting",
+    "partial",
+    "unit_kw",
+    "wrong_branch",
 ]
 FlagSource = Literal["ember", "code"]
 FlagStatus = Literal["open", "accepted", "other", "edited", "not_in_doc", "info"]

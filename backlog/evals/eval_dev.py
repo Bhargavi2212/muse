@@ -23,11 +23,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from backlog import agent, config, ember, intake, normalise, score
+from backlog import agent, config, ember, flag_filters, intake, normalise, score
 from backlog.errors import BacklogError, BudgetStop, ConfigError, DirtyTree
 from backlog.evals import report
 from backlog.logging_setup import setup_logging
-from backlog.models import ApiCallRow, SheetResult
+from backlog.models import ApiCallRow, FieldRow, SheetResult
 from backlog.store import Store, open_store
 
 log = logging.getLogger(__name__)
@@ -138,7 +138,18 @@ def _store_result(store: Store, sheet_id: int, sheet: DevSheet, result: SheetRes
         return
     pages = intake.page_texts(intake.packet_text(sheet.pdf))
     n = normalise.normalise_sheet(result.final, fallback=fallback, catalog_file=sheet.code, page_texts=pages)
-    store.write_result(sheet_id, result, fields=n.fields, code_flags=n.code_flags, sheet_extra=n.sheet_extra)
+    flags, blank = flag_filters.apply(result.final, n.sheet_extra["motor_type"])  # report reads the JSON
+    fields = [
+        FieldRow(**{**f, "value_raw": "", "value_norm": ""}) if f["field"] in blank else f for f in n.fields
+    ]
+    store.write_result(
+        sheet_id,
+        result,
+        fields=fields,
+        code_flags=n.code_flags,
+        sheet_extra=n.sheet_extra,
+        ember_flags=flags,
+    )
 
 
 def _sync_results(

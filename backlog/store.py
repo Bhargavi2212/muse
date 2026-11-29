@@ -8,6 +8,8 @@ from day one. `runs.commit_hash` is the one column added to 05 §1 (plan Q4).
 
 import asyncio
 import json
+import logging
+import re
 import sqlite3
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -32,9 +34,10 @@ from backlog.models import (
 )
 from backlog.normalise import explosion_proof, normalise_value
 from backlog.score import FIELDS
-from backlog.store_schema import SCHEMA, _insert, _update, now
+from backlog.store_schema import FILTER_CAUSES, FLAGS_TABLE, SCHEMA, _insert, _update, now
 
 T = TypeVar("T")
+log = logging.getLogger(__name__)
 Row = dict[str, Any]
 
 TOOL_CALL_COLUMNS = ("turn", "tool", "note", "ms")
@@ -59,7 +62,9 @@ FLAG_COLUMNS = (
     "other_value",
     "other_page",
 )
-INFO_CAUSES = frozenset({"enclosure_naming", "register_partial"})  # code-made register info (TRD §2.5)
+INFO_CAUSES = frozenset(  # code-made info: register (TRD §2.5) and the flag filters (Bhargavi, Nov 29)
+    {"enclosure_naming", "register_partial", *FILTER_CAUSES.split()}
+)
 QUEUED_TYPES = frozenset({"contradiction", "register_mismatch", "check_fail"})  # 03 §2: the review queue
 SEALED_SOURCE = "sealed"  # register.source of the 200 sealed keys (plan Q8)
 ACTION_STATUS: dict[ResolveAction, FlagStatus] = {
@@ -108,6 +113,7 @@ class Store:
         if not readonly:
             conn.execute("PRAGMA journal_mode = WAL")
             _check_columns(conn, path)  # before the schema script: an old table would break its indexes
+            _migrate_flag_causes(conn, path)
             conn.executescript(SCHEMA)
             if ledger is not None and ledger.is_file() and not store.api_calls_count():
                 store.import_ledger(ledger)
@@ -214,6 +220,7 @@ class Store:
         fields: list[FieldRow] | None = None,
         code_flags: Sequence[CodeFlag] = (),
         sheet_extra: Mapping[str, Any] | None = None,
+        ember_flags: Sequence[Mapping[str, Any]] | None = None,
     ) -> None:
         """Store one finished sheet in one transaction: totals, 15 fields, flags, tool calls (05 §1, §3).
 
@@ -267,8 +274,9 @@ class Store:
                 )
             for r in rows:
                 _insert(c, "fields", {**_pick(r, FIELD_COLUMNS), "sheet_id": sheet_id, "state": "blank"})
-            for flag in final["flags"] if final else []:
-                _insert_flag(c, sheet_id, flag, "ember")
+            # Ember's flags as filtered (flag_filters, Nov 29), else as Ember returned them
+            for flag in (ember_flags if ember_flags is not None else final["flags"]) if final else []:
+                _insert_flag(c, sheet_id, flag, "ember")  # type: ignore[arg-type]
             for code_flag in code_flags if final else ():
                 _insert_flag(c, sheet_id, code_flag, "code")
             _refresh_states(c, sheet_id)
@@ -279,6 +287,7 @@ class Store:
         fields: Sequence[FieldRow],
         code_flags: Sequence[CodeFlag],
         sheet_extra: Mapping[str, Any],
+        ember_flags: Sequence[Mapping[str, Any]] | None = None,
     ) -> None:
         """Replace a done sheet's code-derived data (fields, code flags, derived columns) from new code ($0).
 
@@ -302,6 +311,8 @@ class Store:
                     continue
                 c.execute("DELETE FROM fields WHERE sheet_id = ? AND field = ?", (sheet_id, r["field"]))
                 _insert(c, "fields", {**_pick(r, FIELD_COLUMNS), "sheet_id": sheet_id, "state": "blank"})
+            if ember_flags is not None:  # the flag filters re-run too: Ember flags are updated in place
+                _refilter_ember_flags(c, sheet_id, ember_flags)
             for f in code_flags:
                 if f["field"] not in reviewed:
                     _insert_flag(c, sheet_id, f, "code")
@@ -612,6 +623,37 @@ def _insert_flag(c: sqlite3.Connection, sheet_id: int, f: Flag | CodeFlag, sourc
 REQUIRED_COLUMNS = {"sheets": {"final_json", "ember_commit"}, "runs": {"commits", "commit_hash"}}
 
 
+def _migrate_flag_causes(conn: sqlite3.Connection, path: Path) -> None:
+    """A flags table made before the filter causes (Nov 29) is rebuilt with the new CHECK, once.
+
+    SQLite can't alter a CHECK constraint, so the table is copied: a backup of the whole store goes to
+    DATA_DIR/archive/ first, then flags_new (same columns, new CHECK) takes every row in one transaction,
+    keeping ids (audit rows refer to them). Every other table is untouched.
+    """
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'flags'").fetchone()
+    if row is None or "wrong_branch" in row[0]:
+        return
+    archive = path.parent / "archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    backup = archive / f"{path.stem}-before-flag-causes-{now().replace(':', '').replace('.', '')}.sqlite"
+    with sqlite3.connect(backup) as copy:
+        conn.backup(copy)
+    copy.close()
+    conn.execute("PRAGMA foreign_keys = OFF")  # the copy keeps ids; audit's references stay valid
+    try:
+        with conn:
+            conn.execute(
+                "DROP TABLE IF EXISTS flags_new"
+            )  # a failed earlier try's leftover (DDL autocommits)
+            conn.execute(FLAGS_TABLE.replace("CREATE TABLE IF NOT EXISTS flags", "CREATE TABLE flags_new"))
+            conn.execute("INSERT INTO flags_new SELECT * FROM flags")
+            conn.execute("DROP TABLE flags")
+            conn.execute("ALTER TABLE flags_new RENAME TO flags")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+    log.info("flags table migrated for the filter causes; backup %s", backup, extra={"event": "migration"})
+
+
 def _check_columns(conn: sqlite3.Connection, path: Path) -> None:
     """A store made by an older schema is refused clearly (no migrations framework, 05 / plan U1)."""
     for table, needed in REQUIRED_COLUMNS.items():
@@ -631,6 +673,52 @@ def derived_sheet_columns(field: str, value: str) -> dict[str, Any]:
     if field == "catalog_number":
         return {"catalog_extracted": catalog_key(value) or None}
     return {}
+
+
+def _refilter_ember_flags(
+    c: sqlite3.Connection, sheet_id: int, ember_flags: Sequence[Mapping[str, Any]]
+) -> None:
+    """Re-derive: each stored, unresolved Ember flag takes the cause/status/detail its filtered twin now has.
+
+    Matched on Ember's own values (field, type, values, pages), so ids stay (audit and screens keep them)
+    and no flag is ever deleted; a resolved flag is left exactly as reviewed.
+    Ember's answer is the same, so every stored flag has its twin; one that doesn't keeps what it had.
+    """
+    twins: dict[tuple[Any, ...], list[Mapping[str, Any]]] = {}
+    for f in ember_flags:
+        twins.setdefault(_flag_key(_unfiltered(dict(f))), []).append(f)
+    rows = c.execute("SELECT * FROM flags WHERE sheet_id = ? AND source = 'ember' ORDER BY id", (sheet_id,))
+    for row in rows.fetchall():  # every Ember flag takes its twin, so a resolved one can't lend it out
+        stored = dict(row)
+        # the stored detail may carry an earlier filter's prefix; Ember's type/cause are in it then
+        candidates = twins.get(_flag_key(_unfiltered(stored))) or []
+        if not candidates:
+            continue
+        twin = candidates.pop(0)
+        if stored["status"] not in ("open", "info"):
+            continue  # resolved: left exactly as reviewed
+        values = {
+            "cause": twin["cause"],
+            "detail": twin["detail"],
+            "status": flag_status(twin["type"], twin["cause"]),
+        }
+        _update(c, "flags", values, "id = ?", stored["id"])
+
+
+def _flag_key(f: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Ember's flag as returned (all of it: two flags may differ only in cause or detail)."""
+    return (
+        f["field"], f["type"], f["cause"], f["detail"],
+        f["chosen_value"], f["chosen_page"], f["other_value"], f["other_page"],
+    )  # fmt: skip
+
+
+def _unfiltered(stored: dict[str, Any]) -> dict[str, Any]:
+    """A stored Ember flag as Ember returned it (a filter changes cause and detail, never the values)."""
+    m = re.match(r"\[filter [a-z_]+; Ember: ([a-z_]+)/([a-z_]+)\] ", str(stored["detail"]))
+    if m is None:
+        return stored
+    return {**stored, "type": m.group(1), "cause": m.group(2), "detail": stored["detail"][m.end() :]}
 
 
 def _refresh_states(c: sqlite3.Connection, sheet_id: int) -> None:

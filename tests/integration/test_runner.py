@@ -375,8 +375,10 @@ async def test_stored_sheet_is_normalised(settings: config.Settings, api: Api, t
         for r in store.conn.execute("SELECT * FROM fields WHERE sheet_id = ?", (sheet["id"],))
     }
     assert (rows["enclosure"]["value_raw"], rows["enclosure"]["value_norm"], rows["enclosure"]["state"]) == (
-        "XPFC", "TEFC", "flagged"
-    )  # fmt: skip
+        "XPFC",
+        "TEFC",
+        "flagged",
+    )
     assert rows["catalog_number"]["page_check"] == 1  # "C000" is printed on page 1
 
 
@@ -454,8 +456,12 @@ async def test_register_compare_keeps_resolved_flags_and_the_motor_flag(
     rows = store.conn.execute(
         "SELECT field, status FROM flags WHERE source = 'code' ORDER BY field"
     ).fetchall()
-    assert [tuple(r) for r in rows] == [("enclosure", "open"), ("frame", "other"), ("motor_type", "info"),
-                                        ("phase", "open")]  # fmt: skip
+    assert [tuple(r) for r in rows] == [
+        ("enclosure", "open"),
+        ("frame", "other"),
+        ("motor_type", "info"),
+        ("phase", "open"),
+    ]
     assert register.compare_run(store, RUN) == (1, 2)  # idempotent: no duplicates
     assert store.conn.execute("SELECT COUNT(*) FROM flags WHERE source = 'code'").fetchone()[0] == 4
 
@@ -515,3 +521,146 @@ def test_a_store_from_an_older_schema_is_refused(tmp_path: Path) -> None:
         conn.execute("CREATE TABLE sheets (id INTEGER PRIMARY KEY, run_id TEXT)")
     with pytest.raises(ConfigError, match="older version"):
         Store.open(path)
+
+
+async def test_a_filtered_flag_is_stored_as_visible_info(
+    settings: config.Settings, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bhargavi, Nov 29: a downgraded Ember flag stays on the sheet as info, with its filter cause."""
+    from tests.unit.test_schema import good_final
+
+    def with_format_flag(code: str) -> dict[str, Any]:
+        final = good_final()
+        final["fields"]["catalog_number"] = {"value": code, "page": 1}
+        final["flags"].append(
+            {
+                "type": "contradiction",
+                "cause": "nameplate_vs_spec",
+                "field": "frequency_hz",
+                "detail": "60 Hz vs 60.00",
+                "chosen_value": "60 Hz",
+                "chosen_page": 2,
+                "other_value": "60.00",
+                "other_page": 5,
+            }
+        )
+        return final_response(json.dumps(final))
+
+    monkeypatch.setattr(sys.modules[__name__], "_final_for", with_format_flag)
+    store, prep = _setup(settings, tmp_path, 1)
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    rows = store.conn.execute(
+        "SELECT field, cause, status, detail FROM flags WHERE source = 'ember' ORDER BY field"
+    )
+    got = {r[0]: (r[1], r[2], r[3][:41]) for r in rows}
+    assert got["enclosure"][:2] == ("perf_header_enclosure", "open")  # the expected kind stays queued
+    assert got["frequency_hz"] == ("formatting", "info", "[filter formatting; Ember: contradiction/")
+    stored = json.loads(store.sheets(RUN)[0]["final_json"])  # Ember's answer itself is unchanged
+    assert [f["cause"] for f in stored["flags"]] == ["perf_header_enclosure", "nameplate_vs_spec"]
+
+
+async def test_rederive_refilters_ember_flags_in_place(
+    settings: config.Settings, api: Api, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review (flag-filter unit): re-derive updates stored Ember flags in place: same ids, none dropped, even
+    on a field someone already reviewed; a resolved Ember flag is left exactly as reviewed."""
+    from tests.unit.test_schema import good_final
+
+    def with_format_flag(code: str) -> dict[str, Any]:
+        final = good_final()
+        final["fields"]["catalog_number"] = {"value": code, "page": 1}
+        final["flags"].append(
+            {
+                "type": "contradiction",
+                "cause": "nameplate_vs_spec",
+                "field": "frequency_hz",
+                "detail": "60 Hz vs 60.00",
+                "chosen_value": "60 Hz",
+                "chosen_page": 2,
+                "other_value": "60.00",
+                "other_page": 5,
+            }
+        )
+        final["flags"].append(
+            {
+                "type": "contradiction",
+                "cause": "nameplate_vs_spec",
+                "field": "frame",
+                "detail": "frame",
+                "chosen_value": "213T",
+                "chosen_page": 2,
+                "other_value": "215T",
+                "other_page": 3,
+            }
+        )
+        return final_response(json.dumps(final))
+
+    monkeypatch.setattr(sys.modules[__name__], "_final_for", with_format_flag)
+    store, prep = _setup(settings, tmp_path, 1)
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    # the store as R2 left it (before the filters): Ember's flag as returned, open
+    store.conn.execute(
+        "UPDATE flags SET cause = 'nameplate_vs_spec', status = 'open', detail = '60 Hz vs 60.00'"
+        " WHERE source = 'ember' AND field = 'frequency_hz'"
+    )
+    # frequency_hz already reviewed through another flag
+    store.conn.execute(
+        "INSERT INTO flags (sheet_id, field, type, cause, detail, chosen_value, chosen_page, other_value,"
+        " other_page, source, status) SELECT id, 'frequency_hz', 'register_mismatch', 'other', 'd', '60', 2,"
+        " '50', 0, 'code', 'accepted' FROM sheets"
+    )
+    store.conn.commit()
+    enclosure = next(f for f in store.queue(RUN) if f["field"] == "enclosure" and f["source"] == "ember")
+    store.resolve_flag(enclosure["id"], "accept")
+    # a flag a filter no longer applies to goes back to the queue (stored as an earlier filter left it)
+    store.conn.execute(
+        "UPDATE flags SET cause = 'formatting', status = 'info',"
+        " detail = '[filter formatting; Ember: contradiction/nameplate_vs_spec] frame'"
+        " WHERE source = 'ember' AND field = 'frame'"
+    )
+    store.conn.commit()
+    before = {
+        r[0]: tuple(r)
+        for r in store.conn.execute("SELECT id, status, cause FROM flags WHERE source = 'ember'")
+    }
+
+    runner.rederive(store, RUN, prep.sheets, commit="bbb2222")
+    rerun = runner.rederive(store, RUN, prep.sheets, commit="bbb2222")  # idempotent
+    assert rerun == 1
+    after = {
+        r[0]: tuple(r)
+        for r in store.conn.execute(
+            "SELECT id, status, cause, detail, field FROM flags WHERE source = 'ember'"
+        )
+    }
+    assert set(after) == set(before)  # no flag dropped, no new ids
+    frame = next(v for v in after.values() if v[4] == "frame")
+    assert frame[1:4] == ("open", "nameplate_vs_spec", "frame")  # back in the queue, Ember's own text
+    freq = next(v for v in after.values() if v[4] == "frequency_hz")
+    assert freq[1:3] == ("info", "formatting")
+    assert (
+        freq[3] == "[filter formatting; Ember: contradiction/nameplate_vs_spec] 60 Hz vs 60.00"
+    )  # one prefix
+    assert after[enclosure["id"]][1:3] == before[enclosure["id"]][1:3]  # resolved: as reviewed
+
+
+def test_filter_step_blanks_a_dc_motors_zero_poles() -> None:
+    """Bhargavi, Nov 29 (filter 1): a DC motor's poles printed "0"/"00" are blanked in the field rows."""
+    from backlog.models import SheetRef, SheetResult, Usage
+    from tests.unit.test_schema import good_final
+
+    final = good_final()
+    final["fields"]["number_of_poles"] = {"value": "00", "page": 2}
+    usage = Usage(input_tokens=0, cached_tokens=0, output_tokens=0, reasoning_tokens=0)
+    result = SheetResult("done", final, None, [], usage, 0.0, 0.0, 1)
+
+    def item(motor_type: str) -> runner.Finished:
+        rows = [{"field": "number_of_poles", "value_raw": "00", "value_norm": "0"}]
+        return runner.Finished(1, SheetRef("C", Path("C.pdf"), "unknown"), result, fields=rows,  # type: ignore[arg-type]
+                               sheet_extra={"motor_type": motor_type})  # fmt: skip
+
+    dc = runner.filter_step(item("DC"))
+    assert dc.fields is not None and (dc.fields[0]["value_raw"], dc.fields[0]["value_norm"]) == ("", "")
+    ac = runner.filter_step(item("AC"))
+    assert ac.fields is not None and ac.fields[0]["value_raw"] == "00"  # an AC motor keeps a printed 0
+    assert final["fields"]["number_of_poles"]["value"] == "00"  # Ember's answer unchanged
