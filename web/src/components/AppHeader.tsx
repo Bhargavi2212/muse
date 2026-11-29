@@ -1,6 +1,6 @@
 // The header of every mockup: logo + name, nav (Start run · Live run · Review queue [count] · Export),
 // budget meter. Replay adds the label of 02 §5 ("Replay of a real run on <date> · N sheets · $X").
-import { NavLink } from 'react-router';
+import { NavLink, useMatch, useSearchParams } from 'react-router';
 
 import { useAdapter } from '../data';
 import { useBudget, useDefaultRunId, useQueue, useRun } from '../hooks/useRun';
@@ -15,7 +15,11 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppHeader() {
   const adapter = useAdapter();
-  const runId = useDefaultRunId().data ?? null;
+  // the run on screen (its URL), else the one opened last here (replay: the recorded run)
+  const onRun = useMatch('/run/:runId')?.params.runId;
+  const [search] = useSearchParams();
+  const fallback = useDefaultRunId().data ?? null;
+  const runId = onRun ?? search.get('run') ?? fallback;
   const queue = useQueue(runId);
   const run = useRun(adapter.mode === 'replay' ? runId : null);
   const budget = useBudget();

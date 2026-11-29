@@ -29,6 +29,11 @@ export function valueWithUnit(value: string, unit: string): string {
   return unit && unit !== '%' ? `${value} ${unit}` : unit === '%' ? `${value}%` : value;
 }
 
+/** "Nov 29" (the LiveRun mockup's run line). */
+export function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
 /** "2026-11-29" from an ISO timestamp (replay label). */
 export function day(iso: string): string {
   return iso.slice(0, 10);

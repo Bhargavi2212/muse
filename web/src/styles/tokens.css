@@ -27,6 +27,16 @@
   --color-judgement-bg: #f1ecff;
   --color-register-bg: #fdf3f1;
   --color-register-border: #f2d3cc;
+
+  /* from the mockups' markup (not in the README line): chip borders, control border, row hover */
+  --color-accepted-border: #cbe6d5;
+  --color-queued-border: #f5d9a3;
+  --color-image-border: #cbdafb;
+  --color-judgement-border: #dcd0fa;
+  --color-control: #c9cec8;
+  --color-row-hover: #f8f9f7;
+  /* text on the register-warning colours for budget stop / failed (the mockups draw no red text) */
+  --color-danger: #8a2a16;
 }
 
 @layer base {

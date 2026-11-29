@@ -23,6 +23,11 @@ export function useRun(runId: string | null | undefined) {
     queryKey: keys.run(runId ?? ''),
     queryFn: () => adapter.getRun(runId!),
     enabled: !!runId,
+    // a live run's status and totals move while it runs (pause, resume, budget stop)
+    refetchInterval: (query) =>
+      adapter.mode === 'live' && ['running', 'paused'].includes(query.state.data?.status ?? '')
+        ? 3_000
+        : false,
   });
 }
 
