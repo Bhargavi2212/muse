@@ -77,8 +77,8 @@ def test_settings_are_frozen(tmp_path: Path) -> None:
 
 
 def test_constants() -> None:
-    assert config.PROMPT_VERSION == "agent-v4"
-    assert config.CACHE_KEY == "backlog-agent-v4"
+    assert config.PROMPT_VERSION == "agent-v4.1"
+    assert config.CACHE_KEY == "backlog-agent-v4.1"
     assert config.MODEL == "muse-ember-1.0"
     assert config.EFFORT == "minimal"
     assert config.BUDGET_STOP_USD == 8.00

@@ -83,7 +83,7 @@ async def test_request_body_and_no_tool_calls(
         "store": False,
         "reasoning": {"effort": "minimal"},
         "max_output_tokens": 8000,
-        "prompt_cache_key": "backlog-agent-v4",
+        "prompt_cache_key": "backlog-agent-v4.1",
         "tool_choice": "auto",
     }
     assert body["instructions"] == build_instructions()

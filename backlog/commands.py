@@ -1,9 +1,9 @@
 """What the CLI commands do (Phase 2 U8; TRD §1.2, spec U8), kept out of cli.py so they are testable.
 
 `run` refuses (DirtyTree, exit 6) with uncommitted changes in backlog/, or if the files that decide what
-Ember sees and what the check says changed since the `agent-v4` tag (plan Q3). Every count, estimate and
-budget figure is printed before a run starts; a new run asks y/N unless --yes. Resume never re-selects
-sheets: it rebuilds them from the store.
+Ember sees and what the check says changed since the frozen tag (`FROZEN_TAG`, plan Q3). Every count,
+estimate and budget figure is printed before a run starts; a new run asks y/N unless --yes. Resume never
+re-selects sheets: it rebuilds them from the store.
 """
 
 import asyncio
@@ -24,7 +24,7 @@ from backlog.store import Store, describe_commits, open_store
 
 Echo = Callable[[str], None]
 Confirm = Callable[[str], bool]
-FROZEN_TAG = "agent-v4"  # CLAUDE.md §5 tags: the frozen prompt version
+FROZEN_TAG = "agent-v4.1"  # CLAUDE.md §5 tags: the frozen prompt version
 FROZEN_FILES = ("backlog/prompt.py", "backlog/tools.py", "backlog/physics.py", "backlog/intake.py")  # plan Q3
 FROZEN_FILES_SEALED = (
     *FROZEN_FILES,
@@ -212,6 +212,11 @@ def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Ec
             raise ConfigError(f"no run {run_id} in the store")
         if run["status"] == "paused_budget":
             raise BudgetStop(f"run {run_id} stopped at the budget limit; it can't be resumed (03 §1)")
+        if run["prompt_version"] != config.PROMPT_VERSION:  # one run, one prompt (agent-v4.1 review)
+            raise ConfigError(
+                f"{run_id} was made with {run['prompt_version']}; this code is {config.PROMPT_VERSION}: "
+                "start a new run"
+            )
         if _intake_unfinished(store, run):
             raise ConfigError(
                 f"intake of {run_id} did not finish (stopped while storing its sheets, no API call made): "

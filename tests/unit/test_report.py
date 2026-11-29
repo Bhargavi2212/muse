@@ -99,7 +99,7 @@ def test_all_sections_with_found_missing_and_extra() -> None:
     assert "| EJMM4107T-G | insulation_class | contradiction | other |" in md  # wrong cause = an extra flag
     assert "| expected_variation | other | 1 |" in md and "| image_read | other | 1 |" in md
     assert "| judgement | sync_speed | 1 |" in md
-    assert "agent-v4" in md and "abc1234" in md and "$0.1900" in md
+    assert "agent-v4.1" in md and "abc1234" in md and "$0.1900" in md
     assert "BROKEN" in md  # errors are listed, not hidden
 
 
@@ -118,3 +118,21 @@ def test_done_when_checks() -> None:
     checks = dict(report.done_when(report.summarise(good), good))
     assert checks["26/26 sheets call run_physics_check"] is False  # only 7 sheets here
     assert checks["all 9 expected flags FOUND"] is True
+
+
+def _scored(code: str, enclosure: str, label: str) -> report.SheetRecord:
+    import dataclasses
+
+    record = _sheet(code, _final([], values={"frame": "213T", "enclosure": enclosure}))
+    return dataclasses.replace(record, scores=[("frame", "ok", "ok"), ("enclosure", label, label)])
+
+
+def test_compare_sources_lists_every_field_difference() -> None:
+    """Bhargavi, Nov 29: corpus-PDF vs dev-PDF run of the same motors, every differing field listed."""
+    corpus, dev = [_scored("AAA1", "TEFC", "wrong")], [_scored("AAA1", "XPFC", "ok")]
+    md = report.compare_sources(corpus, dev, commit="abc1234", compare="eval-dev-c7ac409", ledger_total=0.5)
+    assert "| corpus | `eval-dev-corpus-abc1234` | 1 | 2 | 1 | 0 | 1 | 50.0% |" in md
+    assert "| dev | `eval-dev-c7ac409` | 1 | 2 | 2 | 0 | 0 | 100.0% |" in md
+    assert "Accuracy difference (corpus - dev): -50.0 points." in md
+    assert "## Every field that differs (1)" in md
+    assert "| AAA1 | enclosure | XPFC | ok | TEFC | wrong |" in md

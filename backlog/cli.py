@@ -31,11 +31,19 @@ def eval_dev_command(
         None, "--limit", min=1, help="Only the first N dev sheets (smoke test)."
     ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Show sheets, estimate and budget; no API call."),
+    pdf_source: str = typer.Option(
+        "dev", "--pdf-source", help="dev, or corpus: the dev motors that are in the corpus, from corpus PDFs."
+    ),
+    compare: str | None = typer.Option(
+        None, "--compare", help="With --pdf-source corpus: the dev-PDF eval-dev run id to compare with."
+    ),
 ) -> None:
     """Agent on the 26 dev sheets; writes eval/dev_<commit>.md. COSTS MONEY (~$0.03) unless --dry-run."""
     setup_logging(log_dir=None, run_id=None)  # console; eval-dev adds DATA_DIR/logs/<run_id>.jsonl (07 §5)
     try:
-        code = eval_dev.run(limit=limit, dry_run=dry_run, echo=typer.echo)
+        code = eval_dev.run(
+            limit=limit, dry_run=dry_run, echo=typer.echo, pdf_source=pdf_source, compare=compare
+        )
     except BacklogError as exc:
         logging.getLogger(__name__).debug("eval-dev failed", exc_info=True)
         typer.echo(f"error: {exc}", err=True)

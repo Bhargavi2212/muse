@@ -95,3 +95,36 @@ def test_plain_text_joins_default_extraction(make_pdf: Callable[..., Path]) -> N
     expected = " ".join((pg.extract_text() or "") for pg in PdfReader(str(pdf)).pages)
     assert intake.plain_text(pdf) == expected
     assert "88" in expected and "213T" in expected
+
+
+# --- agent-v4.1: hollow sheets (Bhargavi, Nov 28-29) --------------------------------------------------------
+TABLE = "\n".join(f"Label {i:02d} | value {i:02d} with some words to fill the row" for i in range(14))
+
+
+def test_positioned_rows_rebuild_label_value_rows(make_pdf: Callable[..., Path]) -> None:
+    pdf = make_pdf("t.pdf", ["CUSTOMER INFORMATION PACKET X\nEnclosure TEFC\nFrame 213T"])
+    rows = intake.positioned_rows(pdf, 0).splitlines()
+    assert rows[0].startswith("CUSTOMER INFORMATION PACKET X") and "Enclosure TEFC" in rows
+    assert intake.positioned_rows(pdf, 5) == ""  # no such page: keeps the layout text
+
+
+def test_a_sheet_with_a_real_layout_page_is_phase0_text(
+    make_pdf: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only a hollow sheet (every page header-only in layout mode) is rebuilt; others stay Phase 0's."""
+    pdf = make_pdf("real.pdf", ["CUSTOMER INFORMATION PACKET X\n" + TABLE, "header only"])
+    called: list[int] = []
+    monkeypatch.setattr(intake, "positioned_rows", lambda p, i: called.append(i) or "x" * 600)
+    packet = intake.packet_text(pdf)
+    assert called == [] and "x" * 600 not in packet
+
+
+def test_a_hollow_sheet_gets_rebuilt_pages(
+    make_pdf: Callable[..., Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = make_pdf("hollow.pdf", ["CUSTOMER INFORMATION PACKET X", "CUSTOMER INFORMATION PACKET X"])
+    rebuilt = {0: "short", 1: "Enclosure | TEFC\n" + "y" * 600}
+    monkeypatch.setattr(intake, "positioned_rows", lambda p, i: rebuilt[i])
+    pages = intake.page_texts(intake.packet_text(pdf))
+    assert pages[0] == "CUSTOMER INFORMATION PACKET X"  # rebuilt text too short: layout text kept
+    assert pages[1].startswith("Enclosure | TEFC")

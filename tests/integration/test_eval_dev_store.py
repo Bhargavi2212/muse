@@ -228,3 +228,31 @@ def test_eval_dev_rows_are_normalised(workspace: config.Settings, mock_api: set[
     ).fetchone()
     assert tuple(row) == ("XPFC", "TEFC")
     assert store.sheets(RUN_ID)[0]["motor_type"] == "AC"
+
+
+def test_corpus_pdf_mode_scores_the_same_motors_and_compares(
+    workspace: config.Settings,  # noqa: F811
+    mock_api: set[str],
+) -> None:
+    """Bhargavi, Nov 29: the dev motors in the corpus, read from corpus PDFs, compared with a dev-PDF run."""
+    from tests.conftest import write_text_pdf
+
+    assert _invoke().exit_code == 0  # the dev-PDF run to compare with: eval-dev-abc1234
+    corpus = workspace.corpus_dir
+    corpus.mkdir(parents=True, exist_ok=True)
+    write_text_pdf(
+        corpus / "AAA1.pdf", ["CUSTOMER INFORMATION PACKET AAA1\nSpeed | 1775 RPM", "Frame | 213T"]
+    )
+    write_text_pdf(corpus / "BBB2.pdf", ["CUSTOMER INFORMATION PACKET BBB2"])  # a file, but in no manifest
+    workspace.corpus_manifest.parent.mkdir(parents=True, exist_ok=True)
+    workspace.corpus_manifest.write_text("AAA1\n", encoding="utf-8")
+    workspace.dc_manifest.write_text("", encoding="utf-8")
+    assert _invoke("--pdf-source", "corpus").exit_code == 2  # --compare is required
+    assert _invoke("--pdf-source", "corpus", "--compare", "nope").exit_code == 2
+    result = _invoke("--pdf-source", "corpus", "--compare", "eval-dev-abc1234")
+    assert result.exit_code == 0, result.output
+    assert "eval-dev on 1 dev sheets" in result.output  # only AAA1 has a corpus PDF
+    md = (workspace.repo_root / "eval" / "dev_corpus_abc1234.md").read_text(encoding="utf-8")
+    assert "| corpus | `eval-dev-corpus-abc1234` | 1 |" in md and "| dev | `eval-dev-abc1234` | 1 |" in md
+    assert "## Every field that differs (0)" in md
+    assert _store(workspace).run("eval-dev-corpus-abc1234") is not None

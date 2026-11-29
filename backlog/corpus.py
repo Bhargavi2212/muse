@@ -1,7 +1,8 @@
 """Corpora, folder runs, the motor-word test, duplicates and trial selection (Phase 2 U3; 03 §1, TRD §1.3).
 
-Kept out of intake.py on purpose: `backlog run` refuses unless intake.py is unchanged since the `agent-v4` tag
-(plan Q3), because intake decides the packet text Ember sees. Nothing here changes what Ember sees.
+Kept out of intake.py on purpose: `backlog run` refuses unless intake.py is unchanged since the frozen tag
+(commands.FROZEN_TAG, plan Q3), because intake decides the packet text Ember sees. Nothing here changes
+what Ember sees.
 """
 
 import json

@@ -1,7 +1,16 @@
 """Intake: hashing, de-duplication, text layer, packet text, single-page PDFs, manifests (TRD §1.2, 03 §1).
 
 `packet_text` is Phase 0's function (research/phase0/run_phase0.py) with the PDF path passed in instead of a
-catalog code; its output is byte-identical (tests/data/test_intake_data.py). Ember was measured on this text.
+catalog code; on every dev sheet its output is byte-identical (tests/data/test_intake_data.py). Ember was
+measured on this text.
+
+agent-v4.1 (Bhargavi, Nov 28): on most Common Crawl corpus PDFs every page's content is drawn inside a form
+XObject, which pypdf's layout mode doesn't read, so layout text is only the page header while plain
+extraction has the whole table. For such a hollow sheet only (no page with more than SPARSE_LAYOUT_CHARS
+of layout text), pages are rebuilt from the positions of their text: pieces on one
+baseline become one "a | b | c" line, top to bottom, like layout mode's output (pypdfium2 reads the form
+XObjects; it is already the page renderer, TRD §1.1). Any sheet with a real layout page (all 26 dev sheets)
+keeps Phase 0's exact text.
 """
 
 import base64
@@ -14,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter
 
 from backlog.models import PdfInfo
@@ -24,6 +34,9 @@ logging.getLogger("pypdf").setLevel(
 log = logging.getLogger(__name__)
 
 PAGE_HEADER = re.compile(r"=== PAGE (\d+) ===")
+SPARSE_LAYOUT_CHARS = 150  # agent-v4.1: layout text this short (cleaned) is the page header only
+RICH_TEXT_CHARS = 500  # ...while the positioned text holds the page's table
+ROW_TOLERANCE = 2.0  # points: text pieces this close vertically are one row
 
 
 def sha256(pdf: Path) -> str:
@@ -51,17 +64,61 @@ def info(pdf: Path) -> PdfInfo:
 
 
 def packet_text(pdf: Path) -> str:
-    """Text of EVERY page, layout mode so table columns stay aligned (Phase 0, unchanged)."""
+    """Text of EVERY page, layout mode so table columns stay aligned (Phase 0), with the agent-v4.1 fallback.
+
+    agent-v4.1: only when NO page of the sheet has more than SPARSE_LAYOUT_CHARS of layout text (a sheet
+    whose whole content is in form XObjects), each page with more than RICH_TEXT_CHARS of positioned text
+    is rebuilt from positions. A sheet with any real layout page is exactly Phase 0's text.
+    """
+    pages = PdfReader(str(pdf)).pages
     out = []
-    for i, pg in enumerate(PdfReader(str(pdf)).pages, 1):
+    for i, pg in enumerate(pages, 1):
         try:
             t = pg.extract_text(extraction_mode="layout")
         except Exception:  # Phase 0 behaviour: fall back to plain extraction for pages layout mode can't read
             log.debug("layout extraction failed on page %d of %s; using plain text", i, pdf.name)
             t = pg.extract_text() or ""
-        t = "\n".join(re.sub(r" {3,}", " | ", ln.strip()) for ln in (t or "").splitlines() if ln.strip())
-        out.append(f"=== PAGE {i} ===\n{t}")
-    return "\n".join(out)
+        lines = (re.sub(r" {3,}", " | ", ln.strip()) for ln in (t or "").splitlines() if ln.strip())
+        out.append("\n".join(lines))
+    if all(len(t) <= SPARSE_LAYOUT_CHARS for t in out):  # hollow sheet: layout mode saw headers only
+        for i in range(len(pages)):
+            rows = positioned_rows(pdf, i)
+            if len(rows) > RICH_TEXT_CHARS:
+                out[i] = rows
+    return "\n".join(f"=== PAGE {i} ===\n{t}" for i, t in enumerate(out, 1))
+
+
+def positioned_rows(pdf: Path, index: int) -> str:
+    """Page `index` (0-based) rebuilt into rows from pypdfium2's text rectangles (agent-v4.1).
+
+    pdfium reads the text drawn inside form XObjects (pypdf's layout mode doesn't). Each text rectangle's
+    baseline is grouped within ROW_TOLERANCE points; rows run top to bottom, pieces left to right, joined
+    with " | " as packet_text's tables are. Chosen over a pypdf position rebuild, which left the later rows
+    of the table as unlabelled values (Bhargavi's comparison, Nov 29: CEUHM3546T p2-4, 1251 p2-3).
+    """
+    try:
+        doc = pdfium.PdfDocument(str(pdf))
+        try:
+            page = doc[index]
+            textpage = page.get_textpage()
+            pieces = []
+            for i in range(textpage.count_rects()):
+                left, bottom, right, top = textpage.get_rect(i)
+                text = " ".join(textpage.get_text_bounded(left, bottom, right, top).split())
+                if text:
+                    pieces.append((bottom, left, text))
+        finally:
+            doc.close()
+    except Exception:  # an unreadable page keeps the layout text it had
+        log.debug("pdfium text extraction failed on page %d of %s; keeping layout text", index + 1, pdf.name)
+        return ""
+    rows: list[tuple[float, list[tuple[float, str]]]] = []
+    for y, x, text in sorted(pieces, key=lambda p: -p[0]):
+        if rows and abs(rows[-1][0] - y) <= ROW_TOLERANCE:
+            rows[-1][1].append((x, text))
+        else:
+            rows.append((y, [(x, text)]))
+    return "\n".join(" | ".join(t for _, t in sorted(cells)) for _, cells in rows)
 
 
 def plain_text(pdf: Path) -> str:

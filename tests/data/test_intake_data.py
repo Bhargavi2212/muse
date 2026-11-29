@@ -27,8 +27,11 @@ def _phase0_packet_text(dev_dir: Path) -> Any:
     return namespace["packet_text"]
 
 
+DEV_CODES = sorted(p.stem for p in SETTINGS.dev_dir.glob("*.pdf")) if SETTINGS.dev_dir.is_dir() else []
+
+
 @pytest.mark.skipif(not SETTINGS.dev_dir.is_dir(), reason="BACKLOG_DEV_DIR not found")
-@pytest.mark.parametrize("code", ["AEM3783-4", "CCPX18346T", "ECS100T2H5EF4"])
+@pytest.mark.parametrize("code", DEV_CODES)  # all 26: agent-v4.1 keeps every dev packet exactly Phase 0's
 def test_packet_text_is_byte_identical_to_phase0(code: str) -> None:
     phase0 = _phase0_packet_text(SETTINGS.dev_dir)
     assert intake.packet_text(SETTINGS.dev_dir / f"{code}.pdf") == phase0(code)

@@ -14,7 +14,7 @@ Start run (UI or CLI: backlog run --corpus baldor | --folder <path> [--trial N])
         text-layer PDFs with no HP/kW and no RPM in their first 3 pages → unsupported (scans without text are never rejected: Ember reads their pages)
         page count, text layer yes/no, packet text (layout mode, every page)
   → estimate: n_sheets (all motor PDFs) × $0.00100 × 1.10 (agent-v4 measured $0.00096, rounded up) (10% margin for image pages and retries) → refuse if > budget left
-  → create run row (status=running, prompt_version=agent-v4, effort=minimal)
+  → create run row (status=running, prompt_version=agent-v4.1, effort=minimal)
   → worker pool (async, concurrency 32), per sheet:
         agent loop (04-TRD §2): every tool call is stored and emitted as SSE `tool_call`
         → normalise (04-TRD §2.5) → register compare (only register rows this run may see, §4)
@@ -33,9 +33,9 @@ Flags that never enter the queue (judgement, image_read, expected_variation, and
 
 ## 3. Evaluation flows
 ```
-eval-dev:     run (agent-v4) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
+eval-dev:     run (agent-v4.1; dev packets identical to agent-v4) on the 26 dev PDFs → score against the 26 dev keys (strict scorer + page check)
               → eval/dev_<commit>.md (summary table, per-field table, EVERY queued flag listed, cost) → commit as eval(...)
-full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen prompt tag (agent-v4 as of Nov 28)
+full run:     run on corpus baldor (3,433 motors, AC + DC, includes all 200 sealed motors) with the frozen prompt tag (agent-v4.1 as of Nov 29)
 eval-sealed:  needs the full run's run_id → verifies SHA-256 of keys + codes (eval/SEALS.md) → selects the 200 sealed
               sheets from that run (no new Ember calls, $0) → strict score → eval/sealed_results.md + eval/sealed.lock
               → refuses forever after the lock exists

@@ -237,7 +237,7 @@ def git_repo(tmp_path: Path) -> Path:
         (repo / "backlog" / name).write_text("x = 1\n", encoding="utf-8")
     _git(repo, "add", ".")
     _git(repo, "commit", "-q", "-m", "frozen")
-    _git(repo, "tag", "agent-v4")
+    _git(repo, "tag", commands.FROZEN_TAG)
     return repo
 
 
@@ -258,10 +258,10 @@ def test_check_frozen_passes_and_refuses(git_repo: Path) -> None:
 
 
 def test_check_frozen_needs_the_tag_and_the_version(git_repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _git(git_repo, "tag", "-d", "agent-v4")
+    _git(git_repo, "tag", "-d", commands.FROZEN_TAG)
     with pytest.raises(DirtyTree, match="not found"):
         commands.check_frozen(git_repo)
-    _git(git_repo, "tag", "agent-v4")
+    _git(git_repo, "tag", commands.FROZEN_TAG)
     monkeypatch.setattr(config, "PROMPT_VERSION", "agent-v5")
     with pytest.raises(DirtyTree, match="agent-v5"):
         commands.check_frozen(git_repo)
@@ -336,3 +336,15 @@ def test_resume_at_a_new_commit_rederives_and_records_both(
     monkeypatch.setattr(commands, "require_clean", lambda repo: "abc1234")  # back at the first commit
     back = _cli("run", "--resume", "full-abc1234")
     assert "re-derived 5 done sheets with commit abc1234 (they were derived by fff9999)" in back.output
+
+
+def test_resume_refuses_a_run_of_another_prompt_version(ws: config.Settings) -> None:
+    assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
+    store = Store.open(ws.store_path)
+    store.conn.execute(
+        "UPDATE runs SET prompt_version = 'agent-v4', status = 'paused' WHERE id = 'dev-abc1234'"
+    )
+    store.conn.commit()
+    store.close()
+    result = _cli("run", "--resume", "dev-abc1234")
+    assert result.exit_code == 2 and "start a new run" in result.output

@@ -1,11 +1,11 @@
-# eval-dev abc1234 (agent-v4, effort minimal)
+# eval-dev abc1234 (agent-v4.1, effort minimal)
 
 Dev set (26 sheets; tuning set, not held out). Commit `abc1234`. Strict scorer (TRD §7).
 
 ## 1. Summary
 | variant | effort | sheets | fields scored | correct | missing | wrong | accuracy | +name mapping | avg $/sheet | avg input tok | avg reasoning tok | avg s | page check | cached input | tool calls/sheet | called the check |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| agent-v4 | minimal | 2 | 4 | 2 | 2 | 0 | 50.0% (+0 doc≠DB, +0 extra-but-printed) | 25.0% | 0.00000 | 200 | 10 | 0.0 | 50.0% | 40.0% | 1.0 | 2/2 |
+| agent-v4.1 | minimal | 2 | 4 | 2 | 2 | 0 | 50.0% (+0 doc≠DB, +0 extra-but-printed) | 25.0% | 0.00000 | 200 | 10 | 0.0 | 50.0% | 40.0% | 1.0 | 2/2 |
 
 Sheets with errors (scored all-missing; re-running the same commit retries them):
 - BBB2: final answer fails schema agent-v3: 'motor_type' is a required property

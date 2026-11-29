@@ -72,6 +72,21 @@ def dev_sheets(settings: config.Settings, limit: int | None = None) -> list[DevS
     return sheets[:limit] if limit else sheets
 
 
+def corpus_sheets(settings: config.Settings, limit: int | None = None) -> list[DevSheet]:
+    """The dev motors that are also in the corpus, with their CORPUS PDF and their dev key (Bhargavi, Nov 29:
+    how agent-v4.1 reads the Common Crawl PDFs, scored against the same keys)."""
+    corpus_dir = settings.require("corpus_dir")
+    manifests = intake.load_manifests(settings.require("corpus_manifest"), settings.require("dc_manifest"))
+    sheets = [DevSheet(s.code, corpus_dir / f"{s.code}.pdf", s.key) for s in dev_sheets(settings)]
+    # a corpus motor is in a manifest (TRD §1.3), not just a file in CORPUS_DIR (e.g. ECTM3774T-G-AO)
+    sheets = [
+        s for s in sheets if s.pdf.is_file() and intake.manifest_motor_type(s.code, manifests) is not None
+    ]
+    if not sheets:
+        raise ConfigError(f"none of the dev motors has a PDF in {corpus_dir}")
+    return sheets[:limit] if limit else sheets
+
+
 def estimate_usd(n_sheets: int) -> float:
     """03-APP-FLOW §1: sheets * measured $/sheet * 10% margin for image pages and retries."""
     return n_sheets * config.EST_USD_PER_SHEET * config.ESTIMATE_MARGIN
@@ -216,6 +231,20 @@ def _ledger_gap(settings: config.Settings, store: Store, run_id: str) -> str | N
     )
 
 
+def _compare_records(
+    settings: config.Settings, compare: str, sheets: list[DevSheet]
+) -> list[report.SheetRecord]:
+    """The same sheets from a saved dev-PDF run, scored the same way (on their dev PDFs)."""
+    out = []
+    for s in sheets:
+        path = settings.runs_dir / compare / f"{s.code}.json"
+        if not path.is_file():
+            raise ConfigError(f"{compare} has no saved result for {s.code}")
+        dev_sheet = DevSheet(s.code, settings.dev_dir / f"{s.code}.pdf", s.key)
+        out.append(_record(dev_sheet, json.loads(path.read_text(encoding="utf-8"))))
+    return out
+
+
 def _record(sheet: DevSheet, saved: dict[str, Any]) -> report.SheetRecord:
     """Score one saved result (strict scorer + page check), as Phase 0's report() did."""
     final = saved.get("final")
@@ -249,15 +278,37 @@ def _record(sheet: DevSheet, saved: dict[str, Any]) -> report.SheetRecord:
     )
 
 
-def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None = None) -> int:
-    """The eval-dev command. Returns the exit code (0 ok, 3 budget stop); raises BacklogError otherwise."""
+def run(
+    *,
+    limit: int | None,
+    dry_run: bool,
+    echo: Echo,
+    eval_dir: Path | None = None,
+    pdf_source: str = "dev",
+    compare: str | None = None,
+) -> int:
+    """The eval-dev command. Returns the exit code (0 ok, 3 budget stop); raises BacklogError otherwise.
+
+    `pdf_source="corpus"`: the dev motors that are in the corpus, read from their corpus PDFs, scored
+    against the dev keys and compared field by field with the same sheets of the dev-PDF run `compare`.
+    """
     settings = config.get_settings()
     commit, dirty = git_state(settings.repo_root)
-    sheets = dev_sheets(settings, limit)
+    if pdf_source not in ("dev", "corpus"):
+        raise ConfigError(f"--pdf-source must be dev or corpus, not {pdf_source!r}")
+    on_corpus = pdf_source == "corpus"
+    if on_corpus and not compare:
+        raise ConfigError(
+            "--pdf-source corpus needs --compare <eval-dev run id> (the dev-PDF run to compare with)"
+        )
+    if on_corpus and not (settings.runs_dir / str(compare)).is_dir():
+        raise ConfigError(f"no saved run {compare} in {settings.runs_dir}")
+    sheets = corpus_sheets(settings, limit) if on_corpus else dev_sheets(settings, limit)
     ledger = ember.Ledger(settings.ledger_path)
     est = estimate_usd(len(sheets))
     left = config.BUDGET_STOP_USD - ledger.spent
-    echo(f"eval-dev on {len(sheets)} dev sheets from {settings.dev_dir}")
+    source_dir = settings.corpus_dir if on_corpus else settings.dev_dir
+    echo(f"eval-dev on {len(sheets)} dev sheets from {source_dir}")
     echo(f"commit {commit}{' (backlog/ has uncommitted changes)' if dirty else ''} | {config.PROMPT_VERSION}")
     echo(f"estimate ${est:.4f} | spent so far ${ledger.spent:.4f} | left before the $8.00 stop ${left:.4f}")
     if dry_run:
@@ -267,7 +318,7 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
         raise DirtyTree("backlog/ has uncommitted changes: commit first so the results tie to a commit")
     if est > left:
         raise BudgetStop(f"estimate ${est:.4f} is above the ${left:.4f} left")
-    run_id = f"eval-dev-{commit}"
+    run_id = f"eval-dev-corpus-{commit}" if on_corpus else f"eval-dev-{commit}"
     setup_logging(log_dir=settings.logs_dir, run_id=run_id)  # 07 §5: DATA_DIR/logs/<run_id>.jsonl
     run_dir = settings.runs_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -275,7 +326,7 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
     try:
         store.create_run(
             run_id,
-            corpus="dev",
+            corpus="dev-corpus" if on_corpus else "dev",
             prompt_version=config.PROMPT_VERSION,
             effort=config.EFFORT,
             commit=commit,
@@ -306,14 +357,22 @@ def run(*, limit: int | None, dry_run: bool, echo: Echo, eval_dir: Path | None =
     records = [_record(s, saved[s.code]) for s in sheets if s.code in saved]
     out_dir = eval_dir or settings.repo_root / "eval"
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"dev_{commit}.md"
+    path = out_dir / (f"dev_corpus_{commit}.md" if on_corpus else f"dev_{commit}.md")
     not_run = [s.code for s in sheets if s.code not in saved]
-    path.write_text(
-        report.build(
-            records, commit=commit, ledger_total=ember.Ledger(settings.ledger_path).spent, not_run=not_run
-        ),
-        encoding="utf-8",
-    )
+    ledger_total = ember.Ledger(settings.ledger_path).spent
+    if on_corpus:
+        dev_records = _compare_records(settings, str(compare), [s for s in sheets if s.code in saved])
+        text = report.compare_sources(
+            records,
+            dev_records,
+            commit=commit,
+            compare=str(compare),
+            ledger_total=ledger_total,
+            not_run=not_run,
+        )
+    else:
+        text = report.build(records, commit=commit, ledger_total=ledger_total, not_run=not_run)
+    path.write_text(text, encoding="utf-8")
     s = report.summarise(records)
     echo(
         f"{len(records)}/{len(sheets)} sheets scored | strict {s.accuracy:.1%} | "

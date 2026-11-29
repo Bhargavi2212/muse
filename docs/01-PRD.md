@@ -52,7 +52,7 @@ Scope for Dec 2 (Bhargavi, Nov 28): **all 3,433 Baldor motor datasheets** (3,277
 - G1. Run the agent end-to-end on **all 3,433 Baldor motor datasheets**, every call traced [data on disk: MEASURED]. Plus the cross-vendor set (Phase 4, results per layout) and pumps if the data hunt finds real datasheets + keys.
 - G2. Output an **import-ready register**: one row per motor, standard property names, units, the page for every value; plus a **Maximo-style spec import CSV**.
 - G3. **Never guess.** Every value is `accepted`, `flagged` (with a typed reason a person can act on) or `blank` (not in the document).
-- G4. **Measured accuracy on the sealed answer keys**: 200 sealed Nov 26 (SHA-256) before any Ember run on them; **all 200** are scored. Scored **once**, from the full run's saved outputs (frozen pipeline (prompt agent-v4 as of Nov 28), no second Ember run). Failures stay in.
+- G4. **Measured accuracy on the sealed answer keys**: 200 sealed Nov 26 (SHA-256) before any Ember run on them; **all 200** are scored. Scored **once**, from the full run's saved outputs (frozen pipeline (prompt agent-v4.1 as of Nov 28), no second Ember run). Failures stay in.
 - G5. **Count what the agent finds**: contradictions and image-only fields across all 3,433 sheets; register disagreements on the sheets that have vendor-database values (26 dev now; +200 sealed only after the sealed run is locked, so 226 max). Hand-verify a random sample of 30 flags and publish the precision.
 - G6. **Cost** per sheet and total, matched to Meta's Usage page; project hard stop **$8** in code, never > $10.
 - G7. **Baseline**: a template parser on the same sets.

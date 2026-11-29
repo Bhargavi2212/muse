@@ -35,7 +35,7 @@ datasheet-backlog/
 │  ├─ physics.py                pure checks, AC + DC branches
 │  ├─ score.py                  strict scorer + page check
 │  ├─ normalise.py              units, enclosure family, explosion-proof, motor type resolution
-│  ├─ intake.py                 hashing, dedupe, text layer, packet_text, page PDF, manifests (frozen at agent-v4)
+│  ├─ intake.py                 hashing, dedupe, text layer, packet_text, page PDF, manifests (frozen at agent-v4.1)
 │  ├─ corpus.py                 corpora, folder runs, motor-word test, duplicates, trial selection (L1; Phase 2 U3)
 │  ├─ ember.py                  the only HTTP client to Meta: budget, retry, ledger, traces
 │  ├─ store.py                  SQLite queries + writer (05)

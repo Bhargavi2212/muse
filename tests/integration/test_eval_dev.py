@@ -224,7 +224,8 @@ def test_report_is_byte_identical_to_the_golden_copy(
 ) -> None:
     """Phase 2 U2: a fixed fake run's report is byte-identical to the copy made before the store existed.
 
-    Written by this test (UPDATE_GOLDEN=1) at commit 8017005, before eval-dev used the store; stored with LF
+    Written by this test (UPDATE_GOLDEN=1) at commit 8017005, before eval-dev used the store (re-written at
+    agent-v4.1: only the prompt-version label in the title and summary row changed); stored with LF
     and compared up to the OS newline (write_text writes CRLF on Windows).
     """
     import os

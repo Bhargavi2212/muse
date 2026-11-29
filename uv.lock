@@ -168,7 +168,7 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "pypdf", specifier = "==5.1.0" },
-    { name = "pypdfium2", specifier = ">=4.30" },
+    { name = "pypdfium2", specifier = "==5.15.2" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "typer", specifier = ">=0.12" },
 ]

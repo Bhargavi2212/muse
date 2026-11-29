@@ -3,8 +3,9 @@
 CLAUDE.md §2.5, TRD §7, spec U9, plan review §A Q2/Q3. In order, before the key file is read:
 1. refuse if eval/sealed.lock exists (scored once, never re-done);
 2. verify the SHA-256 of SEALED_KEYS and eval/eval_codes.json against eval/SEALS.md (SealViolation);
-3. the run must be a `full-*` run of corpus baldor, prompt agent-v4, whose commit has the files frozen at the
-   `agent-v4` tag including the scorer (plan Q3), and it must contain all 200 sealed codes.
+3. the run must be a `full-*` run of corpus baldor, prompt = the frozen tag (commands.FROZEN_TAG), whose
+   commits have the files frozen at that tag including the scorer (plan Q3), and it must contain all 200
+   sealed codes.
 Then: score with the Phase 1 strict scorer ($0, no API call); error sheets count as all-missing and are
 listed; write eval/sealed_results.md and eval/sealed.lock. The scored value of a field is what Ember read
 (sheets.final_json), never a reviewer's later edit; the commits that made and re-derived the run are shown.

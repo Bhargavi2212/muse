@@ -61,7 +61,9 @@ def ws(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[config.Setti
     config.use_settings(settings)
     monkeypatch.setattr(eval_sealed, "check_frozen", lambda *a, **k: None)  # git checks: tested in test_cli
     store = Store.open(settings.store_path)
-    store.create_run(RUN, corpus="baldor", prompt_version="agent-v4", effort="minimal", commit="abc1234")
+    store.create_run(
+        RUN, corpus="baldor", prompt_version=commands.FROZEN_TAG, effort="minimal", commit="abc1234"
+    )
     for i, code in enumerate([*CODES, "CCC3"]):
         pdf = write_text_pdf(tmp_path / f"{code}.pdf", [f"CUSTOMER INFORMATION PACKET {code}\nFrame | 213T"])
         sid = store.upsert_sheet(RUN, sha256=f"{i}" * 64, path=pdf, catalog_file=code)
@@ -108,7 +110,7 @@ def test_scores_once_and_writes_results_and_lock(ws: config.Settings) -> None:
         "Some Label The Scorer Does Not Map" in text
     )  # unknown key labels are shown, never dropped silently
     data = json.loads(lock.read_text(encoding="utf-8"))
-    assert (data["run_id"], data["commit"], data["prompt_version"]) == (RUN, "abc1234", "agent-v4")
+    assert (data["run_id"], data["commit"], data["prompt_version"]) == (RUN, "abc1234", commands.FROZEN_TAG)
     assert data["results_sha256"] == _sha(results)
     with pytest.raises(SealViolation, match="already scored"):
         eval_sealed.run(ws, RUN)  # never twice

@@ -9,7 +9,7 @@ dependencies = [
     "jsonschema>=4.23",
     "openpyxl>=3.1",
     "pypdf==5.1.0",  # Phase 0 measured with 5.1.0; packet_text must stay byte-identical (TRD §2.1)
-    "pypdfium2>=4.30",
+    "pypdfium2==5.15.2",  # agent-v4.1 packet text depends on it (pinned like pypdf)
     "python-dotenv>=1.0",
     "typer>=0.12",
 ]
@@ -53,6 +53,10 @@ python_version = "3.12"
 files = ["backlog"]
 strict = true
 exclude = ["^research/", "^archive/"]
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*"]  # ships no type information
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]

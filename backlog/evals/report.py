@@ -313,3 +313,84 @@ def build(
     out += [f"| {name} | {'PASS' if ok else 'FAIL'} |" for name, ok in done_when(s, records)]
     out += ["| every EXTRA flag hand-checked by Bhargavi | (to do) |", ""]
     return "\n".join(out)
+
+
+def _image_pages(r: SheetRecord) -> int:
+    return sum(c.get("tool") == "get_page_image" for c in r.tool_calls)
+
+
+def _pred(r: SheetRecord, field_name: str) -> str:
+    entry = ((r.final or {}).get("fields") or {}).get(field_name) or {}
+    return str(entry.get("value", ""))
+
+
+def compare_sources(
+    corpus: Sequence[SheetRecord],
+    dev: Sequence[SheetRecord],
+    *,
+    commit: str,
+    compare: str,
+    ledger_total: float,
+    not_run: Sequence[str] = (),
+) -> str:
+    """eval/dev_corpus_<commit>.md: the same dev motors read from corpus PDFs vs dev PDFs (Bhargavi, Nov 29).
+
+    Same keys, same strict scorer; every field whose value differs between the two runs is listed.
+    """
+    a, b = summarise(corpus), summarise(dev)
+    lines = [
+        f"# eval-dev on corpus PDFs {commit} ({config.PROMPT_VERSION}, effort {config.EFFORT})",
+        "",
+        f"The {a.sheets} dev motors that are in the corpus, read from their Common Crawl corpus PDFs and "
+        "scored against the dev keys (strict scorer, TRD §7); compared with the same "
+        f"{b.sheets} sheets of the dev-PDF run `{compare}`. Dev set: tuning set, not held out.",
+        "",
+        "| PDFs | run | sheets | fields scored | correct | missing | wrong | accuracy | +name mapping | "
+        "avg $/sheet | avg tool calls | page images opened |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for label, run, s, records in (
+        ("corpus", f"eval-dev-corpus-{commit}", a, corpus),
+        ("dev", compare, b, dev),
+    ):
+        lines.append(
+            f"| {label} | `{run}` | {s.sheets} | {s.fields_scored} | {s.correct} | {s.missing} | {s.wrong} | "
+            f"{_pct(s.accuracy)} | {_pct(s.mapped_accuracy)} | {s.avg_cost:.5f} | {s.avg_tool_calls:.1f} | "
+            f"{sum(_image_pages(r) for r in records)} |"
+        )
+    lines += ["", f"Accuracy difference (corpus - dev): {100 * (a.accuracy - b.accuracy):+.1f} points.", ""]
+    by_code = {r.code: r for r in dev}
+    diffs = []
+    for r in corpus:
+        d = by_code.get(r.code)
+        if d is None:
+            continue
+        labels_a = {f: lab for f, lab, _ in r.scores}
+        labels_b = {f: lab for f, lab, _ in d.scores}
+        for field_name in sorted({*labels_a, *labels_b} | {f for f, *_ in r.scores}):
+            va, vb = _pred(r, field_name), _pred(d, field_name)
+            if va != vb or labels_a.get(field_name) != labels_b.get(field_name):
+                diffs.append(
+                    _row(
+                        r.code,
+                        field_name,
+                        vb or "-",
+                        labels_b.get(field_name, "not scored"),
+                        va or "-",
+                        labels_a.get(field_name, "not scored"),
+                    )
+                )
+    lines += [
+        f"## Every field that differs ({len(diffs)})",
+        "",
+        "| sheet | field | dev PDF value | dev score | corpus PDF value | corpus score |",
+        "|---|---|---|---|---|---|",
+        *diffs,
+    ]
+    errors = [r for r in corpus if r.status != "done"]
+    if errors:
+        lines += ["", "Sheets with errors (corpus run):", *(f"- {r.code}: {r.error}" for r in errors)]
+    if not_run:
+        lines += ["", f"Sheets not run (budget stop): {', '.join(not_run)}"]
+    lines += ["", f"Ledger total after the run (Phase 0 opening included): ${ledger_total:.4f}"]
+    return "\n".join(lines) + "\n"

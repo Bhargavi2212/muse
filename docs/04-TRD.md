@@ -38,7 +38,7 @@ The full tree, layer rules (who may import whom), public function signatures, we
 ```
 POST https://api.meta.ai/v1/responses
 model: "muse-ember-1.0" · store: false · reasoning.effort: "minimal" · max_output_tokens: 8000
-prompt_cache_key: "backlog-agent-v4"     (shared prefix: instructions + tools)
+prompt_cache_key: "backlog-agent-v4.1"     (shared prefix: instructions + tools)
 tools: [run_physics_check, search_document, get_page_image] · tool_choice: "auto"
 text.format: json_schema, strict: true, schema = §2.3
 input: [user: packet text + "Extract and check the rated data for this motor."] + prior function_call / function_call_output items
@@ -73,7 +73,7 @@ Tests (fixtures from tests/fixtures/dev_drafts.json): on the 26 textv3 drafts �
 `register_mismatch` flags and `enclosure_naming` / `register_partial` info flags are created by code (§2.5), never by Ember.
 **Motor type used by checks and exports** = Ember's `motor_type`; if "" (or any value other than AC/DC, case-insensitive), the manifest's (AC list → AC; DC/unclear list, or a sheet in neither list → unknown: physics runs the AC checks and turns any AC-only FAIL into SKIP with "motor type unknown"; a REVIEW stays for Ember to decide; Phase 1 plan Q1/Q2). If Ember and the manifest disagree, code adds an info flag (type judgement, cause other, source code) with both.
 
-### 2.4 Instructions (PROMPT_VERSION "agent-v4"), exact text
+### 2.4 Instructions (agent-v4 text; PROMPT_VERSION "agent-v4.1" = this text + the hollow-sheet packet fix in `intake.packet_text`, GATES Nov 29), exact text
 Built from research/phase0 (`AGENT_INSTRUCTIONS` = `INSTRUCTIONS_V3` + the agent block) with these edits, and nothing else:
 1. In the INSTRUCTIONS_V3 part, **delete**: `source_page = the page number where most values were found.`
 2. **Replace** `catalog_number = the catalog number printed in the packet header ('CUSTOMER INFORMATION PACKET <catalog number>'), never the motor type code like '3416M'.` **with** `catalog_number = the catalog number printed in the packet header ('CUSTOMER INFORMATION PACKET <catalog number>') or, on other vendors' sheets, the catalog or model number; never the motor type code like '3416M'.`
@@ -158,7 +158,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 | Command | Set | Rules |
 |---|---|---|
 | `backlog eval-dev` | 26 dev sheets | Any number of times. Writes `eval/dev_<commit>.md`: summary table (same columns as Phase 0 summary.md), per-field table, page-check rate, **every queued flag**, cost/cached share. Committed as `eval(dev): …` |
-| `backlog eval-sealed --run <full_run_id>` | all 200 sealed | Verifies SHA-256 (eval/SEALS.md); run must have prompt_version agent-v4; scores that run's outputs ($0); reports per sheet how many fields had a key value (so a label the KEY_MAP doesn't know shows up as 'unscored', never silently); writes `eval/sealed_results.md` + `eval/sealed.lock`; refuses if the lock exists. **After the lock, the key file is committed** to `eval/` so anyone can check its SHA-256 against the seal |
+| `backlog eval-sealed --run <full_run_id>` | all 200 sealed | Verifies SHA-256 (eval/SEALS.md); run must have prompt_version = the frozen tag (agent-v4.1 as of Nov 29); scores that run's outputs ($0); reports per sheet how many fields had a key value (so a label the KEY_MAP doesn't know shows up as 'unscored', never silently); writes `eval/sealed_results.md` + `eval/sealed.lock`; refuses if the lock exists. **After the lock, the key file is committed** to `eval/` so anyone can check its SHA-256 against the seal |
 | `backlog eval-xvendor` | cross-vendor motor sheets (count: GATES, Bhargavi's decision) across 3 layouts: AutomationDirect template, WEG, TECO | Keys hand-written by Bhargavi, hashed and committed before the run; results reported per layout |
 | `backlog baseline` | dev + sealed + xvendor | Template parser: regex over Baldor "Label \| value" lines in the packet text; same scorer. Spec TBD in Phase 4 |
 | `backlog flag-sample --run <id>` | 30 random queued flags (seed 20261128) | Exports a CSV for hand checking against the PDF; precision published with page links |
