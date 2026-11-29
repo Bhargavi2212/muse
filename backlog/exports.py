@@ -5,6 +5,8 @@ kW, explosion-proof, queued flags, source sha256). maximo.csv: Maximo asset spec
 values only by default (`include_queued` adds values whose flag is still open). queue.csv: every queued flag,
 open or resolved. report.md: summary, cost, cached share, flags by type and cause, pattern counts.
 trace.jsonl: the public trace (ember.public_trace: packet text, pages and search output hashed).
+maximo.xlsx: the same rows as maximo.csv, for opening in Excel (Bhargavi, Nov 29: US Excel turns ALNVALUE
+"2/4", "12/6" or "10-15" in the CSV into dates). ALNVALUE is always a text cell; NUMVALUE a number.
 Values are written as stored; nothing here changes a result.
 """
 
@@ -87,7 +89,11 @@ def write_all(
     paths = [
         _write_csv(out_dir / "register.csv", header, rows),
         _write_xlsx(out_dir / "register.xlsx", header, rows),
-        _write_csv(out_dir / "maximo.csv", list(MAXIMO_COLUMNS), maximo_rows(sheets, fields, include_queued)),
+    ]
+    maximo = maximo_rows(sheets, fields, include_queued)
+    paths += [
+        _write_csv(out_dir / "maximo.csv", list(MAXIMO_COLUMNS), maximo),
+        _write_maximo_xlsx(out_dir / "maximo.xlsx", maximo),
         _write_csv(out_dir / "queue.csv", list(QUEUE_COLUMNS), queue_rows(store, run_id)),
     ]
     report = out_dir / "report.md"
@@ -286,6 +292,27 @@ def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[Any]])
         writer = csv.writer(fh)
         writer.writerow(header)
         writer.writerows(rows)
+    return path
+
+
+def _write_maximo_xlsx(path: Path, rows: Sequence[Sequence[Any]]) -> Path:
+    """maximo.csv's rows as a workbook: every cell text ("@" format) except NUMVALUE, a number."""
+    book = Workbook()
+    sheet = book.active
+    assert sheet is not None
+    sheet.title = "maximo"
+    sheet.append(list(MAXIMO_COLUMNS))
+    num = MAXIMO_COLUMNS.index("NUMVALUE")
+    for row in rows:
+        sheet.append([None if v == "" else float(v) if i == num else str(v) for i, v in enumerate(row)])
+    for cells in sheet.iter_rows(min_row=2):
+        for i, cell in enumerate(cells):
+            if i != num:
+                cell.number_format = "@"  # text: Excel shows "2/4" as typed, never a date
+                if cell.value is not None:
+                    cell.data_type = "s"  # never a formula: openpyxl reads "=..." as one (review)
+    sheet.freeze_panes = "A2"
+    book.save(path)
     return path
 
 

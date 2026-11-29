@@ -77,6 +77,7 @@ def test_every_file_is_written(settings: config.Settings, run: Store) -> None:
     files = _write(settings, run)
     assert sorted(files) == [
         "maximo.csv",
+        "maximo.xlsx",
         "queue.csv",
         "register.csv",
         "register.xlsx",
@@ -123,6 +124,56 @@ def test_maximo_csv_round_trips_and_follows_the_rules(settings: config.Settings,
     with files["maximo.csv"].open(encoding="utf-8-sig", newline="") as fh:  # round-trip through csv
         again = list(csv.reader(fh))
     assert len(again) == len(rows) + 1
+
+
+def test_maximo_xlsx_has_the_csv_rows_with_text_alnvalues(settings: config.Settings, run: Store) -> None:
+    """Bhargavi, Nov 29: US Excel turns CSV ALNVALUEs like "2/4", "12/6", "10-15" into dates; the xlsx keeps
+    every ALNVALUE a text cell (same rows as maximo.csv) and NUMVALUE a number."""
+    files = _write(settings, run)
+    csv_rows = _csv(files["maximo.csv"])
+    sheet = load_workbook(files["maximo.xlsx"]).active
+    assert sheet is not None
+    header = [c.value for c in sheet[1]]
+    assert header == list(exports.MAXIMO_COLUMNS)
+    body = list(sheet.iter_rows(min_row=2))
+    assert len(body) == len(csv_rows) > 0
+    aln, num = header.index("ALNVALUE"), header.index("NUMVALUE")
+    for cells, row in zip(body, csv_rows, strict=True):
+        assert cells[aln].number_format == "@"  # text format, an empty ALNVALUE included
+        if row["ALNVALUE"]:  # every ALNVALUE is a string cell
+            assert cells[aln].data_type == "s" and isinstance(cells[aln].value, str)
+            assert cells[aln].value == row["ALNVALUE"]
+        else:
+            assert cells[aln].value is None
+        assert (cells[num].value is None) == (row["NUMVALUE"] == "")
+        if row["NUMVALUE"]:
+            assert cells[num].value == float(row["NUMVALUE"])
+        texts = [c.value or "" for i, c in enumerate(cells) if i not in (aln, num)]
+        assert texts == [v for k, v in row.items() if k not in ("ALNVALUE", "NUMVALUE")]
+    assert any(c[aln].value == "230/460" for c in body)  # a date-looking multi-rating stays text
+
+
+def test_maximo_alnvalue_like_a_date_is_a_text_cell(tmp_path: Path) -> None:
+    rows = [
+        ["C1", "MOTOR-AC", "POLES", "2/4", "", ""],
+        ["C1", "MOTOR-AC", "FLA", "12/6", "", "A"],
+        ["C2", "MOTOR-AC", "VOLTAGE", "10-15", "", "V"],
+        ["C2", "MOTOR-AC", "RATEDHP", "", "1.5", "HP"],
+        ["=C3", "MOTOR-AC", "FRAME", "=1+1", "", ""],  # PDF text is never a formula
+    ]
+    path = exports._write_maximo_xlsx(tmp_path / "maximo.xlsx", rows)
+    sheet = load_workbook(path).active
+    assert sheet is not None
+    got = [(r[3].value, r[3].data_type, r[4].value) for r in sheet.iter_rows(min_row=2)]
+    assert got == [
+        ("2/4", "s", None),
+        ("12/6", "s", None),
+        ("10-15", "s", None),
+        (None, "n", 1.5),
+        ("=1+1", "s", None),
+    ]
+    last = next(iter(sheet.iter_rows(min_row=6)))
+    assert (last[0].value, last[0].data_type) == ("=C3", "s")
 
 
 def test_maximo_accepted_only_unless_asked(settings: config.Settings, run: Store) -> None:

@@ -124,7 +124,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
 | GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags, grouped by type → cause, with counts |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → status + one audit row (Skip is UI-only) |
-| GET | /exports/{run}/{kind} | register.csv, register.xlsx, maximo.csv, queue.csv, report.md, trace.jsonl |
+| GET | /exports/{run}/{kind} | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl |
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
 

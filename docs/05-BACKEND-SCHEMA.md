@@ -52,7 +52,7 @@ audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after
 | `backlog.sqlite` | The tables above |
 | `traces/<run_id>/<sheet_sha>.jsonl` | Full request/response bodies for that sheet (keys removed). Local only |
 | `pages/<sheet_sha>/<n>.png` | Page renders (pypdfium2), made on demand, cached |
-| `exports/<run_id>/` | register.csv/.xlsx, maximo.csv, queue.csv, report.md, trace.jsonl (public trace: packet text hashed) |
+| `exports/<run_id>/` | register.csv/.xlsx, maximo.csv/.xlsx (xlsx: ALNVALUE as text cells, for Excel; Bhargavi Nov 29), queue.csv, report.md, trace.jsonl (public trace: packet text hashed) |
 | `ledger.jsonl` | Project-wide spend, one line per API call; first line = Phase 0 opening balance $0.1576 |
 
 In the repo (committed): `eval/SEALS.md`, `eval/eval_codes.json`, `eval/dev_<commit>.md`, `eval/sealed_results.md`, `eval/sealed.lock` (after the sealed run).
