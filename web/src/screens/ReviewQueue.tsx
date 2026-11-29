@@ -287,6 +287,8 @@ function QueueList(props: {
   );
 }
 
+const NO_OTHER = 'no second value on the sheet';
+
 function Actions(props: {
   item: QueueItem;
   readOnly: boolean;
@@ -315,18 +317,16 @@ function Actions(props: {
         </span>
         <Kbd dark>A</Kbd>
       </button>
-      <button
-        type="button"
-        disabled={off || noOther}
-        title={noOther ? 'There is no other value: use Edit or Not in document' : undefined}
-        onClick={() => props.onAct('other')}
-        className={btn}
-      >
-        <span>
-          Use the other value · <span className="mono">{props.item.other_value || '(blank)'}</span>
-        </span>
-        <Kbd>O</Kbd>
-      </button>
+      {/* the hover reason sits on a wrapper: some browsers show no tooltip for a disabled button */}
+      <span className="flex flex-col" title={noOther ? NO_OTHER : undefined}>
+        <button type="button" disabled={off || noOther} onClick={() => props.onAct('other')} className={btn}>
+          <span>
+            Use the other value · <span className="mono">{props.item.other_value || '(blank)'}</span>
+            {noOther && <span className="sr-only"> ({NO_OTHER})</span>}
+          </span>
+          <Kbd>O</Kbd>
+        </button>
+      </span>
       {props.editing === null ? (
         <button
           type="button"

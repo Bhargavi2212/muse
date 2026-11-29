@@ -203,7 +203,9 @@ describe('ReviewQueue', () => {
   it('a check that failed with nothing to compare: no blank second row, O is off', async () => {
     const { resolved } = setup('live', [checkFail]);
     await screen.findByText('Power balance fails (AC formula)');
-    expect(screen.getByRole('button', { name: /Use the other value/ })).toBeDisabled();
+    const other = screen.getByRole('button', { name: /Use the other value.*no second value on the sheet/ });
+    expect(other).toBeDisabled();
+    expect(other.parentElement).toHaveAttribute('title', 'no second value on the sheet');
     expect(screen.getAllByRole('row')).toHaveLength(2); // header + Ember's value only
     await userEvent.keyboard('o');
     expect(resolved).toEqual([]);
