@@ -1,0 +1,76 @@
+// The header of every mockup: logo + name, nav (Start run · Live run · Review queue [count] · Export),
+// budget meter. Replay adds the label of 02 §5 ("Replay of a real run on <date> · N sheets · $X").
+import { NavLink } from 'react-router';
+
+import { useAdapter } from '../data';
+import { useBudget, useDefaultRunId, useQueue, useRun } from '../hooks/useRun';
+import { count, day, money } from '../lib/format';
+import { isReplayRun } from '../data/replayAdapter';
+import { BudgetMeter } from './BudgetMeter';
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-md px-3 py-2 text-sm font-medium no-underline ${
+    isActive ? 'bg-hover text-ink' : 'text-muted hover:bg-hover hover:text-ink'
+  }`;
+
+export function AppHeader() {
+  const adapter = useAdapter();
+  const runId = useDefaultRunId().data ?? null;
+  const queue = useQueue(runId);
+  const run = useRun(adapter.mode === 'replay' ? runId : null);
+  const budget = useBudget();
+  const replay = run.data && isReplayRun(run.data) ? run.data : undefined;
+  const withRun = (path: string) => (runId ? `${path}?run=${encodeURIComponent(runId)}` : path);
+
+  return (
+    <header className="flex flex-wrap items-center gap-4 border-b border-border bg-surface px-4 py-3 sm:px-7">
+      <div className="mr-3 flex items-center gap-2.5">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          className="text-ink"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+          <path d="M15 16l1.5 1.5L19 15" className="stroke-accent" />
+        </svg>
+        <span className="text-base font-bold tracking-tight">Datasheet Backlog</span>
+      </div>
+      <nav className="flex flex-wrap gap-1" aria-label="Main">
+        {adapter.mode === 'live' && (
+          <NavLink to="/start" className={linkClass}>
+            Start run
+          </NavLink>
+        )}
+        <NavLink to={runId ? `/run/${encodeURIComponent(runId)}` : '/run'} className={linkClass}>
+          Live run
+        </NavLink>
+        <NavLink to={withRun('/queue')} className={linkClass}>
+          Review queue{' '}
+          {queue.data && (
+            <span className="mono rounded-[10px] bg-queued-bg px-[7px] py-px text-xs text-queued">
+              {count(queue.data.n_items)}
+            </span>
+          )}
+        </NavLink>
+        <NavLink to={withRun('/export')} className={linkClass}>
+          Export
+        </NavLink>
+      </nav>
+      <div className="ml-auto flex flex-wrap items-center gap-4">
+        {replay && (
+          <span className="text-[13px] text-muted">
+            Replay of a real run on {day(replay.replay.recorded_at)} · {count(replay.n_sheets)} sheets ·{' '}
+            <span className="mono">{money(replay.spent_usd, 2)}</span>
+          </span>
+        )}
+        {budget.data && <BudgetMeter spent={budget.data.spent_usd} stop={budget.data.stop_usd} />}
+      </div>
+    </header>
+  );
+}

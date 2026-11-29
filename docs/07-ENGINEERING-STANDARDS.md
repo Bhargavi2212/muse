@@ -135,13 +135,13 @@ One sheet's failure never stops a run: it is stored with its trace and retried o
 ## 7. Web app (`web/`)
 ```
 web/
-├─ package.json  package-lock.json  vite.config.ts  tsconfig.json (strict)  tailwind.config.ts  .eslintrc  .prettierrc
+├─ package.json  package-lock.json  .nvmrc (26)  vite.config.ts (+ vitest: vm pool, Node 26)  tsconfig.json (strict)  eslint.config.js  .prettierrc  openapi.json (dumped by `python -m backlog.api.openapi`)
 ├─ public/replay/               written by `backlog replay-export` (TRD §6); git-ignored except a small sample for tests
 └─ src/
    ├─ main.tsx  App.tsx  routes.tsx         react-router: /start /run/:id /queue /sheet/:id /export /evidence
-   ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; tailwind reads them)
+   ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; Tailwind 4 reads them through @theme, no tailwind.config)
    ├─ data/
-   │  ├─ adapter.ts                         interface DataAdapter { getRun, streamEvents, getSheet, getQueue, resolveFlag, getEvidence, exportUrl }
+   │  ├─ adapter.ts                         interface DataAdapter { mode, defaultRunId, getRun, getSheets, getSheet, getQueue, getBudget, getCorpora, streamEvents, pageUrl, boxes, exportUrl, sourcePdfUrl, estimate, startRun, pause, resume, resolveFlag, loadRegister } (getEvidence: Phase 4)
    │  ├─ liveAdapter.ts                     FastAPI + SSE
    │  └─ replayAdapter.ts                   static JSON + timed events.jsonl; resolveFlag disabled (read-only)
    ├─ types/api.ts                          GENERATED from FastAPI OpenAPI (openapi-typescript); never hand-edited; CI checks it's current

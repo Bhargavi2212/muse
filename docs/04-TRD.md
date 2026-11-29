@@ -150,7 +150,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 ## 6. Replay format (`web/public/replay/`)
 | File | Shape |
 |---|---|
-| `run.json` | same as `GET /runs/{id}` + `recorded_at`, `duration_s` |
+| `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}}` (Phase 3 U6: the replay site has no API) |
 | `events.jsonl` | the SSE events with `t` (seconds from start), in order |
 | `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
 | `queue.json` | same as `GET /queue?run=` |

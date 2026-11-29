@@ -1,0 +1,2707 @@
+{
+  "components": {
+    "schemas": {
+      "Body_register_load_register_load_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "Body_register_load_register_load_post",
+        "type": "object"
+      },
+      "BudgetOut": {
+        "additionalProperties": false,
+        "properties": {
+          "left_usd": {
+            "title": "Left Usd",
+            "type": "number"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          },
+          "stop_usd": {
+            "title": "Stop Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "spent_usd",
+          "stop_usd",
+          "left_usd"
+        ],
+        "title": "BudgetOut",
+        "type": "object"
+      },
+      "Cell": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "accepted",
+              "flagged",
+              "blank"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "state"
+        ],
+        "title": "Cell",
+        "type": "object"
+      },
+      "CheckOut": {
+        "additionalProperties": false,
+        "description": "One physics check as the tool returned it to Ember (GATES Nov 29: shown beside Ember's text).",
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check",
+          "result",
+          "detail"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CorpusOut": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n_sheets": {
+            "title": "N Sheets",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "n_sheets",
+          "description"
+        ],
+        "title": "CorpusOut",
+        "type": "object"
+      },
+      "EnclosureMeaning": {
+        "additionalProperties": false,
+        "description": "Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "explosion_proof": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explosion Proof"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "family",
+          "explosion_proof"
+        ],
+        "title": "EnclosureMeaning",
+        "type": "object"
+      },
+      "EstimateIn": {
+        "additionalProperties": false,
+        "description": "A corpus (baldor, dev) or a local folder path (plan D5), optionally a trial of N sheets.",
+        "properties": {
+          "corpus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "baldor",
+                  "dev"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "trial_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial N"
+          }
+        },
+        "title": "EstimateIn",
+        "type": "object"
+      },
+      "EstimateOut": {
+        "additionalProperties": false,
+        "description": "The Start screen's \"Before you start\" panel: `backlog run`'s numbers + text-layer counts.",
+        "properties": {
+          "ac_list": {
+            "title": "Ac List",
+            "type": "integer"
+          },
+          "dc_or_unclear": {
+            "title": "Dc Or Unclear",
+            "type": "integer"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "est_usd": {
+            "title": "Est Usd",
+            "type": "number"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "in_no_manifest": {
+            "title": "In No Manifest",
+            "type": "integer"
+          },
+          "left_usd": {
+            "title": "Left Usd",
+            "type": "number"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "n_sheets": {
+            "title": "N Sheets",
+            "type": "integer"
+          },
+          "over_budget": {
+            "title": "Over Budget",
+            "type": "boolean"
+          },
+          "register_matched": {
+            "title": "Register Matched",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "unsupported": {
+            "title": "Unsupported",
+            "type": "integer"
+          },
+          "with_text": {
+            "title": "With Text",
+            "type": "integer"
+          },
+          "without_text": {
+            "title": "Without Text",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "found",
+          "ac_list",
+          "dc_or_unclear",
+          "in_no_manifest",
+          "duplicates",
+          "unsupported",
+          "missing",
+          "register_matched",
+          "with_text",
+          "without_text",
+          "n_sheets",
+          "est_usd",
+          "left_usd",
+          "over_budget"
+        ],
+        "title": "EstimateOut",
+        "type": "object"
+      },
+      "FeedRow": {
+        "additionalProperties": false,
+        "description": "A Live run row (spec \u00a72): SheetRow + the table's six values + the agent trail.",
+        "properties": {
+          "catalog": {
+            "title": "Catalog",
+            "type": "string"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "motor_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Type"
+          },
+          "n_flags_queued": {
+            "title": "N Flags Queued",
+            "type": "integer"
+          },
+          "n_tool_calls": {
+            "title": "N Tool Calls",
+            "type": "integer"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "retrying",
+              "done",
+              "error",
+              "unsupported",
+              "duplicate"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trail": {
+            "items": {
+              "$ref": "#/components/schemas/TrailChip"
+            },
+            "title": "Trail",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Cell"
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "catalog",
+          "status",
+          "motor_type",
+          "n_flags_queued",
+          "n_tool_calls",
+          "cost_usd",
+          "seconds",
+          "error",
+          "values",
+          "trail"
+        ],
+        "title": "FeedRow",
+        "type": "object"
+      },
+      "FieldOut": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "from_image": {
+            "title": "From Image",
+            "type": "boolean"
+          },
+          "judgement": {
+            "title": "Judgement",
+            "type": "boolean"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_check": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Check"
+          },
+          "register_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Register Value"
+          },
+          "state": {
+            "enum": [
+              "accepted",
+              "flagged",
+              "blank"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value_norm": {
+            "title": "Value Norm",
+            "type": "string"
+          },
+          "value_raw": {
+            "title": "Value Raw",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "value_raw",
+          "value_norm",
+          "unit",
+          "page",
+          "state",
+          "from_image",
+          "judgement",
+          "register_value",
+          "page_check"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
+      "FlagCount": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "enum": [
+              "perf_header_enclosure",
+              "printed_zero",
+              "nameplate_vs_spec",
+              "sync_speed",
+              "enclosure_naming",
+              "register_partial",
+              "other",
+              "not_applicable",
+              "rounding",
+              "formatting",
+              "partial",
+              "unit_kw",
+              "wrong_branch"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "other",
+              "edited",
+              "not_in_doc",
+              "info"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "contradiction",
+              "register_mismatch",
+              "check_fail",
+              "judgement",
+              "image_read",
+              "expected_variation"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "cause",
+          "status",
+          "n"
+        ],
+        "title": "FlagCount",
+        "type": "object"
+      },
+      "FlagOut": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "enum": [
+              "perf_header_enclosure",
+              "printed_zero",
+              "nameplate_vs_spec",
+              "sync_speed",
+              "enclosure_naming",
+              "register_partial",
+              "other",
+              "not_applicable",
+              "rounding",
+              "formatting",
+              "partial",
+              "unit_kw",
+              "wrong_branch"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "cause_label": {
+            "title": "Cause Label",
+            "type": "string"
+          },
+          "chosen_page": {
+            "title": "Chosen Page",
+            "type": "integer"
+          },
+          "chosen_value": {
+            "title": "Chosen Value",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "other_page": {
+            "title": "Other Page",
+            "type": "integer"
+          },
+          "other_value": {
+            "title": "Other Value",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "source": {
+            "enum": [
+              "ember",
+              "code"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "other",
+              "edited",
+              "not_in_doc",
+              "info"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "contradiction",
+              "register_mismatch",
+              "check_fail",
+              "judgement",
+              "image_read",
+              "expected_variation"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "value_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value After"
+          },
+          "value_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Before"
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "type",
+          "cause",
+          "cause_label",
+          "status",
+          "source",
+          "detail",
+          "chosen_value",
+          "chosen_page",
+          "other_value",
+          "other_page",
+          "resolved_at",
+          "value_before",
+          "value_after"
+        ],
+        "title": "FlagOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "QueueCause": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "enum": [
+              "perf_header_enclosure",
+              "printed_zero",
+              "nameplate_vs_spec",
+              "sync_speed",
+              "enclosure_naming",
+              "register_partial",
+              "other",
+              "not_applicable",
+              "rounding",
+              "formatting",
+              "partial",
+              "unit_kw",
+              "wrong_branch"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "sheets_in_run": {
+            "title": "Sheets In Run",
+            "type": "integer"
+          },
+          "sheets_with_cause": {
+            "title": "Sheets With Cause",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cause",
+          "label",
+          "n_items",
+          "sheets_with_cause",
+          "sheets_in_run",
+          "items"
+        ],
+        "title": "QueueCause",
+        "type": "object"
+      },
+      "QueueGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/QueueCause"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "contradiction",
+              "register_mismatch",
+              "check_fail",
+              "judgement",
+              "image_read",
+              "expected_variation"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "n_items",
+          "causes"
+        ],
+        "title": "QueueGroup",
+        "type": "object"
+      },
+      "QueueItem": {
+        "additionalProperties": false,
+        "description": "One queue card (plan D3): open queued flags with the same sheet, field, type and value pair.",
+        "properties": {
+          "catalog": {
+            "title": "Catalog",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "perf_header_enclosure",
+              "printed_zero",
+              "nameplate_vs_spec",
+              "sync_speed",
+              "enclosure_naming",
+              "register_partial",
+              "other",
+              "not_applicable",
+              "rounding",
+              "formatting",
+              "partial",
+              "unit_kw",
+              "wrong_branch"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "cause_label": {
+            "title": "Cause Label",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "chosen_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Chosen Pages",
+            "type": "array"
+          },
+          "chosen_value": {
+            "title": "Chosen Value",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "flag_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Flag Ids",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "meanings": {
+            "items": {
+              "$ref": "#/components/schemas/EnclosureMeaning"
+            },
+            "title": "Meanings",
+            "type": "array"
+          },
+          "other_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Other Pages",
+            "type": "array"
+          },
+          "other_value": {
+            "title": "Other Value",
+            "type": "string"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "register_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegisterNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sheet_id": {
+            "title": "Sheet Id",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "contradiction",
+              "register_mismatch",
+              "check_fail",
+              "judgement",
+              "image_read",
+              "expected_variation"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "flag_ids",
+          "sheet_id",
+          "catalog",
+          "description",
+          "pages",
+          "field",
+          "type",
+          "cause",
+          "cause_label",
+          "chosen_value",
+          "chosen_pages",
+          "other_value",
+          "other_pages",
+          "details",
+          "register_note",
+          "meanings",
+          "checks"
+        ],
+        "title": "QueueItem",
+        "type": "object"
+      },
+      "QueueOut": {
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/QueueGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "n_items",
+          "groups"
+        ],
+        "title": "QueueOut",
+        "type": "object"
+      },
+      "Rect": {
+        "additionalProperties": false,
+        "description": "A highlight box on a page render: page-relative 0-1, origin top-left (Phase 3 U4).",
+        "properties": {
+          "x0": {
+            "title": "X0",
+            "type": "number"
+          },
+          "x1": {
+            "title": "X1",
+            "type": "number"
+          },
+          "y0": {
+            "title": "Y0",
+            "type": "number"
+          },
+          "y1": {
+            "title": "Y1",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "title": "Rect",
+        "type": "object"
+      },
+      "RegisterLoadOut": {
+        "additionalProperties": false,
+        "properties": {
+          "catalogs": {
+            "title": "Catalogs",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "rows",
+          "catalogs"
+        ],
+        "title": "RegisterLoadOut",
+        "type": "object"
+      },
+      "RegisterNote": {
+        "additionalProperties": false,
+        "description": "The open register_mismatch on the same sheet + field (the card's register note, plan D4).",
+        "properties": {
+          "flag_id": {
+            "title": "Flag Id",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flag_id",
+          "value",
+          "source"
+        ],
+        "title": "RegisterNote",
+        "type": "object"
+      },
+      "ResolveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "other",
+              "edit",
+              "not_in_doc"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
+      "ResolveOut": {
+        "additionalProperties": false,
+        "description": "The queue item's flags, all resolved (plan D3), and the field's value now.",
+        "properties": {
+          "flag_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Flag Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "other",
+              "edited",
+              "not_in_doc",
+              "info"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "value_after": {
+            "title": "Value After",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flag_ids",
+          "status",
+          "value_after"
+        ],
+        "title": "ResolveOut",
+        "type": "object"
+      },
+      "RunActionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "message"
+        ],
+        "title": "RunActionOut",
+        "type": "object"
+      },
+      "RunOut": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_seconds": {
+            "title": "Avg Seconds",
+            "type": "number"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "cached_share": {
+            "title": "Cached Share",
+            "type": "number"
+          },
+          "commit_hash": {
+            "title": "Commit Hash",
+            "type": "string"
+          },
+          "commits": {
+            "additionalProperties": true,
+            "title": "Commits",
+            "type": "object"
+          },
+          "corpus": {
+            "title": "Corpus",
+            "type": "string"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagCount"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "n_found": {
+            "title": "N Found",
+            "type": "integer"
+          },
+          "n_sheets": {
+            "title": "N Sheets",
+            "type": "integer"
+          },
+          "n_tool_calls": {
+            "title": "N Tool Calls",
+            "type": "integer"
+          },
+          "per_sheet_usd": {
+            "title": "Per Sheet Usd",
+            "type": "number"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "paused",
+              "paused_budget",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "corpus",
+          "prompt_version",
+          "effort",
+          "commit_hash",
+          "status",
+          "started_at",
+          "finished_at",
+          "n_found",
+          "n_sheets",
+          "by_status",
+          "spent_usd",
+          "per_sheet_usd",
+          "cached_share",
+          "avg_seconds",
+          "n_tool_calls",
+          "flags",
+          "commits"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
+      "SheetDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "sheet": {
+            "$ref": "#/components/schemas/SheetOut"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCallOut"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sheet",
+          "fields",
+          "flags",
+          "tool_calls"
+        ],
+        "title": "SheetDetail",
+        "type": "object"
+      },
+      "SheetOut": {
+        "additionalProperties": false,
+        "properties": {
+          "cached_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cached Tokens"
+          },
+          "catalog_extracted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Extracted"
+          },
+          "catalog_file": {
+            "title": "Catalog File",
+            "type": "string"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "explosion_proof": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explosion Proof"
+          },
+          "has_text": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Text"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "motor_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AC",
+                  "DC",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Type"
+          },
+          "motor_type_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ember",
+                  "manifest"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motor Type Source"
+          },
+          "n_tool_calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Tool Calls"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pages"
+          },
+          "reasoning_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning Tokens"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "retrying",
+              "done",
+              "error",
+              "unsupported",
+              "duplicate"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "layout",
+                  "rebuilt",
+                  "image_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Source"
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turns"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "catalog_file",
+          "catalog_extracted",
+          "vendor",
+          "description",
+          "pages",
+          "has_text",
+          "text_source",
+          "source_url",
+          "motor_type",
+          "motor_type_source",
+          "explosion_proof",
+          "status",
+          "turns",
+          "n_tool_calls",
+          "input_tokens",
+          "cached_tokens",
+          "output_tokens",
+          "reasoning_tokens",
+          "cost_usd",
+          "seconds",
+          "error"
+        ],
+        "title": "SheetOut",
+        "type": "object"
+      },
+      "SheetsPage": {
+        "additionalProperties": false,
+        "properties": {
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/FeedRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "next_cursor"
+        ],
+        "title": "SheetsPage",
+        "type": "object"
+      },
+      "StartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "concurrency": {
+            "default": 32,
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "type": "integer"
+          },
+          "corpus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "baldor",
+                  "dev"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "trial_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial N"
+          }
+        },
+        "title": "StartIn",
+        "type": "object"
+      },
+      "ToolCallOut": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "turn",
+          "tool",
+          "args",
+          "result",
+          "note",
+          "ms"
+        ],
+        "title": "ToolCallOut",
+        "type": "object"
+      },
+      "TrailChip": {
+        "additionalProperties": false,
+        "description": "Agent trail (plan D7): tool calls in order, one chip per queued flag, info flags grouped by type.",
+        "properties": {
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "kind": {
+            "enum": [
+              "tool",
+              "queued",
+              "info"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "TrailChip",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Datasheet Backlog",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/budget": {
+      "get": {
+        "description": "Project spend from the ledger and what is left before the $8.00 stop (TRD \u00a75).",
+        "operationId": "budget_budget_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Budget"
+      }
+    },
+    "/corpora": {
+      "get": {
+        "description": "Prepared corpora with sheet counts (plan D5: cross-vendor appears in Phase 4, no placeholder).",
+        "operationId": "corpora_corpora_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CorpusOut"
+                  },
+                  "title": "Response Corpora Corpora Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Corpora"
+      }
+    },
+    "/exports/{run_id}/{kind}": {
+      "get": {
+        "description": "One export file of the run, rewritten first if the store changed (include_queued: Maximo only).",
+        "operationId": "export_file_exports__run_id___kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "register.csv",
+                "register.xlsx",
+                "maximo.csv",
+                "maximo.xlsx",
+                "queue.csv",
+                "report.md",
+                "trace.jsonl"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_queued",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Queued",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export File"
+      }
+    },
+    "/flags/{flag_id}/resolve": {
+      "post": {
+        "description": "Resolve the queue item this flag is in (plan D3): every flag in it, one audit row each (03 \u00a72).",
+        "operationId": "resolve_flags__flag_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flag_id",
+            "required": true,
+            "schema": {
+              "title": "Flag Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve"
+      }
+    },
+    "/queue": {
+      "get": {
+        "description": "Open queued flags as items (plan D3), grouped type \u2192 cause, with pattern counts.",
+        "operationId": "queue_queue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "title": "Run",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "contradiction",
+                    "register_mismatch",
+                    "check_fail",
+                    "judgement",
+                    "image_read",
+                    "expected_variation"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Field"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cause",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "perf_header_enclosure",
+                    "printed_zero",
+                    "nameplate_vs_spec",
+                    "sync_speed",
+                    "enclosure_naming",
+                    "register_partial",
+                    "other",
+                    "not_applicable",
+                    "rounding",
+                    "formatting",
+                    "partial",
+                    "unit_kw",
+                    "wrong_branch"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cause"
+            }
+          },
+          {
+            "in": "query",
+            "name": "vendor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vendor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue"
+      }
+    },
+    "/register/load": {
+      "post": {
+        "description": "`register-load dev` or a CSV upload (catalog,field,value,source). Sealed rows: CLI only.",
+        "operationId": "register_load_register_load_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_register_load_register_load_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterLoadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Load"
+      }
+    },
+    "/runs": {
+      "post": {
+        "description": "Start a run in this process (COSTS MONEY; the screen confirms first). Refused like `backlog run`.",
+        "operationId": "start_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start"
+      }
+    },
+    "/runs/estimate": {
+      "post": {
+        "description": "`backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow).",
+        "operationId": "estimate_runs_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estimate"
+      }
+    },
+    "/runs/{run_id}": {
+      "get": {
+        "description": "Summary of one run: counts by status, cost, cached share, flags by type and cause (TRD \u00a73).",
+        "operationId": "run_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run"
+      }
+    },
+    "/runs/{run_id}/events": {
+      "get": {
+        "description": "The run's events after line `from` (or Last-Event-ID), then new ones as they are written.",
+        "operationId": "events_runs__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Events"
+      }
+    },
+    "/runs/{run_id}/pause": {
+      "post": {
+        "description": "Start no more sheets; running ones finish (03 \u00a71). Only a run started from the screens.",
+        "operationId": "pause_runs__run_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause"
+      }
+    },
+    "/runs/{run_id}/resume": {
+      "post": {
+        "description": "Resume a paused or interrupted run in this process (COSTS MONEY); refused for paused_budget.",
+        "operationId": "resume_runs__run_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume"
+      }
+    },
+    "/runs/{run_id}/sheets": {
+      "get": {
+        "description": "Sheet rows, newest finished first (Live table; Errors filter = status=error), keyset-paged.",
+        "operationId": "sheets_runs__run_id__sheets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "queued",
+                    "running",
+                    "retrying",
+                    "done",
+                    "error",
+                    "unsupported",
+                    "duplicate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetsPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheets"
+      }
+    },
+    "/sheets/{sheet_id}": {
+      "get": {
+        "description": "One sheet: its fields, every flag and every tool call (Sheet detail).",
+        "operationId": "sheet_sheets__sheet_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "title": "Sheet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet"
+      }
+    },
+    "/sheets/{sheet_id}/pages/{n}.png": {
+      "get": {
+        "description": "Page `n` rendered 1600 px wide (cached after the first request).",
+        "operationId": "page_png_sheets__sheet_id__pages__n__png_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "title": "Sheet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "title": "N",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Page Png"
+      }
+    },
+    "/sheets/{sheet_id}/pages/{n}/boxes": {
+      "get": {
+        "description": "Where `text` is on page `n` (0-1 rectangles, top-left origin); [] when it isn't there.",
+        "operationId": "page_boxes_sheets__sheet_id__pages__n__boxes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "title": "Sheet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "title": "N",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "text",
+            "required": true,
+            "schema": {
+              "title": "Text",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rect"
+                  },
+                  "title": "Response Page Boxes Sheets  Sheet Id  Pages  N  Boxes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Page Boxes"
+      }
+    },
+    "/sheets/{sheet_id}/pdf": {
+      "get": {
+        "description": "The sheet's PDF from this machine (\"open source PDF\" in live mode).",
+        "operationId": "source_pdf_sheets__sheet_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "title": "Sheet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Source Pdf"
+      }
+    },
+    "/sheets/{sheet_id}/trace": {
+      "get": {
+        "description": "The sheet's public trace (TRD \u00a74: keys removed, packet text replaced by its hash).",
+        "operationId": "trace_sheets__sheet_id__trace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sheet_id",
+            "required": true,
+            "schema": {
+              "title": "Sheet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Trace Sheets  Sheet Id  Trace Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trace"
+      }
+    }
+  }
+}

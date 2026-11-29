@@ -42,3 +42,9 @@ repos:
         entry: "blocked: vendor PDFs, .env and SQLite files are never committed"
         language: fail
         files: (\.pdf$|(^|/)\.env$|\.sqlite)
+      - id: web-lint
+        name: web eslint + prettier (07 §9)
+        entry: npm --prefix web run lint
+        language: system
+        pass_filenames: false
+        files: ^web/

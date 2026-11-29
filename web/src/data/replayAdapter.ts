@@ -1,0 +1,152 @@
+// The public replay (02 §5, TRD §6): the recorded run's static files under `replay/`, played back at 1× or
+// 20×, $0, no API. Read-only: every write throws ReadOnlyError and the screens show "Replay: read-only".
+import type { DataAdapter, ExportKind, QueueFilter, StreamOptions } from './adapter';
+import { ReadOnlyError } from './adapter';
+import type { BudgetOut, FeedRow, QueueOut, Rect, RunEvent, RunOut, SheetDetail, SheetsPage } from './types';
+import { isFeedRow } from './types';
+
+/** run.json: GET /runs/{id} plus what the replay needs to stand alone (written by `backlog replay-export`). */
+export interface ReplayRun extends RunOut {
+  replay: {
+    recorded_at: string;
+    duration_s: number;
+    budget: BudgetOut;
+    /** sheet id → page numbers with a render in pages/<id>/<n>.png (the ~40 demo sheets only). */
+    pages: Record<string, number[]>;
+  };
+}
+
+/** A run summary from run.json (the replay's run carries its `replay` block). */
+export function isReplayRun(run: RunOut): run is ReplayRun {
+  return 'replay' in run && typeof (run as { replay?: unknown }).replay === 'object';
+}
+
+type Boxes = Record<string, Rect[]>;
+const REPLAY_TICK_MS = 50; // how often playback catches up with the recording's clock
+
+export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}replay/`): DataAdapter {
+  const cache = new Map<string, Promise<unknown>>();
+  /** Fetched and parsed once; a failed fetch is forgotten so a retry can succeed. */
+  const once = <T>(key: string, load: () => Promise<T>): Promise<T> => {
+    if (!cache.has(key)) {
+      const pending = load();
+      cache.set(key, pending);
+      pending.catch(() => cache.delete(key));
+    }
+    return cache.get(key) as Promise<T>;
+  };
+  const fetchText = async (path: string): Promise<string> => {
+    const r = await fetch(`${base}${path}`);
+    if (!r.ok) throw new Error(`replay file ${path}: ${r.status}`);
+    return r.text();
+  };
+  const fetchJson = <T>(path: string): Promise<T> =>
+    once(path, async () => JSON.parse(await fetchText(path)) as T);
+  const events = (): Promise<RunEvent[]> =>
+    once('events.jsonl', async () =>
+      (await fetchText('events.jsonl'))
+        .split('\n')
+        .filter((line) => line.trim())
+        .map((line) => JSON.parse(line) as RunEvent),
+    );
+  const run = () => fetchJson<ReplayRun>('run.json');
+  let pages: Record<string, number[]> = {};
+  void run()
+    .then((r) => (pages = r.replay.pages))
+    .catch(() => undefined);
+
+  const readOnly = (what: string) => () => Promise.reject(new ReadOnlyError(what));
+
+  return {
+    mode: 'replay',
+    defaultRunId: async () => (await run()).id,
+    getRun: async () => run(),
+    async getSheets(_runId, opts = {}): Promise<SheetsPage> {
+      const latest = new Map<number, FeedRow>();
+      for (const e of await events()) {
+        if (e.type === 'sheet_done' && isFeedRow(e.row)) {
+          latest.delete(e.row.id); // a retried sheet moves to its newest place (plan D14)
+          latest.set(e.row.id, e.row);
+        }
+      }
+      const rows = [...latest.values()].reverse().filter((r) => !opts.status || r.status === opts.status);
+      return { rows, next_cursor: null };
+    },
+    getSheet: (sheetId) => fetchJson<SheetDetail>(`sheets/${sheetId}.json`),
+    async getQueue(_runId, filter: QueueFilter = {}): Promise<QueueOut> {
+      return filterQueue(await fetchJson<QueueOut>('queue.json'), filter);
+    },
+    getBudget: async () => (await run()).replay.budget,
+    getCorpora: async () => [],
+    streamEvents(_runId, onEvent, opts: StreamOptions = {}) {
+      // Paced by the wall clock, not by chained gaps: each tick sends every event whose `t` the recording
+      // has reached, so timer lateness never adds up and 20× is 20× even where events are ms apart.
+      let stopped = false;
+      let timer: ReturnType<typeof setInterval> | undefined;
+      const speed = opts.speed ?? 1;
+      events().then(
+        (all) => {
+          if (stopped) return;
+          let i = opts.from ?? 0;
+          const t0 = all[i]?.t ?? 0;
+          const started = Date.now();
+          const tick = () => {
+            const reached = t0 + ((Date.now() - started) / 1000) * speed;
+            while (!stopped && i < all.length && all[i]!.t <= reached) {
+              i += 1; // first, so a throwing handler can't make the next tick send the same event again
+              onEvent(all[i - 1]!, i); // ids are line numbers, as in the live stream
+            }
+            if (i >= all.length && timer) clearInterval(timer);
+          };
+          tick();
+          if (i < all.length) timer = setInterval(tick, REPLAY_TICK_MS);
+        },
+        (error: unknown) => opts.onError?.(`replay events can't be read: ${String(error)}`),
+      );
+      return () => {
+        stopped = true;
+        if (timer) clearInterval(timer);
+      };
+    },
+    pageUrl: (sheetId, page) =>
+      pages[String(sheetId)]?.includes(page) ? `${base}pages/${sheetId}/${page}.png` : null,
+    async boxes(sheetId, page, text) {
+      try {
+        return (await fetchJson<Boxes>(`boxes/${sheetId}/${page}.json`))[text] ?? [];
+      } catch {
+        return []; // no precomputed boxes: no box (never a guess)
+      }
+    },
+    exportUrl: (_runId: string, _kind: ExportKind) => null,
+    sourcePdfUrl: (_sheetId, sourceUrl) => sourceUrl,
+    estimate: readOnly('an estimate'),
+    startRun: readOnly('starting a run'),
+    pause: readOnly('pausing'),
+    resume: readOnly('resuming'),
+    resolveFlag: readOnly('resolving a flag'),
+    loadRegister: readOnly('loading a register'),
+  };
+}
+
+/** The live API's queue filters, applied to the recorded queue (counts recomputed per cause and type). */
+export function filterQueue(queue: QueueOut, filter: QueueFilter): QueueOut {
+  const groups = queue.groups
+    .filter((g) => !filter.type || g.type === filter.type)
+    .map((g) => {
+      const causes = g.causes
+        .filter((c) => !filter.cause || c.cause === filter.cause)
+        .map((c) => {
+          const items = c.items.filter((i) => !filter.field || i.field === filter.field);
+          return {
+            ...c,
+            items,
+            n_items: items.length,
+            sheets_with_cause: new Set(items.map((i) => i.sheet_id)).size,
+          };
+        })
+        .filter((c) => c.n_items > 0);
+      return { ...g, causes, n_items: causes.reduce((n, c) => n + c.n_items, 0) };
+    })
+    .filter((g) => g.n_items > 0);
+  return { ...queue, groups, n_items: groups.reduce((n, g) => n + g.n_items, 0) };
+}

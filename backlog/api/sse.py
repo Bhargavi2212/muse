@@ -52,7 +52,8 @@ async def events(
             raise not_found(f"run {run_id}")
     finally:
         store.close()  # the stream opens its own connection; none is held by a dependency
-    after = from_id if from_id is not None else (last_event_id or 0)
+    # a reconnect sends Last-Event-ID and keeps the first URL's `from`: the header is the newer position
+    after = last_event_id if last_event_id is not None else (from_id or 0)
     path = runner.events_path(settings.runs_dir, run_id)
     ended = await asyncio.to_thread(ended_at, path)
     if ended is not None and after >= ended:

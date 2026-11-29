@@ -170,6 +170,9 @@ def test_http_route_streams_and_honours_last_event_id(
     again = client.get(f"/runs/{RUN}/events", headers={"Last-Event-ID": "2"})
     assert [i for i, _ in _parse(again.text.split("\n\n"))] == [3]
     assert [i for i, _ in _parse(client.get(f"/runs/{RUN}/events?from=1").text.split("\n\n"))] == [2, 3]
+    # review U6: a reconnect keeps the first URL's ?from= and adds Last-Event-ID; the header wins
+    both = client.get(f"/runs/{RUN}/events?from=0", headers={"Last-Event-ID": "2"})
+    assert [i for i, _ in _parse(both.text.split("\n\n"))] == [3]
     assert client.get("/runs/nope/events").status_code == 404
     # review U3: after the last line of a finished run, 204 makes EventSource stop reconnecting
     assert client.get(f"/runs/{RUN}/events", headers={"Last-Event-ID": "3"}).status_code == 204

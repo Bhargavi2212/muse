@@ -1,4 +1,4 @@
-# 07 §9: backend lint, types, tests (data tests skipped) + secret scan. Web jobs are added in Phase 3.
+# 07 §9: backend lint, types, tests (data tests skipped) + secret scan; web lint, types, tests, build (Phase 3).
 name: ci
 
 on:
@@ -21,6 +21,43 @@ jobs:
         run: uv run mypy
       - name: Tests (no PHASE0_DIR data in CI)
         run: uv run pytest -q -m "not data"
+
+  web:
+    # 07 §7, §9 (Phase 3 U6): lint, types, unit tests, build, and the API types must match the backend.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc # Node 26, as on the build machine
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+      - name: Install
+        run: |
+          uv sync --locked
+          cd web && npm ci
+      - name: API types are current (models.py → openapi.json → src/types/api.ts)
+        run: |
+          uv run python -m backlog.api.openapi web/openapi.json
+          (cd web && npm run gen:api)
+          git diff --exit-code -- web/openapi.json web/src/types/api.ts
+      - name: Lint
+        working-directory: web
+        run: |
+          npx eslint .
+          npx prettier --check .
+      - name: Types
+        working-directory: web
+        run: npx tsc --noEmit
+      - name: Tests
+        working-directory: web
+        run: npx vitest run
+      - name: Build (live and replay)
+        working-directory: web
+        run: |
+          npx vite build
+          npx vite build --mode replay
 
   secrets:
     runs-on: ubuntu-latest
