@@ -87,7 +87,7 @@ def test_constants() -> None:
     assert config.ERROR_COST_USD == 0.001
     assert config.CONCURRENCY == 32 and config.EVAL_DEV_CONCURRENCY == 8
     assert config.TIMEOUT_S == 90 and config.MAX_TOOL_TURNS == 6
-    assert config.EST_USD_PER_SHEET == 0.00100 and config.ESTIMATE_MARGIN == 1.10
+    assert config.EST_USD_PER_SHEET == 0.0014 and config.ESTIMATE_MARGIN == 1.10
     assert (config.PRICE_IN, config.PRICE_CACHED, config.PRICE_OUT) == (0.10e-6, 0.004e-6, 0.50e-6)
 
 

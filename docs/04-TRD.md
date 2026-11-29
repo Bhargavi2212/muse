@@ -140,7 +140,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 ## 5. Budget and reliability
 - Prices: input $0.10/M, cached input $0.004/M, output $0.50/M (reasoning counted in output).
 - Ledger opens at the Phase 0 spend, $0.1576. **Hard stop $8.00** in `ember.py`; estimate before every run (§3, ×1.10 margin); at the stop the run pauses and can't resume.
-- **Spend:** $0.29 by Nov 28 14:00 (Phase 0 + eval-dev runs). **Still planned:** trial 100 $0.10 · full run 3,433 ≈ $3.30 (agent-v4 $0.00096/sheet) · sealed $0 (scores full-run outputs) · cross-vendor ~100 $0.10 · register explanations (P1) $0.10 · computer-use clip ≈ $0.10 · demo reruns $0.20 · spare $0.30 → **≈ $4.20 + $0.29 = ≈ $4.49; ≈ $3.50 headroom; pumps TBD after the data hunt**. Estimates use `EST_USD_PER_SHEET = 0.00100`.
+- **Spend:** $0.29 by Nov 28 14:00 (Phase 0 + eval-dev runs). **Still planned:** trial 100 $0.10 · full run 3,433 ≈ $4.77 (agent-v4.1 corpus re-trial $0.00139/sheet; limit $5.50, Bhargavi Nov 29) · sealed $0 (scores full-run outputs) · cross-vendor ~100 $0.10 · register explanations (P1) $0.10 · computer-use clip ≈ $0.10 · demo reruns $0.20 · spare $0.30 → **≈ $4.20 + $0.29 = ≈ $4.49; ≈ $3.50 headroom; pumps TBD after the data hunt**. Estimates use `EST_USD_PER_SHEET = 0.0014`.
 - 90 s timeout; retry 429/500/503 with Retry-After; two hangs in a row → sheet status=error, retried at the end; every hang recorded as billed at **$0.002** (Phase 0 used $0.001; raised on purpose, agent calls are larger).
 - Concurrency 32 (rate limit 3,000 RPM; ~4 s per sheet → ~8 sheets/s → full run ~7 min). Back off on 429s.
 

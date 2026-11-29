@@ -58,7 +58,7 @@ Built and tested: `config.Settings`, `errors`, `models` (`SheetResult`, `ToolCal
 ### U8. CLI (L5)  `feat(cli)`
 - `backlog run --corpus baldor|dev | --folder <path> [--trial N --seed S --include-dc K --exclude-sealed --exclude-dev] [--resume RUN_ID] [--concurrency N] [--yes]`, `backlog status [RUN_ID]`, `backlog export RUN_ID`, `backlog register-load …`, `backlog register-compare RUN_ID`, `backlog eval-sealed --run RUN_ID`.
 - `run` prints sheets found (AC / DC-or-unclear / duplicates / unsupported / register rows matched), the estimate (`n × EST_USD_PER_SHEET × 1.10`) and budget left, then asks `y/N` (skip with `--yes`). Refuses (`DirtyTree`, exit 6) with uncommitted changes in `backlog/`, or if `PROMPT_VERSION` ≠ the version tagged `agent-v4`.
-- **`EST_USD_PER_SHEET = 0.00100`** (agent-v4 measured $0.00096 over 3 dev runs, rounded up).(Docs already updated.)
+- **`EST_USD_PER_SHEET = 0.0014`** (agent-v4.1 corpus re-trial measured $0.00139/sheet, rounded up; was 0.00100 at agent-v4; Bhargavi Nov 29).
 - Tests: CliRunner for each command's happy path and its refusal path (exit codes per 07 §4).
 
 ### U9. eval-sealed (L4)  `feat(eval)`
@@ -79,7 +79,7 @@ Built and tested: `config.Settings`, `errors`, `models` (`SheetResult`, `ToolCal
 ## 5. Done when
 1. 07 §11 for every unit; CI green on push; every test named above exists.
 2. R1: resume made zero repeat calls for done sheets (api_calls); DC + AC inspection verdict written to GATES.
-3. R2: status done (or every error sheet listed with its trace, errors ≤ 2%); **R2 spend ≤ $4.00**; ledger total matches Meta's Usage page within a few cents (Bhargavi checks).
+3. R2: status done (or every error sheet listed with its trace, errors ≤ 2%); **R2 spend ≤ $5.50** (Bhargavi, Nov 29; projected ≈ $4.77); ledger total matches Meta's Usage page within a few cents (Bhargavi checks).
 4. R3: `eval/sealed_results.md`, `eval/sealed.lock` and the key file committed; numbers reported as they are.
 5. R4: register compare done; CCPX18346T's register_mismatch is in the queue.
 6. Exports open: maximo.csv in Excel, register.xlsx, report.md.
@@ -90,7 +90,7 @@ FastAPI endpoints and the web app (Phase 3; the store's query helpers are built 
 
 ## 7. Ask Bhargavi (don't decide) if
 - R1 shows any DC or AC problem (a prompt change is a new version and needs her go).
-- R2's estimate exceeds $4.00, or errors exceed 2% of sheets.
+- R2's estimate exceeds $5.50, or errors exceed 2% of sheets.
 - Sealed accuracy differs from dev (96.9%) by more than 3 points: report it; **tuning after the seal is not allowed**.
 - Anything here contradicts the docs or the Phase 1 code.
 

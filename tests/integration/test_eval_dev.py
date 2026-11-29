@@ -76,7 +76,7 @@ def test_dry_run_makes_no_api_call(workspace: config.Settings, monkeypatch: pyte
     result = _invoke("--dry-run")
     assert result.exit_code == 0, result.output
     assert "2 dev sheets" in result.output and "dry run: no API call made" in result.output
-    assert "estimate $0.0022" in result.output
+    assert "estimate $0.0031" in result.output
     assert not workspace.runs_dir.exists()
     assert (
         not workspace.store_path.exists() and not workspace.logs_dir.exists()

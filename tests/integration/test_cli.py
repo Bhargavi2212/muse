@@ -84,7 +84,7 @@ def _store(settings: config.Settings) -> Store:
 def test_run_full_corpus_prints_counts_and_stores_the_run(ws: config.Settings) -> None:
     result = _cli("run", "--corpus", "baldor", "--yes", "--concurrency", "2")
     assert result.exit_code == 0, result.output
-    assert "found 5 | AC list 3 | DC-or-unclear 2" in result.output and "estimate $0.0055" in result.output
+    assert "found 5 | AC list 3 | DC-or-unclear 2" in result.output and "estimate $0.0077" in result.output
     run = _store(ws).run("full-abc1234")
     assert run is not None and run["status"] == "done" and run["n_sheets"] == 5
     assert (ws.runs_dir / "full-abc1234" / "events.jsonl").is_file()  # plan [D] Q19

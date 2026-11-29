@@ -40,7 +40,7 @@ PROGRESS_EVERY = 50  # plan B2: one progress line per 50 finished sheets
 SANITY_AFTER = 200  # plan B3: check once, after the first 200 sheets of a run
 SANITY_MAX_ERROR_RATE = 0.05  # plan B3
 SIGINT_DEBOUNCE_S = 1.5  # Windows delivers one Ctrl+C to uv and to Python: one press, two signals
-SANITY_MAX_USD_PER_SHEET = 0.0015  # plan B3 (agent-v4 measured $0.00096; 1.5x leaves room for image pages)
+SANITY_MAX_USD_PER_SHEET = 0.0020  # Bhargavi, Nov 29: agent-v4.1 re-trial $0.00139/sheet (plan B3: $0.0015)
 RUNNABLE = ("queued", "running", "retrying", "error")  # 03 §1: what a (resumed) run still has to do
 BALDOR = "Baldor"  # vendor of manifest (corpus) sheets; folder sheets: "" (plan Q18)
 
