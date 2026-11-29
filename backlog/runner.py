@@ -28,7 +28,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
-from backlog import agent, corpus, ember, flag_filters, intake, normalise, register
+from backlog import agent, corpus, ember, flag_filters, intake, normalise, pages, register
 from backlog.errors import BudgetStop, ConfigError
 from backlog.events import Bus, Clock, Notices, SheetRow
 from backlog.models import ApiCallRow, CodeFlag, FieldRow, RunStatus, SheetRef, SheetResult, ToolCall
@@ -64,7 +64,8 @@ class Finished:
     def page_texts(self) -> list[str]:
         """The page texts Ember saw (layout packet), read once per sheet."""
         if self._pages is None:
-            self._pages = intake.page_texts(intake.packet_text(self.ref.pdf))
+            with pages.PDFIUM_LOCK:  # pdfium isn't thread-safe: the API runs a run beside its page routes
+                self._pages = intake.page_texts(intake.packet_text(self.ref.pdf))
         return self._pages
 
 
@@ -222,11 +223,17 @@ class Runner:
             return
         if now - self._first_sigint < SIGINT_DEBOUNCE_S:
             return  # the same key press, delivered twice
+        self.cancel_running("second Ctrl+C")
+
+    def cancel_running(self, why: str = "API shutdown") -> None:
+        """Cancel the running sheets; each in-flight call is recorded as a billed hang (ember.py)."""
         log.warning(
-            "second Ctrl+C: cancelling %d running sheets (each in-flight call is billed as a hang)",
+            "%s: cancelling %d running sheets (each in-flight call is billed as a hang)",
+            why,
             sum(not t.done() for t in self._tasks),
             extra={"event": "cancel"},
         )
+        self.pause(why)
         for task in self._tasks:
             task.cancel()
 

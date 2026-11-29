@@ -206,13 +206,11 @@ def eval_sealed_command(
 @app.command("serve")
 def serve_command(port: int = typer.Option(8000, "--port", help="Port on 127.0.0.1.")) -> None:
     """Start the local API for the web screens on 127.0.0.1 (never another interface; Phase 3 spec §2)."""
-    import uvicorn
-
-    from backlog.api.app import HOST, create_app
+    from backlog.api.serve import serve
 
     settings = config.get_settings()
     setup_logging(log_dir=settings.data_dir / "logs", run_id="api")
-    uvicorn.run(create_app(settings), host=HOST, port=port)
+    serve(settings, port)
 
 
 @app.command("backfill-sheet-info")

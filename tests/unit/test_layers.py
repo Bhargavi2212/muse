@@ -40,6 +40,7 @@ LAYERS: dict[str, int] = {
     "register": 4,
     "commands": 4,
     "runner": 4,
+    "run_control": 4,
     "exports": 4,
     "evals": 4,
     "baseline": 4,

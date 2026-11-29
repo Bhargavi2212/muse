@@ -64,6 +64,7 @@ async def events(
         settings.store_path,
         after=after,
         is_disconnected=request.is_disconnected,
+        should_stop=lambda: bool(getattr(request.app.state, "shutting_down", False)),
     )
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
     return StreamingResponse(stream, media_type="text/event-stream", headers=headers)
@@ -78,6 +79,7 @@ async def stream_events(
     poll_s: float = POLL_S,
     heartbeat_s: float = HEARTBEAT_S,
     clock: Callable[[], float] = time.monotonic,
+    should_stop: Callable[[], bool] = lambda: False,
 ) -> AsyncIterator[str]:
     """SSE messages for the events after line `after`; follows the file until it ends on a final status."""
     store = Store.open(store_path, readonly=True)
@@ -113,7 +115,7 @@ async def stream_events(
                 continue  # more of the file is waiting: read it before anything else
             if status in FINAL_STATUSES and not partial:
                 return
-            if await is_disconnected():
+            if should_stop() or await is_disconnected():  # the API is shutting down, or the client left
                 return
             if clock() - last_sent >= heartbeat_s:
                 yield ": heartbeat\n\n"

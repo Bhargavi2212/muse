@@ -11,15 +11,14 @@ import json
 import random
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from backlog import config, corpus, ember, exports, intake, register, runner, sheet_info
+from backlog import config, corpus, ember, exports, intake, register, run_control, runner, sheet_info
 from backlog.errors import BudgetStop, ConfigError, DirtyTree
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
-from backlog.models import SheetRef
+from backlog.models import Selection, SheetRef
 from backlog.store import Store, describe_commits, open_store
 
 Echo = Callable[[str], None]
@@ -76,17 +75,6 @@ def require_clean(repo: Path) -> str:
 
 
 # --- choosing sheets (spec U3, U8) --------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Selection:
-    """What a new run would process, and how it was chosen (printed before y/N)."""
-
-    corpus: str
-    refs: list[SheetRef]
-    missing: list[str]
-    check_motor: bool
-    trial: str
-
-
 def select(
     settings: config.Settings,
     *,
@@ -207,31 +195,8 @@ def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Ec
     """
     store = open_store(settings)
     try:
-        run = store.run(run_id)
-        if run is None:
-            raise ConfigError(f"no run {run_id} in the store")
-        if run["status"] == "paused_budget":
-            raise BudgetStop(f"run {run_id} stopped at the budget limit; it can't be resumed (03 §1)")
-        if run["prompt_version"] != config.PROMPT_VERSION:  # one run, one prompt (agent-v4.1 review)
-            raise ConfigError(
-                f"{run_id} was made with {run['prompt_version']}; this code is {config.PROMPT_VERSION}: "
-                "start a new run"
-            )
-        if _intake_unfinished(store, run):
-            raise ConfigError(
-                f"intake of {run_id} did not finish (stopped while storing its sheets, no API call made): "
-                "run the original `backlog run ...` command again"
-            )
-        manifests = intake.load_manifests(
-            settings.require("corpus_manifest"), settings.require("dc_manifest")
-        )
-        refs = {
-            s["id"]: SheetRef(
-                s["catalog_file"], Path(s["path"]), intake.manifest_motor_type(s["catalog_file"], manifests)
-            )
-            for s in store.sheets(run_id)
-            if s["status"] != "unsupported"
-        }
+        refs = run_control.resume_refs(settings, store, run_id)  # the screens' resume refuses the same way
+        run = store.run(run_id) or {}
         echo(
             f"resuming {run_id}: "
             f"{sum(1 for s in store.sheets(run_id) if s['status'] in runner.RUNNABLE)} sheets to do"
@@ -247,9 +212,8 @@ def resume(settings: config.Settings, run_id: str, *, concurrency: int, echo: Ec
 
 
 def _intake_unfinished(store: Store, run: dict[str, Any]) -> bool:
-    """A run row whose sheets were never all stored (prepare sets n_found last) and that spent nothing."""
-    calls = store.conn.execute("SELECT COUNT(*) FROM api_calls WHERE run_id = ?", (run["id"],)).fetchone()[0]
-    return bool(run["n_found"] == 0 and calls == 0)
+    """See run_control.intake_unfinished."""
+    return run_control.intake_unfinished(store, run)
 
 
 def _open_readonly(settings: config.Settings, run_id: str) -> Store:

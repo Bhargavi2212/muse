@@ -113,11 +113,11 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /corpora | prepared corpora with sheet counts (baldor 3,433; dev 26; xvendor ~100, 49 keyed) |
-| POST | /runs/estimate | {corpus or folder} → found, AC / DC-or-unclear / not a motor datasheet, duplicates, with/without text, register rows matched, est $, budget left |
-| POST | /runs | start {corpus or folder, concurrency, trial_n?} → run id (refuses over budget) |
+| POST | /runs/estimate | {corpus: baldor|dev, or folder: a local path; trial_n?} → run id, found, AC list / DC-or-unclear / in no manifest, not a motor datasheet, duplicates, missing, with/without text, register rows matched, sheets, est $, budget left, over_budget: `backlog run`'s formulas; the PDF scan is cached in DATA_DIR/cache/scan.json (the first one of a corpus is slow; Phase 3 plan D18) |
+| POST | /runs | start {corpus or folder, concurrency, trial_n?} → 202 + run id; the run runs in the API process on its own thread (one at a time). 409, like `backlog run`: uncommitted backlog/ or frozen files changed, estimate over the budget left, the run exists, another process holds the ledger lock. Every POST needs the header `X-Backlog: 1` and, when the browser sends an Origin, one on this machine (403 otherwise: no other website can start or resume a run). Stopping `backlog serve` pauses, then cancels, its run |
 | GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
 | GET | /runs/{id}/events?from=n | SSE tailing the run's events.jsonl; each message's `id` is its line number, and `from` (or the Last-Event-ID header) resumes after that line, nothing lost or repeated (Phase 3 U3: `t` can't mark a resume point, a sheet_done and its cost event share one); `sheet_done` enriched to a FeedRow from the store (values + agent trail, plan D7); heartbeat every 15 s; ends after a final status: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}`, `notice {kind: slow|rate_limited|retrying|recovered, detail, sheet_id}` (03 §7 banners, plan D12) |
-| POST | /runs/{id}/pause · /resume | resume refused when status=paused_budget |
+| POST | /runs/{id}/pause · /resume | pause: a run started from the screens (409 otherwise; a CLI run pauses with Ctrl+C); resume: the same refusals as `run --resume` (409 for paused_budget) |
 | GET | /runs/{id}/sheets?status=&cursor=&limit= | FeedRows, newest finished first, keyset-paged (`next_cursor`); Live table + Errors filter |
 | GET | /sheets/{id} | fields, flags, agent timeline (tool_calls), cost |
 | GET | /sheets/{id}/pages/{n}.png | page render, 1600 px wide (pypdfium2; cached at DATA_DIR/pages/<sha>/<n>.png) |
@@ -125,7 +125,8 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /sheets/{id}/pdf | the sheet's PDF from this machine (live only; replay links to `sheets.source_url`, Phase 3 plan D15) |
 | GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
 | GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags as **items** (one per sheet + field + type + value pair; Page B lists every other page), grouped type → cause with item counts and pattern counts (sheets with the cause / done sheets); each item carries the linked open register_mismatch, the enclosure meanings (normalise) and, for check_fail, the recorded check results (Phase 3 plan D3, D4, D11) |
-| POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → status + one audit row (Skip is UI-only) |
+| POST | /register/load | form `source=dev`, or `source=csv` + a file (`catalog,field,value,source`); sealed rows only via the CLI (no HTTP path; a CSV with source "sealed" is refused) |
+| POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → resolves the flag's queue item (every open flag with the same sheet, field, type and value pair, plan D3), one audit row per flag; 409 if not open (Skip is UI-only) |
 | GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued files go to `exports/<run>/with-queued/` (plan D2) |
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |

@@ -33,7 +33,7 @@ Checked before writing (free, no API; on the R2 store `full-42060e7`, read-only)
 | D15 | Source PDF link | `sheets.source_url` added and filled by the backfill from `phase0/cc/index` (the URL Phase 0 fetched each PDF from); 05 updated. Live: "open source PDF" serves the local file (`GET /sheets/{id}/pdf`, never in replay); replay: link to `source_url` only. |
 | D16 | Dependencies | Each its own `chore(deps)` commit with the reason: Python fastapi, uvicorn, python-multipart, pillow; web stack in U5. **CI pins Node 26** (= this machine). |
 | D17 | Store size | New L2 module `backlog/queries.py` for the read-only API queries (queue items, feed rows, sheet detail, run stats); 07 §1.1 tree updated. Writes stay in `store.py`. |
-| D18 | Slow estimate | `/runs/estimate` scans every PDF once per corpus (hash + text layer) and caches the result in `DATA_DIR/cache/estimate-<corpus>.json` keyed by the manifests' and folder's mtimes; the Start screen shows "Scanning N PDFs…" until it's back. |
+| D18 | Slow estimate | `/runs/estimate` scans every PDF once (hash + text layer) and caches it in `DATA_DIR/cache/scan.json`, one entry per PDF keyed by path, size and mtime (as built, U5: any corpus or folder reuses it); the Start screen shows "Scanning N PDFs…" until it's back. |
 | D19 | Schedule | **Option A:** Phase 3 runs into **Monday Nov 30 midday**; Phase 4 shifts by half a day; nothing cut. 06 and GATES updated in the plan commit. |
 
 ---

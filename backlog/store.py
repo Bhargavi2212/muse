@@ -427,41 +427,46 @@ class Store:
         accept → Ember's chosen value; other → the other value; edit → `value`; not_in_doc → "".
         Skip is not a call: it changes nothing and writes no audit row.
         """
+        self.resolve_flags([flag_id], action, value)
+
+    def resolve_flags(self, flag_ids: Sequence[int], action: ResolveAction, value: str | None = None) -> None:
+        """Resolve a queue item (Phase 3 plan D3: flags of one sheet + field with the same value pair) in one
+        transaction: each flag gets its status and exactly one audit row, all with the field's value from
+        before the item was resolved. Refused as a whole if any flag isn't open or they differ in sheet,
+        field or values."""
+        if action == "edit" and value is None:
+            raise BacklogError("edit needs a value")
         with self.tx() as c:
-            flag = c.execute("SELECT * FROM flags WHERE id = ?", (flag_id,)).fetchone()
-            if flag is None or flag["status"] != "open":
-                raise BacklogError(f"flag {flag_id} is not an open queued flag")
-            if action == "edit" and value is None:
-                raise BacklogError("edit needs a value")
-            choice = {
-                "accept": flag["chosen_value"],
-                "other": flag["other_value"],
-                "edit": value,
-                "not_in_doc": "",
+            flags = [c.execute("SELECT * FROM flags WHERE id = ?", (i,)).fetchone() for i in flag_ids]
+            if not flags or any(f is None or f["status"] != "open" for f in flags):
+                raise BacklogError(f"flags {list(flag_ids)} are not all open queued flags")
+            shape = {
+                (f["sheet_id"], f["field"], f["type"], f["chosen_value"], f["other_value"]) for f in flags
             }
-            after = str(choice[action])
-            key = (flag["sheet_id"], flag["field"])
+            if len(shape) != 1:
+                raise BacklogError(f"flags {list(flag_ids)} are not one queue item")
+            first = flags[0]
+            after = str({"accept": first["chosen_value"], "other": first["other_value"], "edit": value,
+                         "not_in_doc": ""}[action])  # fmt: skip
+            key = (first["sheet_id"], first["field"])
             field = c.execute("SELECT value_raw FROM fields WHERE sheet_id = ? AND field = ?", key).fetchone()
             before = field["value_raw"] if field else None
             ts = now()
-            resolved = {
-                "status": ACTION_STATUS[action],
-                "resolved_at": ts,
-                "value_before": before,
-                "value_after": after,
-            }
-            _update(c, "flags", resolved, "id = ?", flag_id)
+            for f in flags:
+                resolved = {"status": ACTION_STATUS[action], "resolved_at": ts, "value_before": before,
+                            "value_after": after}  # fmt: skip
+                _update(c, "flags", resolved, "id = ?", f["id"])
+                _insert(c, "audit", {"ts": ts, "flag_id": f["id"], "action": action, "before": before,
+                                     "after": after})  # fmt: skip
             if field is not None:  # plan U5 (U1 review): value_norm re-derived from the resolved value
-                norm, _unit = normalise_value(flag["field"], after)
-                values = {"value_raw": after, "value_norm": norm}
-                _update(c, "fields", values, "sheet_id = ? AND field = ?", *key)
-                derived = derived_sheet_columns(flag["field"], after)
+                norm, _unit = normalise_value(first["field"], after)
+                _update(
+                    c, "fields", {"value_raw": after, "value_norm": norm}, "sheet_id = ? AND field = ?", *key
+                )
+                derived = derived_sheet_columns(first["field"], after)
                 if derived:
-                    _update(c, "sheets", derived, "id = ?", flag["sheet_id"])
-            _insert(
-                c, "audit", {"ts": ts, "flag_id": flag_id, "action": action, "before": before, "after": after}
-            )
-            _refresh_states(c, flag["sheet_id"])
+                    _update(c, "sheets", derived, "id = ?", first["sheet_id"])
+            _refresh_states(c, first["sheet_id"])
 
     # --- money ----------------------------------------------------------------------------------------------
     def add_api_call(self, row: ApiCallRow, *, sheet_id: int | None = None) -> None:

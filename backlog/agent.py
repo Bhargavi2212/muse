@@ -20,7 +20,7 @@ from typing import Literal, cast
 
 import jsonschema
 
-from backlog import config, ember, intake
+from backlog import config, ember, intake, pages
 from backlog.errors import BudgetStop, ConfigError, EmberError, SchemaError
 from backlog.models import AgentFinal, SheetResult, ToolCall, Usage
 from backlog.prompt import build_instructions
@@ -163,7 +163,8 @@ async def _converse(
     on_tool_call: OnToolCall | None = None,
 ) -> None:
     """The TRD §2.1 loop; fills `state`. EmberError ends it with state.error; anything else propagates."""
-    packet = intake.packet_text(pdf)
+    with pages.PDFIUM_LOCK:  # intake's agent-v4.1 path uses pdfium, which isn't thread-safe (Phase 3 U4)
+        packet = intake.packet_text(pdf)
     sheet_sha = intake.sha256(pdf)
     inputs: list[object] = [{"role": "user", "content": [
         {"type": "input_text", "text": config.PACKET_TEXT_PREFIX + packet},

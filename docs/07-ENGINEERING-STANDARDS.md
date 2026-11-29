@@ -49,13 +49,14 @@ datasheet-backlog/
 │  ├─ agent.py                  one sheet: request loop → SheetResult
 │  ├─ register.py               load + compare rules (TRD §2.5–2.6)
 │  ├─ runner.py                 async pool, pause/resume, events
+│  ├─ run_control.py            runs started from the screens: estimate, resume checks, run thread (L4; Phase 3 U5)
 │  ├─ events.py                 event types + bus + events.jsonl writer
 │  ├─ exports.py                register CSV/XLSX, Maximo CSV, queue CSV, report, public trace
 │  ├─ evals/                    eval_dev.py  eval_sealed.py  eval_xvendor.py  flag_sample.py  report.py
 │  ├─ baseline/                 template_parser.py (Phase 4)
 │  ├─ computer/                 driver.py (Phase 5, TRD §8)
 │  ├─ replay.py                 static replay export (TRD §6)
-│  ├─ api/                      app.py (FastAPI factory)  routes_runs.py  routes_sheets.py  routes_pages.py  routes_queue.py  routes_exports.py  sse.py
+│  ├─ api/                      app.py (FastAPI factory)  routes_runs.py  routes_sheets.py  routes_pages.py  routes_queue.py  routes_exports.py  routes_control.py  sse.py  serve.py
 │  └─ cli.py                    Typer app: every command in TRD §1.2
 ├─ web/                         React app (§7)
 ├─ tests/

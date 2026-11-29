@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 MotorType = Literal["AC", "DC", "unknown"]
 CheckOutcome = Literal["PASS", "FAIL", "REVIEW", "SKIP"]
@@ -196,6 +196,17 @@ class SheetRef:
     def on_dc_list(self) -> bool:
         """In the DC-or-unclear manifest (trial selection's DC pool, plan U3)."""
         return self.motor_type_fallback == "unknown"
+
+
+@dataclass(frozen=True)
+class Selection:
+    """What a new run would process, and how it was chosen (printed before y/N; Phase 2 U8)."""
+
+    corpus: str
+    refs: list[SheetRef]
+    missing: list[str]
+    check_motor: bool
+    trial: str
 
 
 @dataclass(frozen=True)
@@ -483,3 +494,59 @@ class CorpusOut(ApiModel):
     label: str
     n_sheets: int
     description: str
+
+
+class EstimateIn(ApiModel):
+    """A corpus (baldor, dev) or a local folder path (plan D5), optionally a trial of N sheets."""
+
+    corpus: Literal["baldor", "dev"] | None = None
+    folder: str | None = None
+    trial_n: int | None = None
+
+
+class EstimateOut(ApiModel):
+    """The Start screen's "Before you start" panel: `backlog run`'s numbers + text-layer counts."""
+
+    run_id: str
+    found: int
+    ac_list: int
+    dc_or_unclear: int
+    in_no_manifest: int
+    duplicates: int
+    unsupported: int
+    missing: int
+    register_matched: int
+    with_text: int
+    without_text: int
+    n_sheets: int
+    est_usd: float
+    left_usd: float
+    over_budget: bool
+
+
+class StartIn(EstimateIn):
+    concurrency: int = Field(default=32, ge=1, le=64)  # config.CONCURRENCY; 0 would never start a sheet
+
+
+class RunActionOut(ApiModel):
+    run_id: str
+    message: str
+
+
+class ResolveIn(ApiModel):
+    action: ResolveAction
+    value: str | None = None
+
+
+class ResolveOut(ApiModel):
+    """The queue item's flags, all resolved (plan D3), and the field's value now."""
+
+    flag_ids: list[int]
+    status: FlagStatus
+    value_after: str
+
+
+class RegisterLoadOut(ApiModel):
+    source: str
+    rows: int
+    catalogs: int

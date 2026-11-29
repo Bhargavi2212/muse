@@ -350,10 +350,13 @@ def test_register_note_names_the_source_holding_that_value(
 def test_serve_binds_to_localhost_only(monkeypatch: pytest.MonkeyPatch, settings: config.Settings) -> None:
     from typer.testing import CliRunner
 
+    from backlog.api.serve import SafeServer
     from backlog.cli import app
 
     seen: dict[str, Any] = {}
-    monkeypatch.setattr("uvicorn.run", lambda application, **kw: seen.update(kw))
+    monkeypatch.setattr(
+        SafeServer, "run", lambda self: seen.update(host=self.config.host, port=self.config.port)
+    )
     config.use_settings(settings)
     assert CliRunner().invoke(app, ["serve", "--port", "8123"]).exit_code == 0
     assert seen == {"host": "127.0.0.1", "port": 8123}
