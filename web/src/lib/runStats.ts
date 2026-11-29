@@ -2,6 +2,13 @@
 import type { LiveRow } from '../hooks/useRunFeed';
 import type { FeedState } from '../hooks/useRunFeed';
 
+/** A run's corpus in words (Live run title, Export title). */
+export const CORPUS_LABEL: Record<string, string> = {
+  baldor: 'Baldor motors',
+  dev: 'Dev set',
+  folder: 'Folder',
+};
+
 export interface RunStats {
   done: number;
   errors: number;

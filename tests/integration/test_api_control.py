@@ -41,6 +41,7 @@ def test_estimate_matches_the_cli_and_is_cached(
     assert (est["found"], est["ac_list"], est["dc_or_unclear"], est["n_sheets"]) == (5, 3, 2, 5)
     assert round(est["est_usd"], 4) == 0.0077 and est["run_id"] == RUN and not est["over_budget"]
     assert (est["with_text"], est["without_text"], est["duplicates"]) == (5, 0, 0)
+    assert (est["usd_per_sheet"], est["margin"]) == (0.0014, 1.10)  # the screen shows the formula
     calls: list[str] = []
     real = intake.info
     monkeypatch.setattr(intake, "info", lambda pdf: calls.append(pdf.name) or real(pdf))
@@ -54,6 +55,8 @@ def test_start_runs_in_process_and_finishes(client: TestClient, ws: config.Setti
     r = client.post("/runs", json={"corpus": "baldor", "concurrency": 2})
     assert r.status_code == 202 and r.json()["run_id"] == RUN
     _wait(client, RUN)
+    blocked = client.post("/runs/estimate", json={"corpus": "baldor"}).json()["blocked"]
+    assert blocked == f"run {RUN} already exists: resume it instead"  # the button says so before confirming
     store = Store.open(ws.store_path, readonly=True)
     assert store.run(RUN)["status"] == "done"  # type: ignore[index]
     assert store.api_calls_count() == 10  # 5 sheets x 2 turns, through ember.py (mocked)
@@ -83,6 +86,26 @@ def test_start_is_refused_like_the_cli(
     over = client.post("/runs", json={"corpus": "baldor"})
     assert over.status_code == 409 and "above" in over.json()["detail"]
     assert not ws.store_path.exists() or Store.open(ws.store_path, readonly=True).run(RUN) is None
+
+
+def test_estimate_names_what_would_refuse_a_start(
+    client: TestClient,
+    ws: config.Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert client.post("/runs/estimate", json={"corpus": "baldor"}).json()["blocked"] is None
+    lock = ws.ledger_path.with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text("4242", encoding="utf-8")
+    assert "pid 4242" in client.post("/runs/estimate", json={"corpus": "baldor"}).json()["blocked"]
+    lock.unlink()
+
+    def dirty(repo: Any) -> str:
+        raise DirtyTree("backlog/ has uncommitted changes: commit first")
+
+    monkeypatch.setattr(commands, "require_clean", dirty)
+    est = client.post("/runs/estimate", json={"corpus": "baldor"})
+    assert est.status_code == 200 and est.json()["blocked"].startswith("backlog/ has uncommitted changes")
 
 
 def test_pause_resume_and_their_refusals(
@@ -174,6 +197,9 @@ def test_register_load_dev_and_csv_never_sealed(client: TestClient, ws: config.S
         .fetchone()[0]
     )
     assert rows == 0
+    sources = {r["source"]: r for r in client.get("/register").json()}
+    assert sources["Plant CMMS"] == {"source": "Plant CMMS", "rows": 1, "catalogs": 1}
+    assert "sealed" not in sources and len(sources) >= 2  # the dev rows' source(s) too
 
 
 def test_other_websites_cannot_write(ws: config.Settings) -> None:

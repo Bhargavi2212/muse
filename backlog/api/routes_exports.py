@@ -7,16 +7,19 @@ per group makes concurrent downloads wait for one rewrite; table files are read 
 so a response never streams a file another request is rewriting.
 """
 
+import csv
+import io
 import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse, Response
 
 from backlog import config, exports, queries
 from backlog.api.app import get_settings, get_store, not_found
+from backlog.models import MaximoRowOut
 from backlog.store import Store
 
 router = APIRouter()
@@ -74,6 +77,30 @@ def export_file(
         body = (out / kind).read_bytes()
     headers = {"Content-Disposition": f'attachment; filename="{kind}"'}
     return Response(body, media_type=MEDIA[Path(kind).suffix], headers=headers)
+
+
+@router.get("/runs/{run_id}/maximo-preview")
+def maximo_preview(
+    run_id: str,
+    catalog: str,
+    store: Annotated[Store, Depends(get_store)],
+    settings: Annotated[config.Settings, Depends(get_settings)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> list[MaximoRowOut]:
+    """The first `limit` rows of maximo.csv for one motor (ASSETNUM = catalog), as the file has them."""
+    if store.run(run_id) is None:
+        raise not_found(f"run {run_id}")
+    base = exports.export_dir(settings, run_id)
+    stamp = base / ".store-version"
+    with _lock(stamp):
+        _refresh(
+            stamp,
+            queries.store_version(store.conn, run_id),
+            lambda: exports.write_tables(run_id, base, store=store),
+        )
+        text = (base / "maximo.csv").read_text(encoding="utf-8-sig")
+    rows = [r for r in csv.DictReader(io.StringIO(text)) if r["ASSETNUM"] == catalog]
+    return [MaximoRowOut(**r) for r in rows[:limit]]
 
 
 def _refresh(stamp: Path, version: str, write: Callable[[], object]) -> None:

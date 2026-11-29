@@ -230,11 +230,10 @@ class RunManager:
                 "if none is running, delete the lock"
             )
 
-    def start_new(
-        self, selection: Selection, *, run_id: str, commit: str, concurrency: int, est_usd: float
-    ) -> None:
-        """Create the run row, store its sheets and run them, on this manager's thread."""
-        self.check_can_spend()
+    def check_new(self, run_id: str) -> None:
+        """Refuse a run id that already exists (a resume, not a new run), unless its intake never finished."""
+        if not self.settings.store_path.is_file():
+            return
         store = open_store(self.settings)
         try:
             existing = store.run(run_id)
@@ -242,6 +241,13 @@ class RunManager:
                 raise RunConflict(f"run {run_id} already exists: resume it instead")
         finally:
             store.close()
+
+    def start_new(
+        self, selection: Selection, *, run_id: str, commit: str, concurrency: int, est_usd: float
+    ) -> None:
+        """Create the run row, store its sheets and run them, on this manager's thread."""
+        self.check_can_spend()
+        self.check_new(run_id)
         active = self._reserve(run_id)
 
         def setup(store: Store) -> dict[int, SheetRef]:

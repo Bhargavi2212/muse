@@ -57,20 +57,41 @@ def _estimate_out(settings: config.Settings, body: EstimateIn, commit: str) -> t
     est = run_control.estimate(settings, selection)
     folder = Path(body.folder) if body.folder else None
     run_id = commands.run_id_for(selection, commit, body.trial_n, folder)
-    names = EstimateOut.model_fields.keys() - {"run_id", "over_budget"}
+    names = EstimateOut.model_fields.keys() - {"run_id", "over_budget", "blocked", "usd_per_sheet", "margin"}
     return selection, EstimateOut(
-        run_id=run_id, over_budget=est.over_budget, **{n: getattr(est, n) for n in names}
+        run_id=run_id,
+        over_budget=est.over_budget,
+        usd_per_sheet=config.EST_USD_PER_SHEET,
+        margin=config.ESTIMATE_MARGIN,
+        **{n: getattr(est, n) for n in names},
     )
 
 
 @router.post("/runs/estimate")
-def estimate(body: EstimateIn, settings: Annotated[config.Settings, Depends(get_settings)]) -> EstimateOut:
-    """`backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow)."""
+def estimate(
+    body: EstimateIn,
+    settings: Annotated[config.Settings, Depends(get_settings)],
+    runs: Annotated[run_control.RunManager, Depends(get_runs)],
+) -> EstimateOut:
+    """`backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow).
+    `blocked` names what would refuse a start right now (POST /runs checks again: this is for the screen)."""
     try:
         commit, _dirty = commands.commit_of(settings.repo_root)  # names the run; starting re-checks it
     except ConfigError:
         commit = "uncommitted"
-    return _estimate_out(settings, body, commit)[1]
+    out = _estimate_out(settings, body, commit)[1]
+    return out.model_copy(update={"blocked": _blocked(settings, runs, out.run_id)})
+
+
+def _blocked(settings: config.Settings, runs: run_control.RunManager, run_id: str) -> str | None:
+    """The first refusal `POST /runs` would give before spending (budget aside: `over_budget` says that)."""
+    try:
+        commands.require_clean(settings.repo_root)
+        runs.check_can_spend()
+        runs.check_new(run_id)
+    except (DirtyTree, ConfigError, run_control.RunConflict) as exc:
+        return str(exc)
+    return None
 
 
 @router.post("/runs", status_code=202)

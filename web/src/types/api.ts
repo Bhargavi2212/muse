@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Register Sources
+         * @description Register sources in the store with row counts (Start screen: what a run will compare against).
+         */
+        get: operations["register_sources_register_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/register/load": {
         parameters: {
             query?: never;
@@ -156,6 +176,7 @@ export interface paths {
         /**
          * Estimate
          * @description `backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow).
+         *     `blocked` names what would refuse a start right now (POST /runs checks again: this is for the screen).
          */
         post: operations["estimate_runs_estimate_post"];
         delete?: never;
@@ -196,6 +217,26 @@ export interface paths {
          * @description The run's events after line `from` (or Last-Event-ID), then new ones as they are written.
          */
         get: operations["events_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/maximo-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maximo Preview
+         * @description The first `limit` rows of maximo.csv for one motor (ASSETNUM = catalog), as the file has them.
+         */
+        get: operations["maximo_preview_runs__run_id__maximo_preview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -462,6 +503,8 @@ export interface components {
         EstimateOut: {
             /** Ac List */
             ac_list: number;
+            /** Blocked */
+            blocked?: string | null;
             /** Dc Or Unclear */
             dc_or_unclear: number;
             /** Duplicates */
@@ -474,6 +517,8 @@ export interface components {
             in_no_manifest: number;
             /** Left Usd */
             left_usd: number;
+            /** Margin */
+            margin: number;
             /** Missing */
             missing: number;
             /** N Sheets */
@@ -486,6 +531,8 @@ export interface components {
             run_id: string;
             /** Unsupported */
             unsupported: number;
+            /** Usd Per Sheet */
+            usd_per_sheet: number;
             /** With Text */
             with_text: number;
             /** Without Text */
@@ -623,6 +670,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * MaximoRowOut
+         * @description One row of the run's maximo.csv, as written (TRD §4), for the Export screen's preview.
+         */
+        MaximoRowOut: {
+            /** Alnvalue */
+            ALNVALUE: string;
+            /** Assetattrid */
+            ASSETATTRID: string;
+            /** Assetnum */
+            ASSETNUM: string;
+            /** Classstructureid */
+            CLASSSTRUCTUREID: string;
+            /** Measureunitid */
+            MEASUREUNITID: string;
+            /** Numvalue */
+            NUMVALUE: string;
+        };
         /** QueueCause */
         QueueCause: {
             /**
@@ -743,6 +808,18 @@ export interface components {
             source: string;
             /** Value */
             value: string;
+        };
+        /**
+         * RegisterSourceOut
+         * @description One register source loaded in the store (the Start screen's "Existing register").
+         */
+        RegisterSourceOut: {
+            /** Catalogs */
+            catalogs: number;
+            /** Rows */
+            rows: number;
+            /** Source */
+            source: string;
         };
         /** ResolveIn */
         ResolveIn: {
@@ -1112,6 +1189,26 @@ export interface operations {
             };
         };
     };
+    register_sources_register_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterSourceOut"][];
+                };
+            };
+        };
+    };
     register_load_register_load_post: {
         parameters: {
             query?: never;
@@ -1264,6 +1361,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    maximo_preview_runs__run_id__maximo_preview_get: {
+        parameters: {
+            query: {
+                catalog: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaximoRowOut"][];
                 };
             };
             /** @description Validation Error */

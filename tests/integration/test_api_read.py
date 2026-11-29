@@ -1,5 +1,7 @@
 """Read API (Phase 3 U2): every route's shape, 404s, queue items/filters/patterns, paging, exports."""
 
+import csv
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -323,6 +325,23 @@ def test_exports_regenerate_after_a_resolve(
     assert client.get(f"/exports/{RUN}/report.md?include_queued=true").status_code == 200
     assert not (out / "with-queued" / "report.md").exists()
     assert client.get(f"/exports/{RUN}/trace.jsonl").status_code == 200 and (out / ".trace-version").is_file()
+
+
+def test_maximo_preview_is_the_files_rows_for_that_motor(
+    api: tuple[TestClient, Store, dict[str, int]], settings: config.Settings
+) -> None:
+    client, _, _ids = api
+    got = client.get(f"/runs/{RUN}/maximo-preview", params={"catalog": "CCPX1", "limit": 3})
+    assert got.status_code == 200, got.text
+    rows = got.json()
+    text = (settings.data_dir / "exports" / RUN / "maximo.csv").read_text(encoding="utf-8-sig")
+    lines = [r for r in csv.reader(io.StringIO(text)) if r[0] == "CCPX1"]
+    assert rows and len(rows) == min(3, len(lines))
+    assert [[r[c] for c in ("ASSETNUM", "CLASSSTRUCTUREID", "ASSETATTRID")] for r in rows] == [
+        ln[:3] for ln in lines[:3]
+    ]
+    assert client.get(f"/runs/{RUN}/maximo-preview", params={"catalog": "NOPE"}).json() == []
+    assert client.get("/runs/nope/maximo-preview", params={"catalog": "CCPX1"}).status_code == 404
 
 
 def test_parallel_requests_each_get_their_own_answer(api: tuple[TestClient, Store, dict[str, int]]) -> None:

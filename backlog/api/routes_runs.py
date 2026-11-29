@@ -1,4 +1,4 @@
-"""Run routes (TRD §3): corpora, a run's summary, its sheet rows, the budget."""
+"""Run routes (TRD §3): corpora, the register sources, a run's summary, its sheet rows, the budget."""
 
 from typing import Annotated
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backlog import config, corpus, ember, intake, queries
 from backlog.api.app import get_settings, get_store, not_found
-from backlog.models import BudgetOut, CorpusOut, RunOut, SheetsPage, StoredSheetStatus
+from backlog.models import BudgetOut, CorpusOut, RegisterSourceOut, RunOut, SheetsPage, StoredSheetStatus
 from backlog.store import Store
 
 router = APIRouter()
@@ -29,6 +29,12 @@ def corpora(settings: Annotated[config.Settings, Depends(get_settings)]) -> list
         n = len(list(settings.dev_dir.glob("*.pdf")))
         out.append(CorpusOut(name="dev", label="Dev set", n_sheets=n, description=DEV_TEXT))
     return out
+
+
+@router.get("/register")
+def register_sources(store: Annotated[Store, Depends(get_store)]) -> list[RegisterSourceOut]:
+    """Register sources in the store with row counts (Start screen: what a run will compare against)."""
+    return queries.register_sources(store.conn)
 
 
 @router.get("/runs/{run_id}")

@@ -8,9 +8,11 @@ import type {
   CorpusOut,
   EstimateIn,
   EstimateOut,
+  MaximoRowOut,
   QueueOut,
   Rect,
   RegisterLoadOut,
+  RegisterSourceOut,
   ResolveIn,
   ResolveOut,
   RunActionOut,
@@ -100,6 +102,9 @@ export const liveAdapter: DataAdapter = {
     request<QueueOut>(`/queue${query({ run: runId, ...filter })}`),
   getBudget: () => request<BudgetOut>('/budget'),
   getCorpora: () => request<CorpusOut[]>('/corpora'),
+  getRegister: () => request<RegisterSourceOut[]>('/register'),
+  maximoPreview: (runId, catalog) =>
+    request<MaximoRowOut[]>(`/runs/${encodeURIComponent(runId)}/maximo-preview${query({ catalog })}`),
   streamEvents(runId, onEvent, opts: StreamOptions = {}) {
     const url = `${API_BASE}/runs/${encodeURIComponent(runId)}/events${query({ from: opts.from?.toString() })}`;
     // The server ends the stream when the file ends on a final status and answers the browser's

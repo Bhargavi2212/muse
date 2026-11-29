@@ -19,6 +19,8 @@ function fakeAdapter(mode: 'live' | 'replay'): DataAdapter {
     getQueue: async () => f.queue,
     getBudget: async () => f.budget,
     getCorpora: async () => [],
+    getRegister: async () => [],
+    maximoPreview: async () => [],
     streamEvents: () => () => undefined,
     pageUrl: () => null,
     boxes: async () => [],

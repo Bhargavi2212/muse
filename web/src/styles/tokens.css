@@ -41,6 +41,7 @@
   --color-judgement-tint: #faf8ff; /* SheetDetail mockup: judgement and image cards in the timeline */
   --color-image-tint: #f7faff;
   --color-call-border: #e1e4df; /* a tool call box in the timeline */
+  --color-estimate-bg: #f4f6fb; /* Main mockup: the estimated-cost box */
   --color-kbd-dark: #2a5bd0; /* the key hint on the Accept button */
   --color-kbd-dark-border: #6f8fe0;
   /* text on the register-warning colours for budget stop / failed (the mockups draw no red text) */

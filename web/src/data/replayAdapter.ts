@@ -2,7 +2,17 @@
 // 20×, $0, no API. Read-only: every write throws ReadOnlyError and the screens show "Replay: read-only".
 import type { DataAdapter, ExportKind, QueueFilter, SourceLines, StreamOptions } from './adapter';
 import { ReadOnlyError } from './adapter';
-import type { BudgetOut, FeedRow, QueueOut, Rect, RunEvent, RunOut, SheetDetail, SheetsPage } from './types';
+import type {
+  BudgetOut,
+  FeedRow,
+  MaximoRowOut,
+  QueueOut,
+  Rect,
+  RunEvent,
+  RunOut,
+  SheetDetail,
+  SheetsPage,
+} from './types';
 import { isFeedRow } from './types';
 
 /** run.json: GET /runs/{id} plus what the replay needs to stand alone (written by `backlog replay-export`). */
@@ -83,6 +93,17 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     },
     getBudget: async () => (await run()).replay.budget,
     getCorpora: async () => [],
+    getRegister: async () => [],
+    async maximoPreview(_runId, catalog) {
+      // maximo_preview.json (U11): one motor's rows from the recorded run's maximo.csv; any other motor, or
+      // a replay without the file, is "not in this replay" (null), never "no rows" (that would be untrue)
+      try {
+        const p = await fetchJson<{ catalog: string; rows: MaximoRowOut[] }>('maximo_preview.json');
+        return p.catalog === catalog ? p.rows : null;
+      } catch {
+        return null;
+      }
+    },
     streamEvents(_runId, onEvent, opts: StreamOptions = {}) {
       // Paced by the wall clock, not by chained gaps: each tick sends every event whose `t` the recording
       // has reached, so timer lateness never adds up and 20× is 20× even where events are ms apart.

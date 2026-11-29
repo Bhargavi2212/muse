@@ -113,7 +113,8 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /corpora | prepared corpora with sheet counts (baldor 3,433; dev 26; xvendor ~100, 49 keyed) |
-| POST | /runs/estimate | {corpus: baldor|dev, or folder: a local path; trial_n?} → run id, found, AC list / DC-or-unclear / in no manifest, not a motor datasheet, duplicates, missing, with/without text, register rows matched, sheets, est $, budget left, over_budget: `backlog run`'s formulas; the PDF scan is cached in DATA_DIR/cache/scan.json (the first one of a corpus is slow; Phase 3 plan D18) |
+| GET | /register | register sources in the store with row and catalog counts (Start screen) |
+| POST | /runs/estimate | {corpus: baldor|dev, or folder: a local path; trial_n?} → run id, found, AC list / DC-or-unclear / in no manifest, not a motor datasheet, duplicates, missing, with/without text, register rows matched, sheets, est $, budget left, over_budget, the formula's `usd_per_sheet` and `margin` (shown on the Start screen), `blocked` (the refusal a start would get now: dirty tree / frozen files / a run or the ledger lock; `POST /runs` checks again): `backlog run`'s formulas; the PDF scan is cached in DATA_DIR/cache/scan.json (the first one of a corpus is slow; Phase 3 plan D18) |
 | POST | /runs | start {corpus or folder, concurrency, trial_n?} → 202 + run id; the run runs in the API process on its own thread (one at a time). 409, like `backlog run`: uncommitted backlog/ or frozen files changed, estimate over the budget left, the run exists, another process holds the ledger lock. Every POST needs the header `X-Backlog: 1` and, when the browser sends an Origin, one on this machine (403 otherwise: no other website can start or resume a run). Stopping `backlog serve` pauses, then cancels, its run |
 | GET | /runs/{id} | summary: counts by status, $ spent, $/sheet, cached %, flags by type and cause |
 | GET | /runs/{id}/events?from=n | SSE tailing the run's events.jsonl; each message's `id` is its line number, and `from` (or the Last-Event-ID header) resumes after that line, nothing lost or repeated (Phase 3 U3: `t` can't mark a resume point, a sheet_done and its cost event share one); `sheet_done` enriched to a FeedRow from the store (values + agent trail, plan D7); heartbeat every 15 s; ends after a final status: `tool_call {sheet_id, catalog, turn, tool, note}`, `sheet_done {row}`, `cost {spent, per_sheet, cached_pct}`, `status {running|paused|paused_budget|done|failed}`, `notice {kind: slow|rate_limited|retrying|recovered, detail, sheet_id}` (03 §7 banners, plan D12) |
@@ -128,6 +129,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | POST | /register/load | form `source=dev`, or `source=csv` + a file (`catalog,field,value,source`); sealed rows only via the CLI (no HTTP path; a CSV with source "sealed" is refused) |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → resolves the flag's queue item (every open flag with the same sheet, field, type and value pair, plan D3), one audit row per flag; 409 if not open (Skip is UI-only) |
 | GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued files go to `exports/<run>/with-queued/` (plan D2) |
+| GET | /runs/{id}/maximo-preview?catalog=&limit=10 | the first rows of the run's maximo.csv (as written, after the same refresh as the download) for one ASSETNUM: the Export preview |
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
 
@@ -153,6 +155,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 | `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}}` (Phase 3 U6: the replay site has no API) |
 | `events.jsonl` | the SSE events with `t` (seconds from start), in order |
 | `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
+| `maximo_preview.json` | `{catalog, rows}`: the Export preview's motor and its maximo.csv rows |
 | `queue.json` | same as `GET /queue?run=` |
 | `evidence.json` | same as `GET /evidence` |
 | `pages/<sheet_id>/<n>.png` + `pages.txt` | renders for the ~40 demo/evidence sheets only, each with its vendor PDF URL |

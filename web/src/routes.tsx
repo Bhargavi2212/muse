@@ -3,10 +3,12 @@
 import type { RouteObject } from 'react-router';
 
 import { App } from './App';
+import { Export } from './screens/Export';
 import { LiveRun, RunRedirect } from './screens/LiveRun';
 import { NotFound } from './screens/NotFound';
 import { ReviewQueue } from './screens/ReviewQueue';
 import { SheetDetail } from './screens/SheetDetail';
+import { StartRun } from './screens/StartRun';
 
 export const routes: RouteObject[] = [
   {
@@ -14,10 +16,12 @@ export const routes: RouteObject[] = [
     element: <App />,
     children: [
       { index: true, element: <RunRedirect /> },
+      { path: 'start', element: <StartRun /> },
       { path: 'run', element: <RunRedirect /> },
       { path: 'run/:runId', element: <LiveRun /> },
       { path: 'queue', element: <ReviewQueue /> },
       { path: 'sheet/:sheetId', element: <SheetDetail /> },
+      { path: 'export', element: <Export /> },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -21,6 +21,7 @@ from backlog.models import (
     FieldOut,
     FlagCount,
     FlagOut,
+    RegisterSourceOut,
     RunOut,
     SheetDetail,
     SheetOut,
@@ -258,6 +259,13 @@ def flag_out(f: sqlite3.Row) -> FlagOut:
         info_category=info_category(f) if f["status"] == "info" else None,
         ember_original=original,
     )
+
+
+# --- register -----------------------------------------------------------------------------------------------
+def register_sources(conn: sqlite3.Connection) -> list[RegisterSourceOut]:
+    """`GET /register`: each loaded register source with its row and catalog counts."""
+    sql = "SELECT source, COUNT(*), COUNT(DISTINCT catalog) FROM register GROUP BY source ORDER BY source"
+    return [RegisterSourceOut(source=r[0], rows=r[1], catalogs=r[2]) for r in conn.execute(sql)]
 
 
 # --- run ----------------------------------------------------------------------------------------------------

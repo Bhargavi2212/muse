@@ -243,6 +243,17 @@
             "title": "Ac List",
             "type": "integer"
           },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
           "dc_or_unclear": {
             "title": "Dc Or Unclear",
             "type": "integer"
@@ -265,6 +276,10 @@
           },
           "left_usd": {
             "title": "Left Usd",
+            "type": "number"
+          },
+          "margin": {
+            "title": "Margin",
             "type": "number"
           },
           "missing": {
@@ -291,6 +306,10 @@
             "title": "Unsupported",
             "type": "integer"
           },
+          "usd_per_sheet": {
+            "title": "Usd Per Sheet",
+            "type": "number"
+          },
           "with_text": {
             "title": "With Text",
             "type": "integer"
@@ -314,6 +333,8 @@
           "without_text",
           "n_sheets",
           "est_usd",
+          "usd_per_sheet",
+          "margin",
           "left_usd",
           "over_budget"
         ],
@@ -742,6 +763,46 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "MaximoRowOut": {
+        "additionalProperties": false,
+        "description": "One row of the run's maximo.csv, as written (TRD \u00a74), for the Export screen's preview.",
+        "properties": {
+          "ALNVALUE": {
+            "title": "Alnvalue",
+            "type": "string"
+          },
+          "ASSETATTRID": {
+            "title": "Assetattrid",
+            "type": "string"
+          },
+          "ASSETNUM": {
+            "title": "Assetnum",
+            "type": "string"
+          },
+          "CLASSSTRUCTUREID": {
+            "title": "Classstructureid",
+            "type": "string"
+          },
+          "MEASUREUNITID": {
+            "title": "Measureunitid",
+            "type": "string"
+          },
+          "NUMVALUE": {
+            "title": "Numvalue",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ASSETNUM",
+          "CLASSSTRUCTUREID",
+          "ASSETATTRID",
+          "ALNVALUE",
+          "NUMVALUE",
+          "MEASUREUNITID"
+        ],
+        "title": "MaximoRowOut",
+        "type": "object"
+      },
       "QueueCause": {
         "additionalProperties": false,
         "properties": {
@@ -1099,6 +1160,31 @@
           "source"
         ],
         "title": "RegisterNote",
+        "type": "object"
+      },
+      "RegisterSourceOut": {
+        "additionalProperties": false,
+        "description": "One register source loaded in the store (the Start screen's \"Existing register\").",
+        "properties": {
+          "catalogs": {
+            "title": "Catalogs",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "rows",
+          "catalogs"
+        ],
+        "title": "RegisterSourceOut",
         "type": "object"
       },
       "ResolveIn": {
@@ -2133,6 +2219,29 @@
         "summary": "Queue"
       }
     },
+    "/register": {
+      "get": {
+        "description": "Register sources in the store with row counts (Start screen: what a run will compare against).",
+        "operationId": "register_sources_register_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegisterSourceOut"
+                  },
+                  "title": "Response Register Sources Register Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Register Sources"
+      }
+    },
     "/register/load": {
       "post": {
         "description": "`register-load dev` or a CSV upload (catalog,field,value,source). Sealed rows: CLI only.",
@@ -2213,7 +2322,7 @@
     },
     "/runs/estimate": {
       "post": {
-        "description": "`backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow).",
+        "description": "`backlog run`'s numbers before y/N, plus text-layer counts ($0; the first scan of a corpus is slow).\n`blocked` names what would refuse a start right now (POST /runs checks again: this is for the screen).",
         "operationId": "estimate_runs_estimate_post",
         "requestBody": {
           "content": {
@@ -2359,6 +2468,71 @@
           }
         },
         "summary": "Events"
+      }
+    },
+    "/runs/{run_id}/maximo-preview": {
+      "get": {
+        "description": "The first `limit` rows of maximo.csv for one motor (ASSETNUM = catalog), as the file has them.",
+        "operationId": "maximo_preview_runs__run_id__maximo_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "title": "Catalog",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MaximoRowOut"
+                  },
+                  "title": "Response Maximo Preview Runs  Run Id  Maximo Preview Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Maximo Preview"
       }
     },
     "/runs/{run_id}/pause": {

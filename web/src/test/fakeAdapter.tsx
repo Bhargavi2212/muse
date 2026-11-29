@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import { AdapterContext } from '../data';
 import type { DataAdapter } from '../data/adapter';
@@ -27,6 +27,8 @@ export function fakeAdapter(
     getQueue: async () => f.queue,
     getBudget: async () => f.budget,
     getCorpora: async () => [],
+    getRegister: async () => [],
+    maximoPreview: async () => [],
     streamEvents(_runId, onEvent, opts = {}) {
       calls.push(`stream from ${opts.from ?? 0} at ${opts.speed ?? 1}x`);
       events.forEach((e, i) => {
@@ -61,10 +63,15 @@ export function renderAt(adapter: DataAdapter, pattern: string, path: string, el
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path={pattern} element={element} />
-            <Route path="*" element={<div>other page</div>} />
+            <Route path="*" element={<OtherPage />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
     </AdapterContext.Provider>,
   );
+}
+
+/** Where a screen navigated to ("other page at /run/x"), so tests can check the path. */
+function OtherPage() {
+  return <div>other page at {useLocation().pathname}</div>;
 }

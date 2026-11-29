@@ -530,9 +530,12 @@ class EstimateOut(ApiModel):
     with_text: int
     without_text: int
     n_sheets: int
-    est_usd: float
+    est_usd: float  # n_sheets * usd_per_sheet * margin
+    usd_per_sheet: float
+    margin: float
     left_usd: float
     over_budget: bool
+    blocked: str | None = None  # why a start would be refused now (dirty tree, frozen files, a run or lock)
 
 
 class StartIn(EstimateIn):
@@ -555,6 +558,25 @@ class ResolveOut(ApiModel):
     flag_ids: list[int]
     status: FlagStatus
     value_after: str
+
+
+class RegisterSourceOut(ApiModel):
+    """One register source loaded in the store (the Start screen's "Existing register")."""
+
+    source: str
+    rows: int
+    catalogs: int
+
+
+class MaximoRowOut(ApiModel):
+    """One row of the run's maximo.csv, as written (TRD §4), for the Export screen's preview."""
+
+    ASSETNUM: str
+    CLASSSTRUCTUREID: str
+    ASSETATTRID: str
+    ALNVALUE: str
+    NUMVALUE: str
+    MEASUREUNITID: str
 
 
 class RegisterLoadOut(ApiModel):

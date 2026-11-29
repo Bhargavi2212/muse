@@ -13,9 +13,8 @@ import { keys, useDefaultRunId, useRun } from '../hooks/useRun';
 import { useRunFeed } from '../hooks/useRunFeed';
 import { SheetsTable } from '../components/SheetsTable';
 import { count, money, percent, shortDay } from '../lib/format';
-import { runStats } from '../lib/runStats';
+import { CORPUS_LABEL, runStats } from '../lib/runStats';
 
-const CORPUS_LABEL: Record<string, string> = { baldor: 'Baldor motors', dev: 'Dev set', folder: 'Folder' };
 const STATUS: Record<RunStatus, { text: string; style: string }> = {
   running: { text: 'Running', style: 'bg-image-bg text-image' },
   paused: { text: 'Paused', style: 'bg-queued-bg text-queued' },

@@ -5,9 +5,11 @@ import type {
   CorpusOut,
   EstimateIn,
   EstimateOut,
+  MaximoRowOut,
   QueueOut,
   Rect,
   RegisterLoadOut,
+  RegisterSourceOut,
   ResolveIn,
   ResolveOut,
   RunActionOut,
@@ -58,6 +60,10 @@ export interface DataAdapter {
   getQueue(runId: string, filter?: QueueFilter): Promise<QueueOut>;
   getBudget(): Promise<BudgetOut>;
   getCorpora(): Promise<CorpusOut[]>;
+  /** Register sources in the store, with row counts (Start screen). */
+  getRegister(): Promise<RegisterSourceOut[]>;
+  /** The first rows of the run's maximo.csv for one motor (Export preview); null: replay doesn't hold it. */
+  maximoPreview(runId: string, catalog: string): Promise<MaximoRowOut[] | null>;
   /** Calls `onEvent` for each event in order; returns a function that stops the stream. */
   streamEvents(
     runId: string,
