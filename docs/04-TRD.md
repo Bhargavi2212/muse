@@ -128,7 +128,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags as **items** (one per sheet + field + type + value pair; Page B lists every other page), grouped type → cause with item counts and pattern counts (sheets with the cause / done sheets); each item carries the linked open register_mismatch, the enclosure meanings (normalise) and, for check_fail, the recorded check results (Phase 3 plan D3, D4, D11) |
 | POST | /register/load | form `source=dev`, or `source=csv` + a file (`catalog,field,value,source`); sealed rows only via the CLI (no HTTP path; a CSV with source "sealed" is refused) |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → resolves the flag's queue item (every open flag with the same sheet, field, type and value pair, plan D3), one audit row per flag; 409 if not open (Skip is UI-only) |
-| GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued files go to `exports/<run>/with-queued/` (plan D2) |
+| GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued (Maximo only) serves `maximo_incl_unverified.csv/.xlsx` from `exports/<run>/with-queued/`: queued values too, a REVIEW_STATUS column (accepted / unverified); the default maximo files never change (plan D2; Bhargavi, Nov 29) |
 | GET | /runs/{id}/maximo-preview?catalog=&limit=10 | the first rows of the run's maximo.csv (as written, after the same refresh as the download) for one ASSETNUM: the Export preview |
 | GET | /budget | spent (ledger), stop, left |
 | GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
@@ -137,7 +137,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 
 ## 4. Exports
 - **Register (CSV/XLSX):** one row per sheet: catalog, vendor, each field (normalised + unit), page per field, state per field, explosion_proof, flags count, source file sha256.
-- **Maximo spec CSV:** ASSETNUM (catalog no. until tags are matched), CLASSSTRUCTUREID ("MOTOR-AC" or "MOTOR-DC" by motor type), ASSETATTRID (RATEDHP, VOLTAGE, FLA, RPM, POLES, FRAME, ENCLOSURE, EFF, INSCLASS, SF, PF, PHASE, NEMADESIGN, FREQ), ALNVALUE, NUMVALUE, MEASUREUNITID. Single numeric value → NUMVALUE; multi-rating ("230/460") or text → ALNVALUE. Accepted values only by default.
+- **Maximo spec CSV:** ASSETNUM (catalog no. until tags are matched), CLASSSTRUCTUREID ("MOTOR-AC" or "MOTOR-DC" by motor type), ASSETATTRID (RATEDHP, VOLTAGE, FLA, RPM, POLES, FRAME, ENCLOSURE, EFF, INSCLASS, SF, PF, PHASE, NEMADESIGN, FREQ), ALNVALUE, NUMVALUE, MEASUREUNITID. Single numeric value → NUMVALUE; multi-rating ("230/460") or text → ALNVALUE. Accepted values only by default. The include-queued option writes separate `maximo_incl_unverified.csv/.xlsx` with queued values too and a 7th column REVIEW_STATUS (accepted / unverified).
 - **Queue CSV:** queued flags (open and resolved) with values, pages, actions.
 - **Report (MD):** run summary, cost, cached share, flags by type and cause.
 - **Public trace (trace.jsonl):** every API request/response with keys removed and the **packet text replaced by `{sha256, pages}`** (GATES Nov 28 §6). Full traces stay in `DATA_DIR/traces/`.

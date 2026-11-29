@@ -152,7 +152,14 @@ def show_command(
 @app.command("export")
 def export_command(
     run_id: str = typer.Argument(...),
-    include_queued: bool = typer.Option(False, "--include-queued", help="Maximo: also values still flagged."),
+    include_queued: bool = typer.Option(
+        False,
+        "--include-queued",
+        help=(
+            "Also write maximo_incl_unverified.csv/.xlsx (queued values too, REVIEW_STATUS column);"
+            " a snapshot: the API keeps its own copy."
+        ),
+    ),
 ) -> None:
     """Register CSV/XLSX, Maximo CSV, queue CSV, report.md, public trace into DATA_DIR/exports/RUN_ID. $0."""
     _run_command(

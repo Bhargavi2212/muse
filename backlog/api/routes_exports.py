@@ -61,7 +61,7 @@ def export_file(
 
         stamp = base / ".trace-version"
         with _lock(stamp):
-            _refresh(stamp, queries.trace_version(store.conn, run_id), write_trace)
+            _refresh(stamp, queries.trace_version(store.conn, run_id), write_trace, base / kind)
         return FileResponse(base / kind, filename=kind, media_type=MEDIA[".jsonl"])
     queued_maximo = include_queued and kind.startswith("maximo.")
     out = base / QUEUED_DIR if queued_maximo else base
@@ -72,10 +72,12 @@ def export_file(
             return exports.write_maximo_for(run_id, out, store=store, include_queued=True)
         return exports.write_tables(run_id, out, store=store)
 
+    # include-queued Maximo: its own file names and a REVIEW_STATUS column (never the default files)
+    name = f"{exports.MAXIMO_UNVERIFIED}{Path(kind).suffix}" if queued_maximo else kind
     with _lock(stamp):
-        _refresh(stamp, queries.store_version(store.conn, run_id), write)
-        body = (out / kind).read_bytes()
-    headers = {"Content-Disposition": f'attachment; filename="{kind}"'}
+        _refresh(stamp, queries.store_version(store.conn, run_id), write, out / name)
+        body = (out / name).read_bytes()
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
     return Response(body, media_type=MEDIA[Path(kind).suffix], headers=headers)
 
 
@@ -97,15 +99,17 @@ def maximo_preview(
             stamp,
             queries.store_version(store.conn, run_id),
             lambda: exports.write_tables(run_id, base, store=store),
+            base / "maximo.csv",
         )
         text = (base / "maximo.csv").read_text(encoding="utf-8-sig")
     rows = [r for r in csv.DictReader(io.StringIO(text)) if r["ASSETNUM"] == catalog]
     return [MaximoRowOut(**r) for r in rows[:limit]]
 
 
-def _refresh(stamp: Path, version: str, write: Callable[[], object]) -> None:
-    """Run `write` unless the files next to `stamp` were written from this store version."""
-    if stamp.is_file() and stamp.read_text(encoding="utf-8") == version:
+def _refresh(stamp: Path, version: str, write: Callable[[], object], target: Path) -> None:
+    """Run `write` unless the files next to `stamp` were written from this store version and `target` is
+    there (a folder from an earlier build may have a current stamp but not the file now served)."""
+    if target.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == version:
         return
     write()
     stamp.parent.mkdir(parents=True, exist_ok=True)

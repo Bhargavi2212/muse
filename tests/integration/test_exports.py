@@ -176,16 +176,37 @@ def test_maximo_alnvalue_like_a_date_is_a_text_cell(tmp_path: Path) -> None:
     assert (last[0].value, last[0].data_type) == ("=C3", "s")
 
 
+def _cells(path: Path) -> list[list[Any]]:
+    sheet = load_workbook(path).active
+    assert sheet is not None
+    return [[c.value for c in row] for row in sheet.iter_rows()]
+
+
 def test_maximo_accepted_only_unless_asked(settings: config.Settings, run: Store) -> None:
     # DDD4's enclosure (XPFC, from good_final) still has its open contradiction flag
     assert any(f["field"] == "enclosure" and f["catalog_file"] == "DDD4" for f in run.queue(RUN))
     default = {(r["ASSETNUM"], r["ASSETATTRID"]) for r in _csv(_write(settings, run)["maximo.csv"])}
     assert ("DDD4", "ENCLOSURE") not in default  # still flagged: not exported by default
-    with_queued = {
-        (r["ASSETNUM"], r["ASSETATTRID"])
-        for r in _csv(_write(settings, run, include_queued=True)["maximo.csv"])
+    plain = _write(settings, run)
+    before = {n: _cells(plain[n]) for n in ("maximo.xlsx",)} | {
+        "maximo.csv": plain["maximo.csv"].read_bytes()
     }
-    assert ("DDD4", "ENCLOSURE") in with_queued
+    files = _write(settings, run, include_queued=True)
+    assert files["maximo.csv"].read_bytes() == before["maximo.csv"]  # the default files never change
+    assert _cells(files["maximo.xlsx"]) == before["maximo.xlsx"]
+    rows = _csv(files["maximo_incl_unverified.csv"])
+    assert list(rows[0]) == [*exports.MAXIMO_COLUMNS, "REVIEW_STATUS"]
+    status = {(r["ASSETNUM"], r["ASSETATTRID"]): r["REVIEW_STATUS"] for r in rows}
+    assert status[("DDD4", "ENCLOSURE")] == "unverified"  # the queued value, marked
+    assert set(status.values()) == {"accepted", "unverified"}
+    assert {k for k, v in status.items() if v == "accepted"} == default
+    book = load_workbook(files["maximo_incl_unverified.xlsx"])
+    sheet = book.active
+    assert sheet is not None
+    assert [c.value for c in sheet[1]] == [*exports.MAXIMO_COLUMNS, "REVIEW_STATUS"]
+    statuses = [row[6] for row in sheet.iter_rows(min_row=2)]
+    assert statuses and all(c.number_format == "@" and c.data_type == "s" for c in statuses)  # text cells
+    assert {c.value for c in statuses} == {"accepted", "unverified"}
 
 
 def test_queue_csv_has_open_and_resolved_flags(settings: config.Settings, run: Store) -> None:

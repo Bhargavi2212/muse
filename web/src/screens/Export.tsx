@@ -1,6 +1,6 @@
 // Export (02 §4.5, Export mockup, plan D1/D2): the run's five downloads (Maximo xlsx first: the demo opens
-// it), the include-queued choice (Maximo files only; exports.py adds flagged values without a marker, so the
-// label says so instead of 02's "marked unverified" until that exists), and a preview of
+// it), the include-queued choice (separate maximo_incl_unverified files with a REVIEW_STATUS column; the
+// default Maximo files never change), and a preview of
 // maximo.csv's rows for one motor, read from the file the download serves.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -114,11 +114,13 @@ export function Export() {
                 {d.files.map((f, i) => {
                   const maximo = f.kind.startsWith('maximo.');
                   const url = runId ? adapter.exportUrl(runId, f.kind, maximo && queued) : null;
+                  const name =
+                    maximo && queued ? f.kind.replace('maximo.', 'maximo_incl_unverified.') : f.kind;
                   return (
                     <span key={f.kind}>
                       {i > 0 && <span className="text-muted-2"> · </span>}
                       {url ? (
-                        <a href={url} download={f.kind} aria-label={`${d.title}: ${f.kind}`}>
+                        <a href={url} download={name} aria-label={`${d.title}: ${name}`}>
                           {f.label}
                         </a>
                       ) : (
@@ -145,7 +147,7 @@ export function Export() {
             </label>
             <label className="flex items-center gap-2 py-1">
               <input type="radio" name="include" checked={queued} onChange={() => setQueued(true)} />
-              Also queued values (not yet reviewed; the files don&apos;t mark which)
+              Also queued values, marked &quot;unverified&quot; (separate files with a REVIEW_STATUS column)
             </label>
           </fieldset>
         </section>

@@ -44,6 +44,11 @@ MAXIMO_ATTRS = {  # TRD §4: ASSETATTRID per field, with MEASUREUNITID (plan Q9)
 MAXIMO_TEXT_ATTRS = frozenset({"FRAME", "ENCLOSURE", "INSCLASS", "NEMADESIGN"})  # always ALNVALUE
 PLAIN_NUMBER = re.compile(r"^\d+(?:\.\d+)?$")
 MAXIMO_COLUMNS = ("ASSETNUM", "CLASSSTRUCTUREID", "ASSETATTRID", "ALNVALUE", "NUMVALUE", "MEASUREUNITID")
+# Include-queued Maximo files (Bhargavi, Nov 29): own names, one more column saying which values a person
+# has not reviewed yet; the default maximo.csv/.xlsx never carry it (Maximo imports them as they are).
+REVIEW_STATUS = "REVIEW_STATUS"
+MAXIMO_UNVERIFIED = "maximo_incl_unverified"  # .csv / .xlsx
+REVIEW = {"accepted": "accepted", "flagged": "unverified"}  # fields.state → REVIEW_STATUS
 MAXIMO_CLASS = {
     "AC": "MOTOR-AC",
     "DC": "MOTOR-DC",
@@ -96,7 +101,8 @@ def write_tables(run_id: str, out_dir: Path, *, store: Store, include_queued: bo
     paths = [
         _write_csv(out_dir / "register.csv", header, rows),
         _write_xlsx(out_dir / "register.xlsx", header, rows),
-        *write_maximo(out_dir, sheets, fields, include_queued=include_queued),
+        *write_maximo(out_dir, sheets, fields, include_queued=False),
+        *(write_maximo(out_dir, sheets, fields, include_queued=True) if include_queued else []),
         _write_csv(out_dir / "queue.csv", list(QUEUE_COLUMNS), queue_rows(store, run_id)),
     ]
     report = out_dir / "report.md"
@@ -111,9 +117,17 @@ def write_maximo(
     *,
     include_queued: bool,
 ) -> list[Path]:
-    """maximo.csv + maximo.xlsx (the only files `include_queued` changes)."""
+    """maximo.csv + maximo.xlsx (accepted values only); with `include_queued`, the separate
+    maximo_incl_unverified.csv/.xlsx: queued values too, REVIEW_STATUS accepted/unverified on every row."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    maximo = maximo_rows(sheets, fields, include_queued)
+    if include_queued:
+        header = [*MAXIMO_COLUMNS, REVIEW_STATUS]
+        rows = maximo_rows(sheets, fields, True)
+        return [
+            _write_csv(out_dir / f"{MAXIMO_UNVERIFIED}.csv", header, rows),
+            _write_maximo_xlsx(out_dir / f"{MAXIMO_UNVERIFIED}.xlsx", rows, header),
+        ]
+    maximo = maximo_rows(sheets, fields, False)
     return [
         _write_csv(out_dir / "maximo.csv", list(MAXIMO_COLUMNS), maximo),
         _write_maximo_xlsx(out_dir / "maximo.xlsx", maximo),
@@ -184,10 +198,12 @@ def maximo_rows(
 ) -> list[list[Any]]:
     """TRD §4 Maximo spec CSV. ASSETNUM = catalog (until tags are matched); one row per attribute.
 
-    Accepted values only by default (flagged values need review first). A single plain number goes to
-    NUMVALUE; a multi-rating ("230/460") or text value to ALNVALUE. Text attributes (FRAME, ENCLOSURE,
-    INSCLASS, NEMADESIGN) are always ALNVALUE, so each has one datatype in Maximo. ENCLOSURE is the printed
-    code (XPFC keeps "XP"). The unit is sent only when normalise parsed the value (its stored unit is set).
+    Accepted values only by default (flagged values need review first). With `include_queued`, flagged
+    values too, and each row ends with REVIEW_STATUS: "accepted" or "unverified" (still in the queue).
+    A single plain number goes to NUMVALUE; a multi-rating ("230/460") or text value to ALNVALUE. Text
+    attributes (FRAME, ENCLOSURE, INSCLASS, NEMADESIGN) are always ALNVALUE, so each has one datatype in
+    Maximo. ENCLOSURE is the printed code (XPFC keeps "XP"). The unit is sent only when normalise parsed
+    the value (its stored unit is set).
     """
     allowed = {"accepted", "flagged"} if include_queued else {"accepted"}
     out = []
@@ -208,6 +224,7 @@ def maximo_rows(
                     "" if numeric is not None else value,
                     numeric if numeric is not None else "",
                     unit,
+                    *([REVIEW[f["state"]]] if include_queued else []),
                 ]
             )
     return out
@@ -326,13 +343,15 @@ def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[Any]])
     return path
 
 
-def _write_maximo_xlsx(path: Path, rows: Sequence[Sequence[Any]]) -> Path:
-    """maximo.csv's rows as a workbook: every cell text ("@" format) except NUMVALUE, a number."""
+def _write_maximo_xlsx(
+    path: Path, rows: Sequence[Sequence[Any]], header: Sequence[str] = MAXIMO_COLUMNS
+) -> Path:
+    """The Maximo CSV's rows as a workbook: every cell text ("@" format) except NUMVALUE, a number."""
     book = Workbook()
     sheet = book.active
     assert sheet is not None
     sheet.title = "maximo"
-    sheet.append(list(MAXIMO_COLUMNS))
+    sheet.append(list(header))
     num = MAXIMO_COLUMNS.index("NUMVALUE")
     for row in rows:
         sheet.append([None if v == "" else float(v) if i == num else str(v) for i, v in enumerate(row)])

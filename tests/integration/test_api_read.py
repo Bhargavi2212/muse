@@ -315,12 +315,19 @@ def test_exports_regenerate_after_a_resolve(
     store.conn.commit()
     assert "215T" in client.get(f"/exports/{RUN}/queue.csv").text
     queued = client.get(f"/exports/{RUN}/maximo.csv?include_queued=true")
-    assert queued.status_code == 200
+    assert queued.status_code == 200 and queued.text.splitlines()[0].endswith(",REVIEW_STATUS")
+    assert queued.headers["content-disposition"] == 'attachment; filename="maximo_incl_unverified.csv"'
     assert sorted(p.name for p in (out / "with-queued").iterdir()) == [
         ".store-version",
-        "maximo.csv",
-        "maximo.xlsx",
+        "maximo_incl_unverified.csv",
+        "maximo_incl_unverified.xlsx",
     ]
+    assert "REVIEW_STATUS" not in client.get(f"/exports/{RUN}/maximo.csv").text  # default file unchanged
+    # a with-queued folder from an earlier build (old file names, a current stamp) is rewritten, not a 500
+    for name in ("maximo_incl_unverified.csv", "maximo_incl_unverified.xlsx"):
+        (out / "with-queued" / name).rename(out / "with-queued" / name.replace("_incl_unverified", ""))
+    again_q = client.get(f"/exports/{RUN}/maximo.xlsx?include_queued=true")
+    assert again_q.status_code == 200 and (out / "with-queued" / "maximo_incl_unverified.xlsx").is_file()
     # include_queued only changes Maximo: other kinds come from the default files
     assert client.get(f"/exports/{RUN}/report.md?include_queued=true").status_code == 200
     assert not (out / "with-queued" / "report.md").exists()

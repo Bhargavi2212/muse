@@ -191,6 +191,12 @@ def test_status_show_export(ws: config.Settings, tmp_path: Path) -> None:
     assert a == _cli("show", "full-abc1234", "--sample", "2", "--seed", "7").output  # deterministic
     exported = _cli("export", "full-abc1234")
     assert exported.exit_code == 0 and "maximo.csv" in exported.output
+    assert "maximo_incl_unverified" not in exported.output
+    both = _cli("export", "full-abc1234", "--include-queued").output
+    assert all(
+        f in both
+        for f in ("maximo.csv", "maximo.xlsx", "maximo_incl_unverified.csv", "maximo_incl_unverified.xlsx")
+    )
     assert (ws.data_dir / "exports" / "full-abc1234" / "register.xlsx").is_file()
 
 
