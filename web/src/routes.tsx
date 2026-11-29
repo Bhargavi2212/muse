@@ -6,6 +6,7 @@ import { App } from './App';
 import { LiveRun, RunRedirect } from './screens/LiveRun';
 import { NotFound } from './screens/NotFound';
 import { ReviewQueue } from './screens/ReviewQueue';
+import { SheetDetail } from './screens/SheetDetail';
 
 export const routes: RouteObject[] = [
   {
@@ -16,6 +17,7 @@ export const routes: RouteObject[] = [
       { path: 'run', element: <RunRedirect /> },
       { path: 'run/:runId', element: <LiveRun /> },
       { path: 'queue', element: <ReviewQueue /> },
+      { path: 'sheet/:sheetId', element: <SheetDetail /> },
       { path: '*', element: <NotFound /> },
     ],
   },

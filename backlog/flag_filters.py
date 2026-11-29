@@ -207,6 +207,20 @@ def filter_cause(flag: Flag, final: AgentFinal, motor_type: MotorType) -> str | 
     return None
 
 
+FILTER_NOTE = re.compile(r"\[filter ([a-z_]+); Ember: ([a-z_]+)/([a-z_]+)\] ")
+
+
+def filter_note(cause: str, ember_type: str, ember_cause: str) -> str:
+    """The prefix a filtered flag's detail starts with (Ember's own type and cause stay readable in it)."""
+    return f"[filter {cause}; Ember: {ember_type}/{ember_cause}] "
+
+
+def split_filter_note(detail: str) -> tuple[str, str, str] | None:
+    """A filtered flag's stored detail as (Ember's type, cause, detail); None if it was not filtered."""
+    m = FILTER_NOTE.match(detail)
+    return None if m is None else (m.group(2), m.group(3), detail[m.end() :])
+
+
 def apply(final: AgentFinal, motor_type: MotorType) -> tuple[list[dict[str, Any]], set[str]]:
     """(Ember's flags, filtered ones downgraded; fields to blank). Ember's answer itself is not changed."""
     out: list[dict[str, Any]] = []
@@ -215,7 +229,7 @@ def apply(final: AgentFinal, motor_type: MotorType) -> tuple[list[dict[str, Any]
         if cause is None:
             out.append(dict(flag))
         else:
-            note = f"[filter {cause}; Ember: {flag['type']}/{flag['cause']}] "
+            note = filter_note(cause, str(flag["type"]), str(flag["cause"]))
             out.append({**flag, "cause": cause, "detail": note + str(flag.get("detail", ""))})
     poles_entry: dict[str, Any] = dict(final["fields"].get("number_of_poles") or {})
     poles = str(poles_entry.get("value") or "").strip()

@@ -116,7 +116,15 @@ def api(settings: config.Settings) -> tuple[TestClient, Store, dict[str, int]]:
     _flag(store, ids["CCPX1"], "rated_speed_rpm", "judgement", "sync_speed", status="info")
     _flag(store, ids["W1"], "enclosure", "contradiction", "perf_header_enclosure")
     _flag(store, ids["CD1"], "rated_power_hp", "check_fail", "other", chosen_value="3", other_value="")
-    _flag(store, ids["CD1"], "frame", "contradiction", "formatting", status="info")  # a filtered flag
+    _flag(
+        store,
+        ids["CD1"],
+        "frame",
+        "contradiction",
+        "formatting",
+        status="info",
+        detail="[filter formatting; Ember: contradiction/other] p2 says 182TC, p6 says 182-TC",
+    )  # a filtered flag, as flag_filters.apply stores it
     _insert(
         store.conn,
         "tool_calls",
@@ -196,6 +204,25 @@ def test_feed_row_trail_is_tools_then_queued_then_grouped_info(
     assert ccpx["values"]["encl"] == {"value": "XPFC", "state": "accepted"} and ccpx["n_flags_queued"] == 3
     cd1 = rows["CD1"]  # a flag filter's info flag is grouped as "filtered", not shown as a contradiction
     assert [(c["kind"], c["label"]) for c in cd1["trail"]][-1] == ("info", "filtered")
+
+
+def test_sheet_detail_flags_carry_their_info_group_and_embers_original(
+    api: tuple[TestClient, Store, dict[str, int]],
+) -> None:
+    client, _, ids = api
+    flags = {f["field"]: f for f in client.get(f"/sheets/{ids['CD1']}").json()["flags"]}
+    assert flags["frame"]["info_category"] == "filtered"
+    assert flags["frame"]["cause_label"] == "Same value, different formatting"
+    assert flags["frame"]["ember_original"] == {
+        "type": "contradiction",
+        "cause": "other",
+        "cause_label": "Other",
+        "detail": "p2 says 182TC, p6 says 182-TC",
+    }
+    queued = flags["rated_power_hp"]  # queued: no info group; Ember's flag as returned
+    assert queued["info_category"] is None and queued["ember_original"] is None
+    ccpx = {f["type"]: f for f in client.get(f"/sheets/{ids['CCPX1']}").json()["flags"]}
+    assert ccpx["judgement"]["info_category"] == "judgement" and ccpx["judgement"]["ember_original"] is None
 
 
 def test_queue_merges_repeated_flags_and_links_the_register(

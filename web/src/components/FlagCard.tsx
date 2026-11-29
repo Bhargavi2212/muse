@@ -42,6 +42,11 @@ export function registerNote(item: QueueItem): string | null {
   return line;
 }
 
+const RESULT_STYLE: Record<string, string> = {
+  FAIL: 'text-queued',
+  REVIEW: 'text-judgement',
+  PASS: 'text-accepted',
+};
 const CHECK_ORDER: Record<string, number> = { FAIL: 0, REVIEW: 1, SKIP: 2, PASS: 3 };
 
 export function FlagCard({ item }: { item: QueueItem }) {
@@ -124,15 +129,12 @@ export function FlagCard({ item }: { item: QueueItem }) {
   );
 }
 
-function CheckList({ checks }: { checks: QueueItem['checks'] }) {
+export function CheckList({ checks }: { checks: QueueItem['checks'] }) {
   return (
     <ul className="m-0 mt-1.5 list-none p-0 text-[13px]">
       {checks.map((c, i) => (
         <li key={i} className="mono border-b border-rule py-1 last:border-b-0">
-          <b className={c.result === 'FAIL' ? 'text-queued' : c.result === 'PASS' ? 'text-accepted' : ''}>
-            {c.result}
-          </b>{' '}
-          {c.check}: {c.detail}
+          <b className={RESULT_STYLE[c.result] ?? ''}>{c.result}</b> {c.check}: {c.detail}
         </li>
       ))}
     </ul>

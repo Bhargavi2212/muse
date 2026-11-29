@@ -1,7 +1,7 @@
 // The page beside a value (02 §1: "a queued flag is never shown without the page(s) beside it"): page
 // buttons (Page A / Page B …), the PNG render with a box on every place the value is printed (no match, no
 // box), and in replay, for a sheet without renders, the source line from the text plus the vendor PDF (03 §5).
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAdapter } from '../data';
@@ -12,8 +12,12 @@ const PAD = 0.004; // of the page width/height: room around the text so the box 
 export interface PageTab {
   label: string; // "Page A"
   page: number;
-  value: string; // the text boxed on that page
-  field: string; // replay: which lines/<sheet_id>.json entry holds its source line
+  value: string; // the value the tab names (boxed on that page)
+  field: string; // replay: which lines/<sheet_id>.json entry holds its source line ('' for none)
+  /** every value to box on the page, when more than the one the tab names (Sheet detail: a page Ember asked for) */
+  boxValues?: string[];
+  /** the panel's caption while this tab is shown (else the PageView's caption) */
+  caption?: string;
 }
 
 export function PageView(props: {
@@ -28,10 +32,14 @@ export function PageView(props: {
   const [picked, setPicked] = useState(0);
   const tab = props.tabs[Math.min(picked, props.tabs.length - 1)];
   const src = tab ? adapter.pageUrl(props.sheetId, tab.page) : null;
-  const boxes = useQuery({
-    queryKey: ['boxes', props.sheetId, tab?.page, tab?.value],
-    queryFn: () => adapter.boxes(props.sheetId, tab!.page, tab!.value),
-    enabled: !!tab && !!src && !!tab.value,
+  const toBox = tab ? [...new Set((tab.boxValues ?? [tab.value]).filter((v) => v.trim()))] : [];
+  const boxes = useQueries({
+    queries: toBox.map((text) => ({
+      queryKey: ['boxes', props.sheetId, tab?.page, text],
+      queryFn: () => adapter.boxes(props.sheetId, tab!.page, text),
+      enabled: !!src,
+    })),
+    combine: (results) => results.flatMap((r) => r.data ?? []),
   });
   const lines = useQuery({
     queryKey: ['lines', props.sheetId],
@@ -44,7 +52,7 @@ export function PageView(props: {
     <div className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
         {/* toggle buttons, not ARIA tabs: arrow keys stay the queue's Skip, as everywhere on the screen */}
-        <div className="flex" role="group" aria-label="Pages">
+        <div className="flex flex-wrap" role="group" aria-label="Pages">
           {props.tabs.map((t, i) => (
             <button
               key={`${t.label}-${t.page}`}
@@ -55,12 +63,12 @@ export function PageView(props: {
                 t === tab ? 'bg-ink text-surface' : 'bg-surface text-ink'
               }`}
             >
-              {t.label} · p{t.page} {t.value && <span className="mono">{t.value}</span>}
+              {t.label ? `${t.label} · ` : ''}p{t.page} {t.value && <span className="mono">{t.value}</span>}
             </button>
           ))}
         </div>
         <span className="text-xs text-muted">
-          {props.caption ?? 'Vendor PDF render'}
+          {tab?.caption ?? props.caption ?? 'Vendor PDF render'}
           {pdf && (
             <>
               {' · '}
@@ -78,10 +86,10 @@ export function PageView(props: {
           <div className="relative bg-surface shadow-[0_1px_3px_rgba(0,0,0,.12)]">
             <img
               src={src}
-              alt={`${tab.label}: page ${tab.page} of the vendor datasheet`}
+              alt={`${tab.label ? `${tab.label}: ` : ''}Page ${tab.page} of the vendor datasheet`}
               className="block h-auto w-full"
             />
-            {(boxes.data ?? []).map((r, i) => (
+            {boxes.map((r, i) => (
               <div
                 key={i}
                 data-testid="highlight"
@@ -105,13 +113,17 @@ export function PageView(props: {
 
 function SourceLine(props: { tab: PageTab; lines: SourceLines; pdf: string | null }) {
   const { page, value, field } = props.tab;
-  const found = (props.lines[field] ?? []).filter((l) => l.page === page && l.value === value);
+  // lines/<id>.json holds the queued values' lines only (U11): a field not in it was not exported, which says
+  // nothing about the page, so no "not found" claim for it
+  const exported = !!field && field in props.lines;
+  const found = exported ? props.lines[field]!.filter((l) => l.page === page && l.value === value) : [];
   return (
     <div className="rounded bg-surface p-4 text-sm">
       <p className="m-0 mb-2 text-muted">
-        No page render in the replay for this sheet. The line on page {page} where it is printed:
+        No page render in the replay for this sheet.
+        {exported ? ` The line on page ${page} where it is printed:` : ''}
       </p>
-      {found.length ? (
+      {!exported ? null : found.length ? (
         found.map((l, i) => (
           <pre
             key={i}

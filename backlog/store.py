@@ -9,7 +9,6 @@ from day one. `runs.commit_hash` is the one column added to 05 §1 (plan Q4).
 import asyncio
 import json
 import logging
-import re
 import sqlite3
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -18,6 +17,7 @@ from typing import Any, TypeVar
 
 from backlog import config
 from backlog.errors import BacklogError, ConfigError, SealViolation
+from backlog.flag_filters import split_filter_note
 from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule
 from backlog.models import (
     ApiCallRow,
@@ -740,10 +740,11 @@ def _flag_key(f: Mapping[str, Any]) -> tuple[Any, ...]:
 
 def _unfiltered(stored: dict[str, Any]) -> dict[str, Any]:
     """A stored Ember flag as Ember returned it (a filter changes cause and detail, never the values)."""
-    m = re.match(r"\[filter [a-z_]+; Ember: ([a-z_]+)/([a-z_]+)\] ", str(stored["detail"]))
-    if m is None:
+    split = split_filter_note(str(stored["detail"]))
+    if split is None:
         return stored
-    return {**stored, "type": m.group(1), "cause": m.group(2), "detail": stored["detail"][m.end() :]}
+    ember_type, ember_cause, detail = split
+    return {**stored, "type": ember_type, "cause": ember_cause, "detail": detail}
 
 
 def _refresh_states(c: sqlite3.Connection, sheet_id: int) -> None:

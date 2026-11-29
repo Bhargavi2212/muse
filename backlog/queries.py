@@ -12,9 +12,11 @@ import sqlite3
 from collections.abc import Iterable, Sequence
 from typing import Any
 
+from backlog.flag_filters import split_filter_note
 from backlog.models import (
     CAUSE_LABELS,
     Cell,
+    EmberOriginal,
     FeedRow,
     FieldOut,
     FlagCount,
@@ -241,8 +243,21 @@ def _field_out(f: sqlite3.Row) -> FieldOut:
 
 def flag_out(f: sqlite3.Row) -> FlagOut:
     """A flags row as the API's FlagOut, with its plain-language cause label."""
-    names = FlagOut.model_fields.keys() - {"cause_label"}
-    return FlagOut(**{n: f[n] for n in names}, cause_label=CAUSE_LABELS[f["cause"]])
+    names = FlagOut.model_fields.keys() - {"cause_label", "info_category", "ember_original"}
+    split = split_filter_note(f["detail"]) if f["cause"] in FILTERED else None
+    original = (
+        None
+        if split is None
+        else EmberOriginal(
+            type=split[0], cause=split[1], cause_label=CAUSE_LABELS.get(split[1], split[1]), detail=split[2]
+        )
+    )
+    return FlagOut(
+        **{n: f[n] for n in names},
+        cause_label=CAUSE_LABELS[f["cause"]],
+        info_category=info_category(f) if f["status"] == "info" else None,
+        ember_original=original,
+    )
 
 
 # --- run ----------------------------------------------------------------------------------------------------

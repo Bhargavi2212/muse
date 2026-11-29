@@ -68,6 +68,8 @@ export interface DataAdapter {
   boxes(sheetId: number, page: number, text: string): Promise<Rect[]>;
   exportUrl(runId: string, kind: ExportKind, includeQueued?: boolean): string | null;
   sourcePdfUrl(sheetId: number, sourceUrl: string | null): string | null;
+  /** The sheet's public trace (TRD §4); replay has it for the demo sheets only. */
+  traceUrl(sheetId: number): string | null;
   /** Replay, for sheets without page renders: the source text line(s) of each queued value (03 §5). */
   sourceLines(sheetId: number): Promise<SourceLines>;
   // writes: live only (replay throws ReadOnlyError)

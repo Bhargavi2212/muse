@@ -20,6 +20,10 @@ export type ResolveIn = S['ResolveIn'];
 export type ResolveOut = S['ResolveOut'];
 export type RegisterLoadOut = S['RegisterLoadOut'];
 export type TrailChip = S['TrailChip'];
+export type FieldOut = S['FieldOut'];
+export type FlagOut = S['FlagOut'];
+export type ToolCallOut = S['ToolCallOut'];
+export type CheckOut = S['CheckOut'];
 
 export type RunStatus = RunOut['status'];
 export const FINAL_STATUSES: readonly RunStatus[] = ['done', 'paused_budget', 'failed'];

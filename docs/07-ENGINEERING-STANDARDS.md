@@ -141,14 +141,14 @@ web/
    ├─ main.tsx  App.tsx  routes.tsx         react-router: /start /run/:id /queue /sheet/:id /export /evidence
    ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; Tailwind 4 reads them through @theme, no tailwind.config)
    ├─ data/
-   │  ├─ adapter.ts                         interface DataAdapter { mode, defaultRunId, getRun, getSheets, getSheet, getQueue, getBudget, getCorpora, streamEvents, pageUrl, boxes, exportUrl, sourcePdfUrl, sourceLines, estimate, startRun, pause, resume, resolveFlag, loadRegister } (getEvidence: Phase 4)
+   │  ├─ adapter.ts                         interface DataAdapter { mode, defaultRunId, getRun, getSheets, getSheet, getQueue, getBudget, getCorpora, streamEvents, pageUrl, boxes, exportUrl, sourcePdfUrl, traceUrl, sourceLines, estimate, startRun, pause, resume, resolveFlag, loadRegister } (getEvidence: Phase 4)
    │  ├─ liveAdapter.ts                     FastAPI + SSE
    │  └─ replayAdapter.ts                   static JSON + timed events.jsonl; resolveFlag disabled (read-only)
    ├─ types/api.ts                          GENERATED from FastAPI OpenAPI (openapi-typescript); never hand-edited; CI checks it's current
    ├─ hooks/                                useRun, useEvents, useQueue, useKeyboardShortcuts (A/O/E/N/→/J/K in one place)
    ├─ components/                           AppHeader, BudgetMeter, StatStrip, AgentTrail, StatusChip, PageView, FlagCard, FieldsTable, Timeline, KbdHint
    ├─ screens/                              StartRun, LiveRun, ReviewQueue, SheetDetail, Export, Evidence
-   └─ lib/format.ts                         money, tokens, durations, values+units
+   └─ lib/                                  format.ts (money, tokens, durations, values+units), fields.ts (field labels, filter groups), runStats.ts, timeline.ts (Sheet detail: captions from tool + note only, turns, final-answer counts)
 ```
 - TypeScript strict, no `any`; server state via TanStack Query; no global store library. Components ≤ ~200 lines; screens compose components.
 - Layout, copy and tokens follow `docs/mockups/`; accessibility as drawn there (real buttons/labels, 4.5:1 contrast, keyboard paths).

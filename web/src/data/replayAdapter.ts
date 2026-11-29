@@ -124,6 +124,8 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     },
     exportUrl: (_runId: string, _kind: ExportKind) => null,
     sourcePdfUrl: (_sheetId, sourceUrl) => sourceUrl,
+    // public traces are exported for the demo sheets (the ones with renders) only (plan U11)
+    traceUrl: (sheetId) => (pages[String(sheetId)] ? `${base}traces/${sheetId}.jsonl` : null),
     async sourceLines(sheetId) {
       try {
         return await fetchJson<SourceLines>(`lines/${sheetId}.json`);

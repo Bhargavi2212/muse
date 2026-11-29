@@ -128,6 +128,36 @@
         "title": "CorpusOut",
         "type": "object"
       },
+      "EmberOriginal": {
+        "additionalProperties": false,
+        "description": "What Ember returned for a flag a code filter turned into info (flag_filters: type, cause, detail).",
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "cause_label": {
+            "title": "Cause Label",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "cause",
+          "cause_label",
+          "detail"
+        ],
+        "title": "EmberOriginal",
+        "type": "object"
+      },
       "EnclosureMeaning": {
         "additionalProperties": false,
         "description": "Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4.",
@@ -574,6 +604,16 @@
             "title": "Detail",
             "type": "string"
           },
+          "ember_original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmberOriginal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "field": {
             "title": "Field",
             "type": "string"
@@ -581,6 +621,17 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "info_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Category"
           },
           "other_page": {
             "title": "Other Page",
@@ -671,7 +722,9 @@
           "other_page",
           "resolved_at",
           "value_before",
-          "value_after"
+          "value_after",
+          "info_category",
+          "ember_original"
         ],
         "title": "FlagOut",
         "type": "object"

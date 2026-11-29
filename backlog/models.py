@@ -281,6 +281,15 @@ class FieldOut(ApiModel):
     page_check: bool | None
 
 
+class EmberOriginal(ApiModel):
+    """What Ember returned for a flag a code filter turned into info (flag_filters: type, cause, detail)."""
+
+    type: str
+    cause: str
+    cause_label: str
+    detail: str
+
+
 class FlagOut(ApiModel):
     id: int
     field: str
@@ -297,6 +306,8 @@ class FlagOut(ApiModel):
     resolved_at: str | None
     value_before: str | None
     value_after: str | None
+    info_category: str | None  # an info flag's trail group (plan D7); None for a queued one
+    ember_original: EmberOriginal | None  # set when a code filter changed Ember's flag
 
 
 class ToolCallOut(ApiModel):

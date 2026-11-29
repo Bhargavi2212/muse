@@ -200,6 +200,26 @@ describe('ReviewQueue', () => {
     expect(screen.getByRole('button', { name: /CD1/, current: true })).toBeInTheDocument();
   });
 
+  it('a deep link to an item that is no longer open says so and shows the first open item', async () => {
+    const adapter = fakeAdapter('live', {
+      getQueue: async () => queueOf([ccpx, checkFail]),
+      getSheet: async () => f.sheet,
+    });
+    renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}&item=12345`, <ReviewQueue />);
+    expect(await screen.findByRole('status')).toHaveTextContent('no longer open');
+    expect(screen.getByRole('heading', { name: /CCPX1/ })).toBeInTheDocument();
+  });
+
+  it('opens an item from one of its flag ids (the Sheet detail link)', async () => {
+    const adapter = fakeAdapter('live', {
+      getQueue: async () => queueOf([ccpx, checkFail]),
+      getSheet: async () => f.sheet,
+    });
+    renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}&item=897`, <ReviewQueue />);
+    expect(await screen.findByRole('heading', { name: /CCPX1/ })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('a check that failed with nothing to compare: no blank second row, O is off', async () => {
     const { resolved } = setup('live', [checkFail]);
     await screen.findByText('Power balance fails (AC formula)');

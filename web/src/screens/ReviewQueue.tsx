@@ -52,10 +52,12 @@ export function ReviewQueue() {
     [queue.data, group],
   );
   const selectedKey = params.get('item');
-  const index = Math.max(
-    0,
-    items.findIndex((i) => i.key === selectedKey),
+  // ?item= is an item key, or one of its flag ids (Sheet detail links a flag)
+  const found = items.findIndex(
+    (i) => i.key === selectedKey || i.flag_ids.some((id) => String(id) === selectedKey),
   );
+  const index = Math.max(0, found);
+  const gone = !!selectedKey && !!queue.data && found < 0 && items.length > 0; // resolved, or filtered out
   const item = items[index];
   const select = (target: QueueItem | undefined) => {
     setEditing(null);
@@ -73,16 +75,19 @@ export function ReviewQueue() {
 
   const resolve = useMutation({
     mutationFn: (body: ResolveIn) => adapter.resolveFlag(item!.flag_ids[0]!, body),
-    onSuccess: async () => {
+    onMutate: () => ({ sheetId: item!.sheet_id }), // the item being resolved, before the selection moves
+    onSuccess: async (_out, _body, ctx) => {
       const after = items[index + 1] ?? items[index - 1];
       select(after);
       await queryClient.invalidateQueries({ queryKey: ['queue'] });
+      await queryClient.invalidateQueries({ queryKey: ['sheet', ctx.sheetId] }); // Sheet detail shares it
       if (runId) await queryClient.invalidateQueries({ queryKey: keys.run(runId) });
     },
-    onError: async (e) => {
+    onError: async (e, _body, ctx) => {
       setProblem(e instanceof Error ? e.message : String(e));
       // e.g. 409: already resolved elsewhere; the queue as it is now drops the stale item
       await queryClient.invalidateQueries({ queryKey: ['queue'] });
+      if (ctx) await queryClient.invalidateQueries({ queryKey: ['sheet', ctx.sheetId] });
     },
   });
   const act = (action: Action, value?: string) => {
@@ -179,6 +184,11 @@ export function ReviewQueue() {
                 onAct={act}
                 onSkip={() => move(1)}
               />
+              {gone && (
+                <p role="status" className="m-0 text-[13px] text-muted">
+                  The item you opened is no longer open in this view (resolved, or hidden by the filter).
+                </p>
+              )}
               {problem && (
                 <p role="alert" className="m-0 text-[13px] text-danger">
                   {problem}

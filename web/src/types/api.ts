@@ -418,6 +418,20 @@ export interface components {
             name: string;
         };
         /**
+         * EmberOriginal
+         * @description What Ember returned for a flag a code filter turned into info (flag_filters: type, cause, detail).
+         */
+        EmberOriginal: {
+            /** Cause */
+            cause: string;
+            /** Cause Label */
+            cause_label: string;
+            /** Detail */
+            detail: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * EnclosureMeaning
          * @description Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4.
          */
@@ -571,10 +585,13 @@ export interface components {
             chosen_value: string;
             /** Detail */
             detail: string;
+            ember_original: components["schemas"]["EmberOriginal"] | null;
             /** Field */
             field: string;
             /** Id */
             id: number;
+            /** Info Category */
+            info_category: string | null;
             /** Other Page */
             other_page: number;
             /** Other Value */
