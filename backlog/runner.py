@@ -39,6 +39,7 @@ log = logging.getLogger(__name__)
 PROGRESS_EVERY = 50  # plan B2: one progress line per 50 finished sheets
 SANITY_AFTER = 200  # plan B3: check once, after the first 200 sheets of a run
 SANITY_MAX_ERROR_RATE = 0.05  # plan B3
+SIGINT_DEBOUNCE_S = 1.5  # Windows delivers one Ctrl+C to uv and to Python: one press, two signals
 SANITY_MAX_USD_PER_SHEET = 0.0015  # plan B3 (agent-v4 measured $0.00096; 1.5x leaves room for image pages)
 RUNNABLE = ("queued", "running", "retrying", "error")  # 03 §1: what a (resumed) run still has to do
 BALDOR = "Baldor"  # vendor of manifest (corpus) sheets; folder sheets: "" (plan Q18)
@@ -176,7 +177,7 @@ class Runner:
         self._started = clock()
         self._finished_before = 0
         self._sanity_checked = False
-        self._sigints = 0
+        self._first_sigint: float | None = None
 
     # --- control --------------------------------------------------------------------------------------------
     def pause(self, reason: str) -> None:
@@ -186,11 +187,24 @@ class Runner:
             log.warning("pausing run %s: %s", self.run_id, reason, extra={"event": "pause"})
 
     def on_sigint(self, *_: object) -> None:
-        """Plan Q10: first Ctrl+C pauses gracefully; a second cancels the sheets still running."""
-        self._sigints += 1
-        if self._sigints == 1:
-            self.pause("Ctrl+C (press again to stop the running sheets)")
+        """Plan Q10: first Ctrl+C pauses gracefully; a second, deliberate one cancels the running sheets.
+
+        On Windows one key press can arrive twice (the console signals both `uv` and the Python child), so a
+        second SIGINT within SIGINT_DEBOUNCE_S of the first is the same press (R1 re-trial, Nov 29: 15
+        in-flight sheets were cancelled after a single Ctrl+C).
+        """
+        now = self.clock()
+        if self._first_sigint is None:
+            self._first_sigint = now
+            self.pause(f"Ctrl+C (press again after {SIGINT_DEBOUNCE_S:.0f} s to stop the running sheets)")
             return
+        if now - self._first_sigint < SIGINT_DEBOUNCE_S:
+            return  # the same key press, delivered twice
+        log.warning(
+            "second Ctrl+C: cancelling %d running sheets (each in-flight call is billed as a hang)",
+            sum(not t.done() for t in self._tasks),
+            extra={"event": "cancel"},
+        )
         for task in self._tasks:
             task.cancel()
 

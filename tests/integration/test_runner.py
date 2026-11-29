@@ -164,6 +164,8 @@ async def test_second_ctrl_c_cancels_running_sheets_and_resume_redoes_them(
     r = runner.Runner(store, RUN, concurrency=3, bus=_bus(settings))
     task = asyncio.create_task(r.run(prep.sheets))
     await asyncio.sleep(0.05)
+    presses = iter([100.0, 102.0])  # a deliberate second press, 2 s later
+    r.clock = lambda: next(presses)
     r.on_sigint()  # first: pause
     r.on_sigint()  # second: cancel the running sheets
     summary = await task
@@ -175,6 +177,25 @@ async def test_second_ctrl_c_cancels_running_sheets_and_resume_redoes_them(
     api.block.set()
     resumed = await runner.Runner(store, RUN, concurrency=3, bus=_bus(settings)).run(prep.sheets)
     assert resumed.by_status == {"done": 6}
+
+
+async def test_one_ctrl_c_delivered_twice_only_pauses(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    """R1 re-trial, Nov 29: on Windows one key press reached the runner twice and cancelled 15 sheets."""
+    store, prep = _setup(settings, tmp_path, 6)
+    api.block.clear()
+    r = runner.Runner(store, RUN, concurrency=3, bus=_bus(settings))
+    task = asyncio.create_task(r.run(prep.sheets))
+    await asyncio.sleep(0.05)
+    presses = iter([100.0, 100.2])  # the same press, 0.2 s apart
+    r.clock = lambda: next(presses)
+    r.on_sigint()
+    r.on_sigint()
+    api.block.set()  # in-flight calls now finish
+    summary = await task
+    assert summary.status == "paused" and summary.by_status.get("done") == 3  # running sheets finished
+    assert store.conn.execute("SELECT COUNT(*) FROM api_calls WHERE assumed_billed = 1").fetchone()[0] == 0
 
 
 async def test_budget_stop_is_final(
