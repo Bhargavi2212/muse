@@ -3,10 +3,14 @@
 Split from store.py to keep it under the 07 §3 size limit. `runs.commit_hash` is added to 05 §1 (plan Q4).
 """
 
+import logging
 import sqlite3
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
+
+log = logging.getLogger(__name__)
 
 
 def _enum(column: str, values: str) -> str:
@@ -27,6 +31,12 @@ FLAGS_TABLE = f"""CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY,
   other_page INTEGER NOT NULL, {_enum("source", "ember code")},
   {_enum("status", "open accepted other edited not_in_doc info")},
   resolved_at TEXT, value_before TEXT, value_after TEXT);"""
+# Phase 3 U1 (plan D15): sheet info for the screens, filled by `backlog backfill-sheet-info` ($0).
+SHEET_INFO_COLUMNS = {
+    "description": "TEXT",
+    "text_source": "TEXT CHECK (text_source IN ('layout', 'rebuilt', 'image_only'))",
+    "source_url": "TEXT",
+}
 SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, finished_at TEXT,
   corpus TEXT NOT NULL, prompt_version TEXT NOT NULL, effort TEXT NOT NULL, commit_hash TEXT NOT NULL,
@@ -43,6 +53,7 @@ CREATE TABLE IF NOT EXISTS sheets (id INTEGER PRIMARY KEY, run_id TEXT NOT NULL 
   turns INTEGER, n_tool_calls INTEGER, input_tokens INTEGER, cached_tokens INTEGER, output_tokens INTEGER,
   reasoning_tokens INTEGER, cost_usd REAL, seconds REAL, error TEXT, finished_at TEXT,
   final_json TEXT, ember_commit TEXT,
+  {", ".join(f"{name} {sql}" for name, sql in SHEET_INFO_COLUMNS.items())},
   UNIQUE(run_id, sha256));
 CREATE TABLE IF NOT EXISTS fields (sheet_id INTEGER NOT NULL REFERENCES sheets(id), field TEXT NOT NULL,
   value_raw TEXT NOT NULL, value_norm TEXT NOT NULL, unit TEXT NOT NULL, page INTEGER NOT NULL,
@@ -66,6 +77,34 @@ CREATE INDEX IF NOT EXISTS sheets_run ON sheets(run_id, status);
 CREATE INDEX IF NOT EXISTS flags_sheet ON flags(sheet_id, status);
 CREATE INDEX IF NOT EXISTS api_calls_run ON api_calls(run_id);
 """
+
+
+def backup_store(conn: sqlite3.Connection, path: Path, label: str) -> Path:
+    """Copy the whole store to DATA_DIR/archive/<stem>-before-<label>-<time>.sqlite before a migration."""
+    archive = path.parent / "archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    backup = archive / f"{path.stem}-before-{label}-{now().replace(':', '').replace('.', '')}.sqlite"
+    with sqlite3.connect(backup) as copy:
+        conn.backup(copy)
+    copy.close()
+    return backup
+
+
+def add_sheet_info_columns(conn: sqlite3.Connection, path: Path) -> None:
+    """A sheets table made before Phase 3 gets description, text_source and source_url (NULL), once.
+
+    `ALTER TABLE ... ADD COLUMN` keeps every row and every other column as they are; the store is backed up
+    to DATA_DIR/archive/ first (the same rule as the flag-causes migration).
+    """
+    have = {r[1] for r in conn.execute("PRAGMA table_info(sheets)")}
+    missing = [name for name in SHEET_INFO_COLUMNS if name not in have]
+    if not have or not missing:  # a new store gets them from SCHEMA
+        return
+    backup = backup_store(conn, path, "sheet-info")
+    with conn:
+        for name in missing:
+            conn.execute(f"ALTER TABLE sheets ADD COLUMN {name} {SHEET_INFO_COLUMNS[name]}")
+    log.info("sheets gained %s; backup %s", ", ".join(missing), backup, extra={"event": "migration"})
 
 
 def now() -> str:

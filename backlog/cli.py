@@ -203,6 +203,13 @@ def eval_sealed_command(
     _run_command("eval-sealed", go)
 
 
+@app.command("backfill-sheet-info")
+def backfill_sheet_info_command(run_id: str = typer.Argument(...)) -> None:
+    """Fill each sheet's description, text-layer path and source URL from the PDFs (code only). $0."""
+    settings = config.get_settings()
+    _run_command("backfill-sheet-info", lambda: commands.backfill_sheet_info(settings, run_id, typer.echo))
+
+
 @app.command("rederive")
 def rederive_command(run_id: str = typer.Argument(...)) -> None:
     """Re-run normalise, flag filters and register compare on a run's stored answers (code only). $0."""

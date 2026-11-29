@@ -523,3 +523,49 @@ def test_rederive_matches_each_ember_flag_to_its_own_twin(tmp_path: Path) -> Non
     assert got[0] == (first, "printed_zero", "other", "X")  # resolved: as reviewed
     assert got[1][1:] == ("formatting", "info", filtered_b["detail"])  # its own twin, not A's
     assert len(got) == 2
+
+
+def test_sheet_info_columns_are_added_once_and_nothing_else_changes(tmp_path: Path) -> None:
+    """Phase 3 U1: a store from before Phase 3 gains sheets.description/text_source/source_url (NULL);
+    every table keeps its rows and checksum, and the store is backed up first."""
+    from backlog import store_schema
+
+    added = ",\n  " + ", ".join(f"{n} {s}" for n, s in store_schema.SHEET_INFO_COLUMNS.items())
+    old_schema = store_schema.SCHEMA.replace(added, "")
+    assert "source_url" not in old_schema
+    path = tmp_path / "data" / "backlog.sqlite"
+    path.parent.mkdir()
+    raw = sqlite3.connect(path)
+    raw.executescript(old_schema)
+    raw.row_factory = sqlite3.Row
+    old = Store(raw, path)
+    _run(old)
+    sid = _sheet(old)
+    old.write_result(sid, _result(_final_with([_flag("contradiction")])))
+    tables = ["runs", "sheets", "fields", "flags", "tool_calls", "api_calls", "register", "audit"]
+    before = {t: _table_digest(raw, t) for t in tables}
+    raw.close()
+
+    migrated = Store.open(path)
+    cols = {r[1] for r in migrated.conn.execute("PRAGMA table_info(sheets)")}
+    assert set(store_schema.SHEET_INFO_COLUMNS) <= cols
+    after = {t: _table_digest(migrated.conn, t) for t in tables if t != "sheets"}
+    assert after == {t: v for t, v in before.items() if t != "sheets"}
+    old_cols = [c for c in cols if c not in store_schema.SHEET_INFO_COLUMNS]
+    sheet_now = migrated.conn.execute(f"SELECT {', '.join(sorted(old_cols))} FROM sheets").fetchall()
+    with sqlite3.connect(path) as check:  # same rows in the old columns
+        assert [tuple(r) for r in sheet_now] == check.execute(
+            f"SELECT {', '.join(sorted(old_cols))} FROM sheets"
+        ).fetchall()
+    [backup] = (path.parent / "archive").glob("backlog-before-sheet-info-*.sqlite")
+    with sqlite3.connect(backup) as b:
+        assert "source_url" not in {r[1] for r in b.execute("PRAGMA table_info(sheets)")}
+    b.close()
+    migrated.set_sheet_info(sid, description="3HP", text_source="rebuilt", source_url="https://x/y")
+    row = migrated.sheets("r1")[0]
+    assert (row["description"], row["text_source"], row["source_url"]) == ("3HP", "rebuilt", "https://x/y")
+    with pytest.raises(sqlite3.IntegrityError):
+        migrated.set_sheet_info(sid, description=None, text_source="ocr", source_url=None)
+    migrated.close()
+    Store.open(path).close()
+    assert len(list((path.parent / "archive").glob("backlog-before-sheet-info-*.sqlite"))) == 1  # once

@@ -34,7 +34,16 @@ from backlog.models import (
 )
 from backlog.normalise import explosion_proof, normalise_value
 from backlog.score import FIELDS
-from backlog.store_schema import FILTER_CAUSES, FLAGS_TABLE, SCHEMA, _insert, _update, now
+from backlog.store_schema import (
+    FILTER_CAUSES,
+    FLAGS_TABLE,
+    SCHEMA,
+    _insert,
+    _update,
+    add_sheet_info_columns,
+    backup_store,
+    now,
+)
 
 T = TypeVar("T")
 log = logging.getLogger(__name__)
@@ -114,6 +123,7 @@ class Store:
             conn.execute("PRAGMA journal_mode = WAL")
             _check_columns(conn, path)  # before the schema script: an old table would break its indexes
             _migrate_flag_causes(conn, path)
+            add_sheet_info_columns(conn, path)
             conn.executescript(SCHEMA)
             if ledger is not None and ledger.is_file() and not store.api_calls_count():
                 store.import_ledger(ledger)
@@ -363,6 +373,14 @@ class Store:
             c.execute("UPDATE fields SET register_value = NULL WHERE sheet_id = ?", (sheet_id,))
             for name, value in values.items():
                 _update(c, "fields", {"register_value": value}, "sheet_id = ? AND field = ?", sheet_id, name)
+
+    def set_sheet_info(
+        self, sheet_id: int, *, description: str | None, text_source: str, source_url: str | None
+    ) -> None:
+        """05 sheets.description / text_source / source_url (Phase 3 backfill, $0); nothing else changes."""
+        values = {"description": description, "text_source": text_source, "source_url": source_url}
+        with self.tx() as c:
+            _update(c, "sheets", values, "id = ?", sheet_id)
 
     def field_rows(self, sheet_id: int) -> list[FieldRow]:
         """The stored 15 field rows of a sheet (register-compare re-runs on these, TRD §2.6)."""
@@ -633,12 +651,7 @@ def _migrate_flag_causes(conn: sqlite3.Connection, path: Path) -> None:
     row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'flags'").fetchone()
     if row is None or "wrong_branch" in row[0]:
         return
-    archive = path.parent / "archive"
-    archive.mkdir(parents=True, exist_ok=True)
-    backup = archive / f"{path.stem}-before-flag-causes-{now().replace(':', '').replace('.', '')}.sqlite"
-    with sqlite3.connect(backup) as copy:
-        conn.backup(copy)
-    copy.close()
+    backup = backup_store(conn, path, "flag-causes")
     conn.execute("PRAGMA foreign_keys = OFF")  # the copy keeps ids; audit's references stay valid
     try:
         with conn:

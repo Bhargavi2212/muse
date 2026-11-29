@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from backlog import config, corpus, ember, exports, intake, register, runner
+from backlog import config, corpus, ember, exports, intake, register, runner, sheet_info
 from backlog.errors import BudgetStop, ConfigError, DirtyTree
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
@@ -350,6 +350,53 @@ def register_load(settings: config.Settings, source: str, file: Path | None, ech
     finally:
         store.close()
     echo(f"{n} register rows loaded ({source}) for {len({r['catalog'] for r in rows})} catalogs")
+    return 0
+
+
+BACKFILL_PROGRESS_EVERY = 250  # sheets between progress lines (~30 s on the full run)
+
+
+def backfill_sheet_info(settings: config.Settings, run_id: str, echo: Echo) -> int:
+    """`backlog backfill-sheet-info RUN_ID`: sheets.description, text_source and source_url from the PDFs,
+    `PHASE0_DIR/cc/catalog_kinds.json` and the Common Crawl index ($0, no Ember call; Phase 3 U1)."""
+    cc = settings.require("phase0_dir") / "cc"
+    kinds_file, index_dir = cc / "catalog_kinds.json", cc / "index"
+    kinds = json.loads(kinds_file.read_text(encoding="utf-8")) if kinds_file.is_file() else {}
+    lines = (
+        ln for f in sorted(index_dir.glob("*__products.jsonl")) for ln in f.read_text("utf-8").splitlines()
+    )
+    urls = sheet_info.source_urls(lines) if index_dir.is_dir() else {}
+    if not kinds:
+        echo(f"no {kinds_file}: descriptions come from the packet header only")
+    if not urls:
+        echo(f"no Common Crawl index in {index_dir}: source_url stays empty")
+    store = open_store(settings)
+    counts: dict[str, int] = {}
+    try:
+        if store.run(run_id) is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        sheets = store.sheets(run_id)
+        for n, s in enumerate(sheets, 1):
+            pdf = Path(s["path"])
+            if not pdf.is_file():
+                counts["pdf missing"] = counts.get("pdf missing", 0) + 1
+                continue
+            packet = intake.packet_text(pdf)
+            source = sheet_info.text_source(pdf, packet)
+            url = urls.get(s["catalog_file"])
+            store.set_sheet_info(
+                s["id"],
+                description=sheet_info.description(packet, s["catalog_file"], kinds),
+                text_source=source,
+                source_url=url,
+            )
+            counts[source] = counts.get(source, 0) + 1
+            counts["with url"] = counts.get("with url", 0) + (url is not None)
+            if n % BACKFILL_PROGRESS_EVERY == 0:
+                echo(f"  {n}/{len(sheets)} sheets")
+    finally:
+        store.close()
+    echo(f"{run_id}: {', '.join(f'{k} {v}' for k, v in counts.items())} ($0, no Ember call)")
     return 0
 
 

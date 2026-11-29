@@ -15,6 +15,7 @@ sheets(id PK, run_id FK, sha256, path, vendor, catalog_file, catalog_extracted, 
        status[queued|running|retrying|done|error|unsupported|duplicate],
        turns, n_tool_calls, input_tokens, cached_tokens, output_tokens, reasoning_tokens,
        cost_usd, seconds, error, finished_at, final_json, ember_commit,
+       description NULL, text_source[layout|rebuilt|image_only] NULL, source_url NULL,   -- Phase 3 backfill ($0)
        UNIQUE(run_id, sha256))
 
 fields(sheet_id FK, field, value_raw, value_norm, unit, page, state[accepted|flagged|blank],
@@ -44,6 +45,7 @@ audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after
 - `flags.status = info` for every flag that never enters the queue: judgement, image_read, expected_variation, code-made register_partial flags (TRD §2.5 rule 1b), and code-made enclosure naming differences (cause `enclosure_naming`).
 - `fields.state`: flagged if a queued flag (contradiction, register_mismatch, check_fail) is open on that field; blank if value ""; else accepted.
 - "Ember's note" on Sheet detail = the `detail` of that field's flags (no separate column).
+- `description` / `text_source` / `source_url` (Phase 3 plan D15): filled by `backlog backfill-sheet-info <run_id>` ($0): the packet's header line (else Phase 0's catalog page description), which intake path made the packet (Phase 0 layout, agent-v4.1 rebuilt from positions, or no text), and the vendor URL the PDF was archived from (Phase 0's Common Crawl index). A store made before them gains the three columns once (backup in DATA_DIR/archive/).
 - `catalog_file` = PDF file name stem; `catalog_extracted` = Ember's catalog_number, normalised. Register matching uses `catalog_extracted`.
 
 ## 2. Files next to the database (`DATA_DIR`, git-ignored)

@@ -359,3 +359,33 @@ def test_rederive_command(ws: config.Settings, monkeypatch: pytest.MonkeyPatch) 
     assert result.exit_code == 0 and "5 done sheets re-derived with commit fff9999" in result.output
     assert _store(ws).api_calls_count() == calls  # $0
     assert "re-derived by fff9999" in _cli("status", "full-abc1234").output
+
+
+def test_backfill_sheet_info_command(ws: config.Settings) -> None:
+    """Phase 3 U1: description, text_source and source_url from the PDFs + Phase 0's CC files ($0)."""
+    assert _cli("backfill-sheet-info", "full-abc1234").exit_code == 2  # no run
+    assert _cli("run", "--corpus", "baldor", "--yes").exit_code == 0
+    cc = ws.phase0_dir / "cc"
+    kinds = {"AAA1": {"kind": "motor", "desc": "5HP MOTOR"}}
+    (cc / "catalog_kinds.json").write_text(json.dumps(kinds), "utf-8")
+    (cc / "index").mkdir()
+    row = {"url": "https://www.baldor.com/api/products/AAA1/infopacket", "status": "200", "timestamp": "1"}
+    (cc / "index" / "CC-1__products.jsonl").write_text(json.dumps(row) + "\n", "utf-8")
+    before = _store(ws)
+    calls = before.api_calls_count()
+    keep = [{k: v for k, v in dict(r).items() if k not in ("description", "text_source", "source_url")}
+            for r in before.sheets("full-abc1234")]  # fmt: skip
+    before.close()
+    result = _cli("backfill-sheet-info", "full-abc1234")
+    assert result.exit_code == 0 and "layout 5" in result.output and "with url 1" in result.output
+    after = _store(ws)
+    rows = {r["catalog_file"]: r for r in after.sheets("full-abc1234")}
+    assert (rows["AAA1"]["description"], rows["AAA1"]["source_url"]) == (
+        "5HP MOTOR",
+        "https://www.baldor.com/api/products/AAA1/infopacket",
+    )
+    assert rows["BBB2"]["description"] is None and rows["BBB2"]["source_url"] is None
+    assert {r["text_source"] for r in rows.values()} == {"layout"}
+    unchanged = [{k: v for k, v in dict(r).items() if k not in ("description", "text_source", "source_url")}
+                 for r in after.sheets("full-abc1234")]  # fmt: skip
+    assert unchanged == keep and after.api_calls_count() == calls  # only the three columns; $0

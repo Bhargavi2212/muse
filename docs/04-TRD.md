@@ -19,7 +19,7 @@ Architecture, the Ember agent contract, normalisation and register rules, API, r
 | CLI | `backlog` (Typer) | Runs, evals, exports without the UI |
 
 ### 1.2 Repo layout
-The full tree, layer rules (who may import whom), public function signatures, web app structure and conventions are in **07-ENGINEERING-STANDARDS** §1–§8 (one source; not repeated here). CLI commands: `run | status | register-load | register-compare | export | eval-dev | eval-sealed | eval-xvendor | baseline | flag-sample | replay-export | serve`.
+The full tree, layer rules (who may import whom), public function signatures, web app structure and conventions are in **07-ENGINEERING-STANDARDS** §1–§8 (one source; not repeated here). CLI commands: `run | status | register-load | register-compare | backfill-sheet-info | export | eval-dev | eval-sealed | eval-xvendor | baseline | flag-sample | replay-export | serve`.
 
 ### 1.3 Paths outside the repo (never committed; set in `.env`, defaults shown)
 | Name | Default | What |
