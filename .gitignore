@@ -27,6 +27,7 @@ archive/backlog-drafts-nov28/
 
 # web (Phase 3): replay export output is generated (only the small test fixture is committed)
 web/public/replay/
+web/public/.replay-tmp/
 web/test-results/
 web/playwright-report/
 web/openapi.json.tmp
