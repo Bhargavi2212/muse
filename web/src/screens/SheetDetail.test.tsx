@@ -174,6 +174,11 @@ describe('SheetDetail', () => {
     ).toBeInTheDocument();
     expect(within(timeline).getByText(/power_balance: 3 HP = 2237 W out vs 2251 W/)).toBeInTheDocument();
     expect(within(timeline).getByText('→ Page 4 of 11 is attached in the next message.')).toBeInTheDocument();
+    // failures and REVIEWs shown, passes folded under "N checks passed" (as on the queue card)
+    const folded = within(timeline).getByText('1 check passed').closest('details')!;
+    expect(folded).not.toHaveAttribute('open');
+    expect(within(folded).getByText(/power_balance: 3 HP/)).toBeInTheDocument();
+    expect(folded).not.toContainElement(within(timeline).getByText(/rated_speed_vs_synchronous: 1800 rpm/));
     expect(
       within(timeline).getByText('Final answer: 5 fields, 2 notes, 1 needs a person.'),
     ).toBeInTheDocument();

@@ -62,9 +62,6 @@ export function FlagCard({ item }: { item: QueueItem }) {
       means: meaning(item, item.other_value),
     });
   const note = registerNote(item);
-  const checks = [...item.checks].sort((a, b) => (CHECK_ORDER[a.result] ?? 2) - (CHECK_ORDER[b.result] ?? 2));
-  const notPassed = checks.filter((c) => c.result !== 'PASS');
-  const passed = checks.filter((c) => c.result === 'PASS');
   const cell = 'border-b border-rule px-3 py-[9px] text-left align-top';
   return (
     <div className="rounded-[10px] border border-border bg-surface p-[18px]">
@@ -106,18 +103,12 @@ export function FlagCard({ item }: { item: QueueItem }) {
           </p>
         )}
       </div>
-      {checks.length > 0 && (
+      {item.checks.length > 0 && (
         <div className="mt-4">
           <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
             What the check returned to Ember
           </div>
-          <CheckList checks={notPassed} />
-          {passed.length > 0 && (
-            <details className="mt-1 text-[13px] text-muted">
-              <summary className="cursor-pointer">{passed.length} passed</summary>
-              <CheckList checks={passed} />
-            </details>
-          )}
+          <CheckResults checks={item.checks} />
         </div>
       )}
       {note && (
@@ -129,7 +120,28 @@ export function FlagCard({ item }: { item: QueueItem }) {
   );
 }
 
-export function CheckList({ checks }: { checks: QueueItem['checks'] }) {
+/** Failures and REVIEWs first (in that order), then the passes folded: "N checks passed" opens to each one.
+ * Used by the queue card and Sheet detail's timeline, so both read the same. */
+export function CheckResults({ checks }: { checks: QueueItem['checks'] }) {
+  const sorted = [...checks].sort((a, b) => (CHECK_ORDER[a.result] ?? 2) - (CHECK_ORDER[b.result] ?? 2));
+  const notPassed = sorted.filter((c) => c.result !== 'PASS');
+  const passed = sorted.filter((c) => c.result === 'PASS');
+  return (
+    <>
+      {notPassed.length > 0 && <CheckList checks={notPassed} />}
+      {passed.length > 0 && (
+        <details className="mt-1 text-[13px] text-muted">
+          <summary className="cursor-pointer">
+            {passed.length} {passed.length === 1 ? 'check' : 'checks'} passed
+          </summary>
+          <CheckList checks={passed} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function CheckList({ checks }: { checks: QueueItem['checks'] }) {
   return (
     <ul className="m-0 mt-1.5 list-none p-0 text-[13px]">
       {checks.map((c, i) => (

@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import type { FieldOut, FlagOut, ToolCallOut } from '../data/types';
 import { capitalise, fieldLabel } from '../lib/fields';
 import { argsText, caption, checksOf, cards, finalLine, resolvedText, turns } from '../lib/timeline';
-import { CheckList } from './FlagCard';
+import { CheckResults } from './FlagCard';
 
 const CARD = {
   queued: 'border-queued-border bg-selected',
@@ -72,7 +72,7 @@ function Call({ call }: { call: ToolCallOut }) {
       )}
       <div className="mono mt-1.5 text-xs leading-normal text-muted">
         {checks ? (
-          <CheckList checks={checks} />
+          <CheckResults checks={checks} />
         ) : text !== null ? (
           <pre className="m-0 font-[inherit] whitespace-pre-wrap">→ {text}</pre>
         ) : (
