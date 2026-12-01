@@ -14,4 +14,7 @@ regexes = [
   '''^\s*["']prompt_cache_key["']\s*:\s*f?["'][A-Za-z0-9._{}<>\-]+["'],?\s*$''',
   # eval/sealed.lock records file hashes (CLAUDE.md §2.5): a "<name>_sha256": "<64 hex>" line, nothing else
   '''^\s*"[a-z_]+_sha256"\s*:\s*"[0-9a-f]{64}",?\s*$''',
+  # eval/xvendor/audit.json (sealed, Dec 1): an audited key value such as a motor catalog number
+  # (".5018NT3FVD56C-S"); a "key_value": "<catalog-like text>" line, nothing else
+  '''^\s*"key_value"\s*:\s*"[A-Za-z0-9.\-/ ]+",?\s*$''',
 ]
