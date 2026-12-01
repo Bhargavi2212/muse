@@ -93,6 +93,9 @@ A finding that touches two fields is two flags. Empty list only if every check p
 
 agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-6. Steps 1 and 3 are unchanged. Re-measured on the 26 dev sheets before freezing (06 Phase 1); the frozen commit is tagged `agent-v3`.
 
+### 2.7 Register-mismatch explanation (F12, "explain-v1"; Phase 4 U9)
+A separate prompt with its own version label `explain-v1` and the SHA-256 of its text recorded in GATES when frozen; §2.4 (agent-v4.1) stays frozen and unchanged. One call per `register_mismatch` flag only, through `ember.py` (effort minimal, strict json_schema): input = the sheet's value with its page text, the register value and its source; output = {likely_reason: sheet_revision | register_entry_error | different_rating_printed | unit_or_format | unclear, explanation (≤ 2 sentences), page}. Code checks the page exists and contains the sheet value; otherwise the explanation is stored as unverified. Exact text: added with U9.
+
 ### 2.5 Normalise and register compare
 - Units stored separately from values: HP (plus kW = HP × 0.7457), V, A, Hz, rpm, %. Multi-rating values keep their order ("230/460", "3.6/1.8"; "//" separates frequency groups).
 - **Enclosure:** `value_raw` as printed; `value_norm` = family (TEFC, TENV, TEAO, ODP, …) via the Phase 0 map (XPFC→TEFC, XPNV→TENV, OPSB/OPEN/DP→ODP); `sheets.explosion_proof` = code starts with XP.
@@ -131,7 +134,7 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued (Maximo only) serves `maximo_incl_unverified.csv/.xlsx` from `exports/<run>/with-queued/`: queued values too, a REVIEW_STATUS column (accepted / unverified); the default maximo files never change (plan D2; Bhargavi, Nov 29) |
 | GET | /runs/{id}/maximo-preview?catalog=&limit=10 | the first rows of the run's maximo.csv (as written, after the same refresh as the download) for one ASSETNUM: the Export preview |
 | GET | /budget | spent (ledger), stop, left |
-| GET | /evidence | dev results, sealed results (if locked), baseline, flag-precision sample, cost totals |
+| GET | /evidence | everything 02 §4.6 shows, each number with its source file in the repo: dev (3-run variance), sealed (strict, per field, key SHA-256 + first commit), flags by type, cross-vendor per layout, baseline vs agent (+ CCPX18346T and the WEG sheet per field), flag precision (per flag and per cause, page links), physics-check tests, cost from the ledger (total, $/sheet, per 1,000 sheets, cached share, tokens by type), Phase 0 ablations |
 
 Agent-trail chip text = `tool_calls.note` (the search count is every matching line; Phase 0 counted output lines, so more than 15 hits showed 16): `check: all pass` · `check: 1 not passed [rated_speed_vs_synchronous:REVIEW]` · `search 'FLA' → 3 lines` · `page 4`; then one chip per flag (`⚖ judgement`, `🖼 image`, `⚠ contradiction`).
 
@@ -150,7 +153,8 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 - Concurrency 32 (rate limit 3,000 RPM; ~4 s per sheet → ~8 sheets/s → full run ~7 min). Back off on 429s.
 
 ## 6. Replay format (`web/public/replay/`)
-| File | Shape |
+Committed (Phase 4 U1). Several runs (Phase 4 U6b): `index.json` = `{default: <run_id>, runs: [{id, label, corpus, n_sheets}]}` (the full run is the default) and one folder `runs/<run_id>/` per run holding the files below; `evidence.json` sits at the top level. Every file < 1 MB, total < 150 MB (CI checks).
+| File (per run) | Shape |
 |---|---|
 | `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}, lines: [sheet ids with a lines file], traces: [sheet ids with a public trace]}` (Phase 3 U6: the replay site has no API) |
 | `events.jsonl` | the SSE events with `t` (seconds from start), in order; `sheet_done` enriched to FeedRows |
@@ -169,9 +173,9 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 |---|---|---|
 | `backlog eval-dev` | 26 dev sheets | Any number of times. Writes `eval/dev_<commit>.md`: summary table (same columns as Phase 0 summary.md), per-field table, page-check rate, **every queued flag**, cost/cached share. Committed as `eval(dev): …` |
 | `backlog eval-sealed --run <full_run_id>` | all 200 sealed | Verifies SHA-256 (eval/SEALS.md); run must have prompt_version = the frozen tag (agent-v4.1 as of Nov 29); scores that run's outputs ($0); reports per sheet how many fields had a key value (so a label the KEY_MAP doesn't know shows up as 'unscored', never silently); writes `eval/sealed_results.md` + `eval/sealed.lock`; refuses if the lock exists. **After the lock, the key file is committed** to `eval/` so anyone can check its SHA-256 against the seal |
-| `backlog eval-xvendor` | cross-vendor motor sheets (count: GATES, Bhargavi's decision) across 3 layouts: AutomationDirect template, WEG, TECO | Keys hand-written by Bhargavi, hashed and committed before the run; results reported per layout |
-| `backlog baseline` | dev + sealed + xvendor | Template parser: regex over Baldor "Label \| value" lines in the packet text; same scorer. Spec TBD in Phase 4 |
-| `backlog flag-sample --run <id>` | 30 random queued flags (seed 20261128) | Exports a CSV for hand checking against the PDF; precision published with page links |
+| `backlog eval-xvendor --run <id>` | cross-vendor motor sheets (~100 run, 49 keyed: GATES) across 3 layouts: AutomationDirect template, WEG, TECO | Keys hand-written by Bhargavi, sealed by `backlog xvendor-seal` (eval/xvendor/SEALS.md) and committed **and pushed before** the run; verifies the SHA-256, writes `eval/xvendor.lock`, refuses if the lock exists (as eval-sealed); results per layout |
+| `backlog baseline` | dev + sealed + xvendor | Template parser (Claude Code; no model): regex over Baldor "Label \| value" lines in the packet text, rebuilt from the PDFs with the frozen v4.1 intake (each PDF's SHA-256 must equal the stored sheet's, else stop); same scorer; `eval/baseline_results.md` + `eval/baseline/<code>.json` per scored sheet |
+| `backlog flag-sample --run <id>` | 30 flags drawn (seed 20261128, simple random) from **all** queued flags of the run after the flag filters, **regardless of status** (so resolving items later can't change the draw) | Exports a CSV for hand checking against the PDF; precision per flag and per cause, published with page links |
 **Scorer** = Phase 0 strict scorer (exact value sets; extra-but-printed reported separately). **Page check** (new, reported separately, not part of accuracy): a value's numbers appear in the text of its stated page, or the field is marked from_image.
 
 ## 8. Computer use (F17, Phase 5): Ember enters checked values into a real CMMS screen

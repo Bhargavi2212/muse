@@ -35,9 +35,9 @@ tool_calls(id PK, sheet_id FK, turn, tool, args JSON, result JSON, note, ms)
 api_calls(id PK, run_id FK NULL, sheet_id FK NULL, purpose[agent|register_explain|other], turn, ts,
           http_status, usage JSON, cost_usd, assumed_billed BOOL, trace_ref)
 
-register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))
+register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))   -- source `run:<run_id>` (Phase 4 U4) = a run's accepted values; it joins runs for the date and the UI shows "approved in run <id> on <date>"
 
-audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc], before, after)
+audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc|undo], before, after, bulk_id NULL)   -- Phase 4 U3: a pattern action writes one row per flag with one bulk_id; undoing it writes one `undo` row per flag reverted (before/after filled) with the same bulk_id
 ```
 - `sheets.final_json` = Ember's final answer as returned (re-derivation and the sealed eval score from it); `sheets.ember_commit` = the commit that made that sheet's Ember calls; `runs.commits` = {ember: {commit: sheets}, rederived: {commit, at}} (Bhargavi, Nov 28: a resume at a new commit re-derives every done sheet with that commit's code, $0, and both are shown in status, report.md and sealed_results.md).
 - `runs.commit_hash` = the git commit the run used (Phase 2 plan Q4: sealed.lock and the frozen-file check need it). `failed` = the run stopped on a run-level error (rejected key, store error, unrecoverable config; plan Q18).
@@ -66,5 +66,5 @@ In the repo (committed): `eval/SEALS.md`, `eval/eval_codes.json`, `eval/dev_<com
 - A later copy of a PDF already in the run (same sha256) gets **no row** (UNIQUE(run_id, sha256)): it is counted in `runs.n_found` but not `n_sheets`, and listed by the CLI. The `duplicate` status is kept in the enum but unused (Phase 2 plan Q20).
 - Every sheet with status=done has 15 `fields` rows.
 - `fields.state = flagged` ⇔ an open queued flag exists for that field.
-- Resolving a flag writes exactly one `audit` row; Skip writes none.
+- Resolving a flag writes exactly one `audit` row; undoing a resolution writes exactly one `undo` row; every flag status change has an audit row. Skip writes none.
 - No `register` row with source "sealed" exists unless `eval/sealed.lock` exists.

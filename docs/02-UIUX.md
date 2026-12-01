@@ -67,14 +67,16 @@ A top strip + a live feed. Not a dashboard grid.
 ### 4.6 Evidence (for judges; demo scene 7)
 - Sealed eval: strict accuracy, coverage, per-field table; SHA-256 of the key file + link to the first commit that contains it.
 - Flags found in the full run, by type; flag precision on the 30-flag hand-checked sample, each with page links.
-- Baseline (template parser) vs agent on the same sets.
+- Baseline (template parser) vs agent on the same sets, and **side by side per field on CCPX18346T and the chosen WEG sheet** (from `eval/baseline/<code>.json`, demo scene 6).
+- Cross-vendor accuracy **per layout** (AutomationDirect template / WEG / TECO) with n.
 - Physics check tests (false FAILs, planted-error catch rates, including the 0/23 we can't catch).
-- Cost: total, $/sheet, cached share, tokens by type; Usage-page screenshot.
+- Cost from the ledger: total, $/sheet, **per 1,000 sheets**, cached share, tokens by type. The Usage-page screenshot is added in Phase 6 with the claim PRD G6 allows.
 - Ablations from Phase 0. Reached from the run summary (4.2, when the run finishes), not the home screen.
 
 ## 5. Replay mode (public link)
 - The deployed site opens in replay: the recorded full run plays back at 1× or 20×, $0 spend. Label: "Replay of a real run on <date> · 3,433 sheets · $X.XX".
-- Page renders are included only for the demo and evidence sheets (~40), each with a link to the vendor's PDF. No bulk hosting of vendor PDFs.
+- Page renders are included only for the listed demo and evidence sheets (**≤ 75**: the 42 demo sheets, up to 30 flag-sample sheets, 1 WEG sheet, the revision demo pair; Bhargavi, Nov 30), only the pages the screens show, each with a link to the vendor's PDF. Never whole PDFs, never all pages of a sheet, never a sheet that isn't listed. Ember's short search-result lines stay visible.
+- The replay can hold several runs (`runs/<run_id>/` + `index.json`); a run switch in the header; the full run is the default.
 - Live mode needs an API key (Bhargavi's machine only).
 
 ## 6. Visual language

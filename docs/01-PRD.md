@@ -54,7 +54,7 @@ Scope for Dec 2 (Bhargavi, Nov 28): **all 3,433 Baldor motor datasheets** (3,277
 - G3. **Never guess.** Every value is `accepted`, `flagged` (with a typed reason a person can act on) or `blank` (not in the document).
 - G4. **Measured accuracy on the sealed answer keys**: 200 sealed Nov 26 (SHA-256) before any Ember run on them; **all 200** are scored. Scored **once**, from the full run's saved outputs (frozen pipeline (prompt agent-v4.1 as of Nov 28), no second Ember run). Failures stay in.
 - G5. **Count what the agent finds**: contradictions and image-only fields across all 3,433 sheets; register disagreements on the sheets that have vendor-database values (26 dev now; +200 sealed only after the sealed run is locked, so 226 max). Hand-verify a random sample of 30 flags and publish the precision.
-- G6. **Cost** per sheet and total, matched to Meta's Usage page; project hard stop **$8** in code, never > $10.
+- G6. **Cost** per sheet and total from the **ledger** (API-reported tokens × Meta's published prices; every call logged, so it is reproducible). Against Meta's Usage page (screenshot in Phase 6): if this key is the only one spending on the account, the claim is "ledger matches Usage"; if not, "Usage (all keys) ≥ ledger", both numbers shown (Bhargavi, Nov 30). Project hard stop **$8** in code, never > $10.
 - G7. **Baseline**: a template parser on the same sets.
 
 **Non-goals:** chatbot, RAG, Q&A; a dashboard as the product (banned); writing into a live Maximo/SAP; any model other than Muse Ember; fine-tuning; valves. (Pumps are in scope, gated on the data hunt: F16.)
@@ -122,7 +122,7 @@ Named exactly as Meta's docs name them (checked by Claude Code against the docs,
 - **Computer use** (F17): Ember enters checked values into a real CMMS screen through Meta's computer tool, routed through the same budget ledger (04-TRD §8).
 - **Why this is what Ember is for:** Meta's docs list sub-agent tasks, tool calls and work across large collections as Ember's use cases; this product is exactly that. Meta also suggests pairing Ember with a larger planner model; we don't, because the rules allow Ember only. That is a deliberate choice, stated in the write-up.
 - Not used, on purpose: Files API (not needed), video/audio input (no fit), search grounding (drifts toward RAG).
-- **Muse Code**: candidate for the baseline parser in Phase 4, with its Trajectory JSON (decision §15).
+- **Muse Code**: not used; the baseline parser is built with Claude Code, disclosed in the README (Bhargavi, Nov 30 19:45: time).
 
 ## 10. Proof (from outside us)
 - **Dev set (tuning):** 26 sheets; keys hashed `bf950c7c…`. Reported as dev numbers only.
@@ -142,7 +142,7 @@ Every scene is a real sheet from the run, not staged.
 5. **Ember decides (15 s):** 1800 rpm fails as "synchronous speed"; Ember reads "PERMANENT MAGNET MOTOR" on the sheet and keeps it, with the reason.
 6. **Not a regex (15 s):** the baseline template parser on CCPX18346T picks one enclosure with no doubt; on a WEG sheet it gets nothing. The agent shows Page A vs Page B, and reads the WEG sheet. Results per layout on screen.
 7. **Review, export, into the CMMS (35 s):** clear two queue items; export the Maximo CSV; Ember (computer use) enters the checked values into a real CMMS screen, trace beside it.
-8. **Numbers (20 s):** sealed-eval accuracy, cross-vendor accuracy per layout, flags found, flag precision, total cost, cost per plant per year. (Total ≈ 175 s.)
+8. **Numbers (20 s):** sealed-eval accuracy, cross-vendor accuracy per layout, flags found, flag precision, total cost, cost per 1,000 sheets (no assumption needed; a per-plant figure only with a sourced motor count). (Total ≈ 175 s.)
 
 ## 12. Hackathon fit
 | Requirement | How |
@@ -172,5 +172,5 @@ The lane (documents → checked structured output) is crowded, with strong entri
 | Claude Code use for the build | Disclose in the write-up; Discord question unanswered as of Nov 26; watch it |
 
 ## 15. Open questions
-1. Muse Code for the baseline parser in Phase 4 (Trajectory JSON), or Claude Code only? (Bhargavi decides.)
+1. ~~Muse Code for the baseline parser~~ Decided Nov 30: not used; built with Claude Code, disclosed in README.
 2. A real reliability engineer's quote for the write-up (Haber network)?
