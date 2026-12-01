@@ -44,7 +44,7 @@ Not queued (info only): the 3 PM-motor judgements (sync_speed), ECS100T2H5EF4 im
 
 ## 2. Phase specs
 Each phase has a detailed spec in `docs/phases/` (work units = commits, tests, paid commands, done-when, what to ask). Flow per phase: Claude Code writes `PHASE-N-plan.md` from the spec → Bhargavi approves → build → Bhargavi runs paid commands → done-when → tag.
-Written: PHASE-1-core-agent.md, PHASE-2-run-at-scale.md. Phases 3–6 + P0/P1 follow before they start.
+Written: PHASE-1-core-agent.md, PHASE-2-run-at-scale.md (v2), PHASE-3-screens.md, PHASE-4-proof-and-link.md. Phases 5–6 follow before they start; pumps (P0 hunt) only if the buffer is free (Bhargavi, Nov 30).
 
 ## 3. Phase gates
 A phase starts only when the previous phase's "done when" is met, committed and tagged. If a check fails: fix it, or record the decision in docs/GATES.md before moving on.

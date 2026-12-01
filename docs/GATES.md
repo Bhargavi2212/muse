@@ -304,6 +304,9 @@ Phase 2 U6 review ran compare on the saved agent-v4 dev outputs (eval-dev-c7ac40
 ## Decision Nov 28 (Bhargavi): resuming a run at a new commit
 U8 review: a paused run (e.g. R2's sanity stop) resumed after a code fix would mix results under one commit. Decision: `--resume` is allowed at a new commit only if the frozen files (prompt, tools, physics, intake; plus score.py for eval-sealed) still match `agent-v4`; each sheet records the commit that made its Ember calls (`sheets.ember_commit`), Ember's answer is stored (`sheets.final_json`), and after a resume at a new commit the code-only steps (normalise + register compare, $0) are re-run over ALL done sheets so every stored sheet is derived by the same code (fields with a reviewed flag keep their reviewed value). `runs.commits` records both; shown in `backlog status`, report.md and sealed_results.md.
 
+## Phase 3 spec review (planning session, Nov 29 ~09:15 ET)
+Phase 3 spec re-read against 02/03/04/05/07 and the Phase 2 code; 12 gaps fixed (its §8). Main one: the Live table's values and flag chips aren't in `sheet_done`; the SSE endpoint and replay-export now enrich rows from the store, so R2 needs no change. TRD §3/§6 and 05 updated (boxes endpoint, register upload, enriched events, replay boxes/lines/traces, sheets.description + text_source).
+
 ## Phase 2 R1 trial and agent-v4.1, Nov 28-29 (Bhargavi + planning chat; measured by Claude Code, $0)
 - R1 trial (`trial-31d985e-100`, agent-v4, 100 corpus sheets incl. 12 DC): 100/100 done, 0 errors, **$0.3696 = $0.0037/sheet** (3.9x the dev set's $0.00096); 502 `get_page_image` calls on 84 sheets; ledger $0.6571. R2 not started (projected ~$12.8 > budget).
 - Cause, measured on all 3,433 corpus PDFs and the 26 dev PDFs (free): pypdf's layout mode doesn't read form XObjects, and Common Crawl corpus PDFs draw their content inside one. **3,344 of 3,433 corpus sheets** have a page whose layout text is header-only (<= 150 chars) while plain text has > 500 chars (17,671 of 29,916 pages; 195 of the 200 sealed sheets); only **11** sheets have no rich text at all. Dev: 23 of 26 sheets, 42 of 230 pages, but only performance/drawing pages: dev spec and nameplate pages have full layout text.
@@ -330,5 +333,17 @@ Inspection verdict on the agent-v4.1 re-trial: cost and accuracy gates pass; the
 - **CD1803R (DC):** the check was right: Ember passed motor_type DC and the DC branch failed at ratio 1.121 (3 HP = 2,237 W vs 180 V x 14.1 A x 0.786 = 1,995 W). Ember's flag text said "AC formula", which was wrong. So filter 6 (`wrong_branch`) matched 0 sheets in R2 and is kept as a guard. **Screens must show the recorded check result (tool_calls.result) beside Ember's text** (Phase 3).
 - **Exports check (Bhargavi, Nov 29):** after the re-derive, `backlog export full-42060e7`: report.md and register.xlsx open fine; maximo.csv is correct for Maximo but US Excel turns 125 ALNVALUE cells into dates (POLES "2/4" -> 4-Feb, FLA "12/6", ranges "10-15"). maximo.csv stays as it is; a new **maximo.xlsx** has the same rows with every ALNVALUE a text cell (NUMVALUE a number), tested; the demo opens the xlsx.
 
+## Decisions Nov 29, 11:50 ET (Bhargavi): Phase 3 review
+Claude Code's Phase 3 spec review applied as recommended (PHASE-3-screens.md §9), plus: trail chips per queued flag, info flags grouped by type. Mockup elements not backed by data are dropped. Schedule option A: Phase 3 into Monday midday, Phase 4 shifts half a day, no cuts. Pump data hunt not yet run (planning session); pump build before Dec 2 looks unlikely on this schedule; go/no-go stays Bhargavi's after the hunt.
+
 ## Phase 3 plan, Nov 29 (approved by Bhargavi)
 `docs/phases/PHASE-3-plan.md` rev 1 approved as written: decisions D1–D19 (plan §1, from Claude Code's spec review), 12 units U0–U11 (backend U0–U5 Sunday evening, web + replay U6–U11 through Monday midday), each with an independent review and a report; a unit running 50% over its estimate stops for Bhargavi. 06 §1: Phase 3 Sun → Mon Nov 30 midday, Phase 4 Mon PM.
+
+## Decisions Nov 30, 19:35 ET (Bhargavi): end of Phase 3 build
+- **Pattern action and revisions are in scope** (Phase 4 units U3, U4). Context: open queue on R2 ≈ 1,777 flags, mostly 6 patterns; the 14 dev motors in the corpus have two real revisions (Common Crawl vs hand-saved).
+- **Pumps:** data hunt only if the Wednesday buffer is free; no pump build planned.
+- Replay keeps Ember's search-result lines visible (short excerpts; public traces still hash the full packet text).
+- Correction (planning session): an earlier "1,310 queued / 2,666 / 30" came from a query counting sheets, not flags; nothing was lost.
+- Schedule: Phase 3 build finished Mon 19:30 (≈ 7 h behind its plan). Phase 4 runs Mon evening → Tue afternoon, Phase 5 Tue afternoon/evening, Ship Wed by 3 PM ET.
+- 19:36 (Bhargavi): F12 goes in as Phase 4 U9 (Ember explains each register mismatch; 62 on R2, ≈ $0.10–0.15). It was a P1 in the PRD but in no phase spec; found in the Phase 4 spec review. Reason: mismatch cards are the ones a maintenance planner acts on, and two values with no reason don't tell them which one to trust.
+- Phase 4 spec review fixes (flag-sample seed per TRD, Evidence completeness, WEG sheet in replay, 05 updates, revisions at $0): see PHASE-4 spec §6.

@@ -41,7 +41,7 @@ Replay mode: the same screens, driven by the recorded real run, no API calls ($0
 A top strip + a live feed. Not a dashboard grid.
 - **Top strip (one line):** sheets done / total · sheets/s · **$ spent · $/sheet · cached %** · queued flags by type · budget bar with the $8 line.
 - **Live feed:** newest sheets scroll in. Each row: catalog no. · HP · volts · amps · rpm · eff · encl … then the **agent trail**: small chips in call order, e.g. `✓ check: all pass` or `🖼 page 4 → ✓ check: 1 REVIEW → ⚖ kept 1800`. Cells colored by state; queued flags show a type chip.
-- Clicking a row opens 4.4 Sheet detail in a side panel.
+- Clicking a row opens 4.4 Sheet detail (its own page, /sheet/:id).
 - **When the run finishes**, the top strip becomes the run summary (sheets, $ total, $/sheet, cached %, flags by type, errors) with links to Review queue, Export and Evidence.
 - States: API slow → banner "Ember is slow right now; still running"; timeout → retry, never lost; near the budget → amber bar, the $8 stop is final (status "Budget stop reached", no resume). Pause / resume by the user; a crashed run continues with `backlog run --resume`. Rows can show "retrying"; an Errors filter lists failed sheets.
 

@@ -124,9 +124,9 @@ agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-
 | GET | /sheets/{id}/pages/{n}.png | page render, 1600 px wide (pypdfium2; cached at DATA_DIR/pages/<sha>/<n>.png) |
 | GET | /sheets/{id}/pages/{n}/boxes?text= | rectangles (0–1, page-relative, top-left origin) of every match of `text` on that page as a whole token (case-insensitive, spaces collapsed; "F" never boxes the f of "Field", "60" boxes "60HZ" but not "600"); text drawn invisible or white, off the page or on a rotated page gets none; empty if none. Every pdfium call in the API process holds one lock (pdfium is not thread-safe) |
 | GET | /sheets/{id}/pdf | the sheet's PDF from this machine (live only; replay links to `sheets.source_url`, Phase 3 plan D15) |
+| POST | /register/load | form `source=dev`, or `source=csv` + a file (`catalog,field,value,source`); sealed rows only via the CLI (no HTTP path; a CSV with source "sealed" is refused) |
 | GET | /sheets/{id}/trace | the sheet's public trace (packet text hashed) |
 | GET | /queue?run=&type=&field=&cause=&vendor= | open queued flags as **items** (one per sheet + field + type + value pair; Page B lists every other page), grouped type → cause with item counts and pattern counts (sheets with the cause / done sheets); each item carries the linked open register_mismatch, the enclosure meanings (normalise) and, for check_fail, the recorded check results (Phase 3 plan D3, D4, D11) |
-| POST | /register/load | form `source=dev`, or `source=csv` + a file (`catalog,field,value,source`); sealed rows only via the CLI (no HTTP path; a CSV with source "sealed" is refused) |
 | POST | /flags/{id}/resolve | {action: accept|other|edit|not_in_doc, value?} → resolves the flag's queue item (every open flag with the same sheet, field, type and value pair, plan D3), one audit row per flag; 409 if not open (Skip is UI-only) |
 | GET | /exports/{run}/{kind}?include_queued= | register.csv, register.xlsx, maximo.csv, maximo.xlsx, queue.csv, report.md, trace.jsonl; rewritten first when the store changed since they were written; include_queued (Maximo only) serves `maximo_incl_unverified.csv/.xlsx` from `exports/<run>/with-queued/`: queued values too, a REVIEW_STATUS column (accepted / unverified); the default maximo files never change (plan D2; Bhargavi, Nov 29) |
 | GET | /runs/{id}/maximo-preview?catalog=&limit=10 | the first rows of the run's maximo.csv (as written, after the same refresh as the download) for one ASSETNUM: the Export preview |
@@ -153,14 +153,16 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 | File | Shape |
 |---|---|
 | `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}, lines: [sheet ids with a lines file], traces: [sheet ids with a public trace]}` (Phase 3 U6: the replay site has no API) |
-| `events.jsonl` | the SSE events with `t` (seconds from start), in order |
+| `events.jsonl` | the SSE events with `t` (seconds from start), in order; `sheet_done` enriched to FeedRows |
 | `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
 | `maximo_preview.json` | `{catalog, rows}`: the Export preview's motor and its maximo.csv rows |
 | `exports/` | the run's small export files as written at export time: maximo.xlsx/.csv, maximo_incl_unverified.xlsx/.csv, register.xlsx/.csv, queue.csv, report.md (not the full token trace) |
 | `queue.json` | same as `GET /queue?run=` |
-| `evidence.json` | same as `GET /evidence` |
+| `evidence.json` | same as `GET /evidence` (added in Phase 4) |
 | `pages/<sheet_id>/<n>.png` + `pages.txt` | renders for the ~40 demo/evidence sheets only, each with its vendor PDF URL |
+| `boxes/<sheet_id>/<n>.json` | precomputed highlight rectangles for those pages (text → rects) |
 | `lines/<sheet_id>.json` | for sheets without renders: `{field: [{page, value, line}]}`, the source text line of each queued value on each of its pages (replay fallback, 03 §5; keyed by field so equal values can't collide) |
+| `traces/<sheet_id>.jsonl` | public traces (packet text hashed) for the demo sheets |
 
 ## 7. Evaluation harness
 | Command | Set | Rules |
