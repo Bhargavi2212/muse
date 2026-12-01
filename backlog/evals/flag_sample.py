@@ -36,6 +36,12 @@ COLUMNS = (
     "other_page", "ember_text", "sheet_checks_not_passed", "pdf_url", "real", "note",
 )  # fmt: skip
 MARKS = {"y": True, "n": False}
+# added at marking time (Bhargavi, Dec 1): worth_review y/n by the markers; human_check = Bhargavi's own check
+# of a seeded 5 (y = she agrees with the final real and worth_review marks, n = she doesn't, blank = not
+# checked)
+MARK_COLUMNS = ("worth_review", "human_check")
+MARKING_RULES = "eval/flag_marks/MARKING_RULES.md"  # the definitions the markers used
+HUMAN_ROWS = (5, 6, 7, 8, 29)  # seed 20261201 (Bhargavi, Dec 1)
 SMALL = 10  # a row with fewer marked flags can't be read on its own
 # What `real` means, per type (proposed Nov 30; Bhargavi confirms before marking), and what `other` holds
 REAL_MEANS = {
@@ -182,11 +188,20 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
                 header = tuple(reader.fieldnames or ())
         except UnicodeDecodeError:
             continue
-        if header != COLUMNS:
+        extra = set(header) - set(COLUMNS)
+        if (
+            not set(COLUMNS) <= set(header)
+            or not extra <= set(MARK_COLUMNS)
+            or len(header) != len(set(header))
+        ):
             raise ConfigError(
                 f"{CSV_NAME}: columns are {list(header)[:4]}…, not {list(COLUMNS)[:4]}… (save it as"
                 " CSV UTF-8, comma-separated, columns unchanged)"
             )
+        for r in found:
+            for col in MARK_COLUMNS:
+                r.setdefault(col, "")
+                r[col] = r[col] or ""
         return found
     raise ConfigError(f"{CSV_NAME} is neither UTF-8 nor cp1252: save it as CSV UTF-8")
 
@@ -207,15 +222,16 @@ def read_marks(repo: Path, run_id: str) -> list[dict[str, str]]:
             f"{CSV_NAME} holds {len(ids)} flags that aren't the {len(record['sample_ids'])} drawn: rows"
             " added, removed or changed"
         )
-    bad = [r["n"] for r in marked if r["real"].strip().lower() not in ("", *MARKS)]
-    if bad:
-        raise ConfigError(f"rows {bad}: `real` must be y or n (or blank while unmarked)")
+    for col in ("real", *MARK_COLUMNS):
+        bad = [r["n"] for r in marked if r[col].strip().lower() not in ("", *MARKS)]
+        if bad:
+            raise ConfigError(f"rows {bad}: `{col}` must be y or n (or blank while unmarked)")
     return marked
 
 
-def _precision(rs: Sequence[dict[str, str]]) -> tuple[int, int]:
-    marked = [r for r in rs if r["real"].strip().lower() in MARKS]
-    return sum(MARKS[r["real"].strip().lower()] for r in marked), len(marked)
+def _precision(rs: Sequence[dict[str, str]], col: str = "real") -> tuple[int, int]:
+    marked = [r for r in rs if r[col].strip().lower() in MARKS]
+    return sum(MARKS[r[col].strip().lower()] for r in marked), len(marked)
 
 
 def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -235,47 +251,111 @@ def _rate(got: int, total: int) -> str:
     return f"{got / total:.0%}{note}"
 
 
-def score_markdown(run_id: str, marked: Sequence[dict[str, str]]) -> str:
+def _headline(name: str, got: int, n: int, of_what: str) -> str:
+    if not n:
+        return f"**{name}: no flag marked yet.**"
+    low, high = wilson(got, n)
+    return (f"**{name}: {got} of {n} {of_what} ({got / n:.0%}; Wilson 95% interval {low:.0%} to"
+            f" {high:.0%})**")  # fmt: skip
+
+
+def score_markdown(
+    run_id: str, marked: Sequence[dict[str, str]], *, finding: str = "", rules_sha: str = ""
+) -> str:
     real, n = _precision(marked)
+    review, n_review = _precision(marked, "worth_review")
     unmarked = len(marked) - n
+    human = [r for r in marked if r["human_check"].strip().lower() in MARKS]
+    agreed = sum(MARKS[r["human_check"].strip().lower()] for r in human)
     lines = [
         f"# Flag precision: `{run_id}`, {len(marked)} sampled flags",
         "",
         f"Sample: eval/flag_sample.csv, drawn as recorded in {DRAW_NAME} (seed {SEED}, simple random over"
-        " every queued flag that isn't `info`, any status; TRD §7). The unit is the flag. Each flag marked"
-        " against the PDF by Bhargavi; `real` per type:",
+        " every queued flag that isn't `info`, any status; TRD §7). The unit is the flag.",
         "",
-        *[f"- **{t}**: y if {text}" for t, text in REAL_MEANS.items()],
+        "**How it was marked:** flags marked independently by two Claude agents against the PDFs (not Ember;"
+        " marks in eval/flag_marks/marks_a.json and marks_b.json); 6 disagreements settled by Bhargavi. The"
+        f" definitions they used, exactly: {MARKING_RULES}"
+        + (f" (SHA-256 `{rules_sha}`)." if rules_sha else ".")
+        + " real = the flag points at something the sheet really prints as described; worth_review = a"
+        " maintenance planner would want to look at it before trusting the value (if real = n, worth_review ="
+        " n).",
         "",
+        _headline("Precision (real)", real, n, "marked flags are real"),
+        "",
+        _headline("Worth review", review, n_review, "marked flags are worth a planner's review"),
     ]
-    if n:
-        low, high = wilson(real, n)
-        lines.append(f"**Precision: {real} of {n} marked flags are real ({real / n:.0%}; Wilson 95% interval"
-                     f" {low:.0%} to {high:.0%})**")  # fmt: skip
-    else:
-        lines.append("**No flag marked yet.**")
     if unmarked:
         lines.append(f"\n{unmarked} flags not marked yet: this is not the final number.")
+    rows_named = ", ".join(map(str, HUMAN_ROWS))
+    if human:
+        check = (f"**Bhargavi checked {len(human)} of {len(marked)} herself** (rows {rows_named}, seed"
+                 f" 20261201): agreed on {agreed}/{len(human)}.")  # fmt: skip
+    else:
+        check = f"Bhargavi's own check of rows {rows_named} (seed 20261201): not done yet."
+    lines += ["", check]
     groups = (("type", "Per type", lambda r: r["type"]),
               ("type · cause", "Per type · cause", lambda r: f"{r['type']} · {r['cause']}"))  # fmt: skip
     for head, title, key in groups:
-        lines += ["", f"## {title}", f"| {head} | marked | real | precision |", "|---|---|---|---|"]
+        lines += ["", f"## {title}", f"| {head} | marked | real | precision | worth review | rate |",
+                  "|---|---|---|---|---|---|"]  # fmt: skip
         for value in sorted({key(r) for r in marked}):
-            got, total = _precision([r for r in marked if key(r) == value])
-            lines.append(f"| {value} | {total} | {got} | {_rate(got, total)} |")
-    lines += ["", "## Per flag", "| # | flag | sheet | type · cause | field | real | note | PDF |",
-              "|---|---|---|---|---|---|---|---|"]  # fmt: skip
+            rows_ = [r for r in marked if key(r) == value]
+            got, total = _precision(rows_)
+            rv, rv_total = _precision(rows_, "worth_review")
+            lines.append(
+                f"| {value} | {total} | {got} | {_rate(got, total)} | {rv} | {_rate(rv, rv_total)} |"
+            )
+    if finding:
+        lines += ["", "## Finding (not a rule change)", finding]
+    lines += ["", "## Per flag",
+              "| # | flag | sheet | type · cause | field | real | worth review | human check | note | PDF |",
+              "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for r in marked:
         lines.append("| " + " | ".join(_cell(c) for c in (
             r["n"], r["flag_id"], r["catalog"], f"{r['type']} · {r['cause']}", r["field"],
-            r["real"] or "(unmarked)", r["note"], f"[PDF]({r['pdf_url']})" if r["pdf_url"] else "-",
+            r["real"] or "(unmarked)", r["worth_review"] or "-", r["human_check"] or "-", r["note"],
+            f"[PDF]({r['pdf_url']})" if r["pdf_url"] else "-",
         )) + " |")  # fmt: skip
     return "\n".join(lines) + "\n"
 
 
-def write_score(repo: Path, run_id: str) -> tuple[int, int, int]:
+def finding_text(store: Store, run_id: str) -> str:
+    """The markers' finding, measured exactly from the store (Bhargavi, Dec 1): printed_zero placeholders and
+    enclosure flags with OPEN on one side, as shares of the pool. No rule changes; any demotion would be a
+    later decision, disclosed as made after the sample."""
+    marks = ", ".join("?" for _ in QUEUED_TYPES)
+    base = (f"FROM flags f JOIN sheets s ON s.id = f.sheet_id WHERE s.run_id = ? AND f.type IN ({marks})"
+            " AND f.status != 'info'")  # fmt: skip
+    args = (run_id, *sorted(QUEUED_TYPES))
+    is_open = "(upper(trim(f.chosen_value)) = 'OPEN' OR upper(trim(f.other_value)) = 'OPEN')"
+    shut = "('TEFC', 'TENV', 'XPFC')"
+    closed = f"(upper(trim(f.chosen_value)) IN {shut} OR upper(trim(f.other_value)) IN {shut})"
+
+    def count(where: str) -> int:
+        return int(store.conn.execute(f"SELECT COUNT(*) {base} AND {where}", args).fetchone()[0])
+
+    pool_n = count("1")
+    zero = count("f.cause = 'printed_zero'")
+    open_n = count(f"f.field = 'enclosure' AND {is_open}")
+    open_closed = count(f"f.field = 'enclosure' AND {is_open} AND {closed}")
+    both = count(f"(f.cause = 'printed_zero' OR (f.field = 'enclosure' AND {is_open}))")
+    return (
+        f'Both markers judged printed_zero placeholders (a "0" printed where a value is missing) and "OPEN"'
+        f" enclosure headers not worth review. Measured on the whole queue of `{run_id}`: {zero} printed_zero"
+        f" flags and {open_n} enclosure flags with OPEN on one side; {both} of {pool_n} queued flags"
+        f" ({both / pool_n:.0%}) together. Not all OPEN flags are harmless: {open_closed} set OPEN against a"
+        " closed enclosure (TEFC, TENV, XPFC), which is a real difference. No flag rule was changed; any"
+        " demotion is Bhargavi's later decision and would be disclosed as made after this sample."
+    )
+
+
+def write_score(repo: Path, run_id: str, finding: str = "") -> tuple[int, int, int]:
     """Score the marked CSV → eval/flag_precision.md. Returns (real, marked, sampled)."""
     marked = read_marks(repo, run_id)
-    (repo / RESULTS_NAME).write_text(score_markdown(run_id, marked), encoding="utf-8")
+    rules = repo / MARKING_RULES
+    rules_sha = hashlib.sha256(rules.read_bytes()).hexdigest() if rules.is_file() else ""
+    text = score_markdown(run_id, marked, finding=finding, rules_sha=rules_sha)
+    (repo / RESULTS_NAME).write_text(text, encoding="utf-8")
     real, n = _precision(marked)
     return real, n, len(marked)

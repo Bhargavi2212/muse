@@ -817,7 +817,12 @@ def flag_sample(settings: config.Settings, run_id: str, *, score: bool, echo: Ec
 
     repo = settings.repo_root
     if score:
-        real, marked, sampled = fs.write_score(repo, run_id)
+        store = Store.open(settings.store_path, readonly=True)
+        try:
+            finding = fs.finding_text(store, run_id)
+        finally:
+            store.close()
+        real, marked, sampled = fs.write_score(repo, run_id, finding)
         share = f" ({real / marked:.0%})" if marked else ""
         left = sampled - marked
         echo(f"{real} of {marked} marked flags are real{share} | {left} unmarked | {fs.RESULTS_NAME}")

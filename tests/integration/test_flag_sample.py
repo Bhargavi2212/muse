@@ -60,9 +60,11 @@ def _flags(store: Store) -> list[int]:
     ]
 
 
-def _write(path: Path, marked: list[dict[str, str]], *, bom: bool = False) -> None:
+def _write(
+    path: Path, marked: list[dict[str, str]], *, bom: bool = False, extra: tuple[str, ...] = ()
+) -> None:
     with path.open("w", encoding="utf-8-sig" if bom else "utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fs.COLUMNS)
+        writer = csv.DictWriter(fh, fieldnames=(*fs.COLUMNS, *extra))
         writer.writeheader()
         writer.writerows(marked)
 
@@ -108,7 +110,7 @@ def test_score_per_type_and_cause_with_an_interval_and_never_over_a_changed_samp
     _, repo, marked = _drawn(tmp_path)
     path = repo / fs.CSV_NAME
     assert fs.write_score(repo, RUN) == (0, 0, 30)
-    assert "**No flag marked yet.**" in (repo / fs.RESULTS_NAME).read_text(encoding="utf-8")
+    assert "**Precision (real): no flag marked yet.**" in (repo / fs.RESULTS_NAME).read_text(encoding="utf-8")
     for i, row in enumerate(marked):  # contradictions real, the rest not; 2 left unmarked
         row["real"] = "" if i >= 28 else ("y" if row["type"] == "contradiction" else "n")
     _write(path, marked, bom=True)  # Excel's "CSV UTF-8" adds a byte-order mark
@@ -116,7 +118,9 @@ def test_score_per_type_and_cause_with_an_interval_and_never_over_a_changed_samp
     assert (n, sampled) == (28, 30) and real == sum(1 for r in marked[:28] if r["type"] == "contradiction")
     low, high = fs.wilson(real, n)
     out = (repo / fs.RESULTS_NAME).read_text(encoding="utf-8")
-    assert f"**Precision: {real} of 28 marked flags are real ({real / 28:.0%}; Wilson 95% interval" in out
+    assert (
+        f"**Precision (real): {real} of 28 marked flags are real ({real / 28:.0%}; Wilson 95% interval" in out
+    )
     assert (
         f"{low:.0%} to {high:.0%})**" in out
         and "2 flags not marked yet: this is not the final number." in out
@@ -141,3 +145,36 @@ def test_wilson_interval() -> None:
     low, high = fs.wilson(27, 30)
     assert (round(low, 3), round(high, 3)) == (0.744, 0.965)
     assert fs.wilson(30, 30)[1] == 1.0 and fs.wilson(0, 0) == (0.0, 1.0)
+
+
+def test_worth_review_human_check_and_the_measured_finding(tmp_path: Path) -> None:
+    """The marking columns (Dec 1): worth_review scored like real; human_check reported as agreement; the
+    printed_zero / OPEN finding counted from the store."""
+    store, repo, marked = _drawn(tmp_path)
+    store.conn.execute("UPDATE flags SET cause = 'printed_zero' WHERE id = (SELECT MIN(id) FROM flags)")
+    store.conn.execute(
+        "UPDATE flags SET field = 'enclosure', chosen_value = 'OPEN', other_value = 'TEFC'"
+        " WHERE id = (SELECT MIN(id) + 1 FROM flags)"
+    )
+    store.conn.commit()
+    for i, row in enumerate(marked):
+        row["real"] = "y" if i < 20 else "n"
+        row["worth_review"] = "y" if i < 8 else "n"
+        row["human_check"] = {4: "y", 5: "y", 6: "n"}.get(i, "")
+    _write(path := repo / fs.CSV_NAME, marked, extra=fs.MARK_COLUMNS)
+    finding = fs.finding_text(store, RUN)
+    assert (
+        "1 printed_zero flags and 1 enclosure flags with OPEN" in finding
+        and "1 set OPEN against a" in finding
+    )
+    assert fs.write_score(repo, RUN, finding) == (20, 30, 30)
+    out = (repo / fs.RESULTS_NAME).read_text(encoding="utf-8")
+    assert (
+        "**Worth review: 8 of 30 marked flags are worth a planner's review (27%; Wilson 95% interval" in out
+    )
+    assert "**Bhargavi checked 3 of 30 herself** (rows 5, 6, 7, 8, 29, seed 20261201): agreed on 2/3." in out
+    assert "## Finding (not a rule change)" in out and "two Claude agents" in out
+    marked[0]["worth_review"] = "maybe"
+    _write(path, marked, extra=fs.MARK_COLUMNS)
+    with pytest.raises(ConfigError, match="`worth_review` must be y or n"):
+        fs.write_score(repo, RUN)
