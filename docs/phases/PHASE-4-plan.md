@@ -4,7 +4,7 @@ Spec: `PHASE-4-proof-and-link.md` (U1–U9 + U6b; review decisions in its §7, N
 
 Done before U1: full-history secret scan (91 commits, all branches and tags, independent agent): **clean**, approved (GATES). Bhargavi makes the repo public after U1 is pushed.
 
-## Units (order: U0 with this plan; **U1 then U2 tonight** (Bhargavi keys as soon as the templates exist); then U3, U4, U9, U5 (dev + sealed), U7; U6 after the keys are pushed, the cross-vendor baseline score right after U6's eval (sealed keys); U6b; U8 last)
+## Units (order: U0 with this plan; **U1 then U2 tonight** (the keys are written as soon as the templates exist); then U3, U4, U9, U5 (dev + sealed), U7; U6 after the keys are pushed, the cross-vendor baseline score right after U6's eval (sealed keys); U6b; U8 last)
 
 ### U0. Decided doc edits (with this plan, one docs(docs) commit)
 PRD G6 (ledger vs Usage) · PRD §11 scene 8 (per 1,000 sheets) · PRD §13 ("competitor review, not published") · Muse Code not used: PRD §9/§15, 06 §1.2, GATES line · 06 Phase 4 row (U3, U4, U9, U6b) · CLAUDE.md §2.4/§2.5 cover the cross-vendor keys · 05 undo/bulk_id/run source · TRD §2.7, §3 /evidence, §6, §7 · 02 §4.6, §5 · 07 replay committed (< 10 MB per file, < 150 MB) · GATES (91-commit scan, vendor terms, notices). Commits 28ae67d + this one.
@@ -72,7 +72,7 @@ PRD G6 (ledger vs Usage) · PRD §11 scene 8 (per 1,000 sheets) · PRD §13 ("co
 - Tests: every number has an existing source file; a missing source fails the build; the screen renders from a fixture.
 
 ## Estimate
-U1 1.5 · U2 2.5 · U3 3 · U4 2 · U9 2.5 · U5 2 · U7 1.5 · U6 1.5 · U6b 2 · U8 3 = **≈ 21.5 h** of build, plus Bhargavi's keying and checks in parallel. At the Tue 6 PM checkpoint, whatever is not done comes back to Bhargavi with options; nothing is cut here.
+U1 1.5 · U2 2.5 · U3 3 · U4 2 · U9 2.5 · U5 2 · U7 1.5 · U6 1.5 · U6b 2 · U8 3 = **≈ 21.5 h** of build, plus the keying and checks in parallel. At the Tue 6 PM checkpoint, whatever is not done comes back to Bhargavi with options; nothing is cut here.
 
 ## Paid runs in this phase (all by Bhargavi)
 Revisions re-run ≈ $0.02 · F12 ≈ $0.10–0.15 (stop $0.25) · cross-vendor ≈ $0.15–0.40 (ask above $0.60). Ledger ≈ $5.27 → ≈ $5.55–5.85 after; $8 stop.

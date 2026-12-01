@@ -1,6 +1,6 @@
 # Phase 4 spec: Proof + public link
 
-Owner: Claude Code builds; Bhargavi approves the plan, hand-writes the cross-vendor keys, checks the precision sample with the planning chat, checks the public link on her phone. Window: Mon Nov 30 evening → Tue Dec 1 afternoon (shifted; GATES). Submission is Wed Dec 2, 3:00 PM ET.
+Owner: Claude Code builds; Bhargavi approves the plan, settles every disagreement between the two cross-vendor keyers (Claude agents, not Ember) and spot-checks 5 agreed sheets, checks the precision sample with the planning chat, checks the public link on her phone. Window: Mon Nov 30 evening → Tue Dec 1 afternoon (shifted; GATES). Submission is Wed Dec 2, 3:00 PM ET.
 Read first: `../../CLAUDE.md`; `../07-ENGINEERING-STANDARDS.md`; `../01-PRD.md` §5 (G5, G7), §10; `../02-UIUX.md` §4.3, §4.6, §5; `../03-APP-FLOW.md` §2–§5; `../04-TRD.md` §2.5–§2.6, §3, §6, §7; `../05-BACKEND-SCHEMA.md`; GATES Nov 28–30 entries; the Phase 3 code.
 
 ## 0. How this phase runs
@@ -80,7 +80,7 @@ Ledger ≈ $5.27; left ≈ $2.73 before the $8 stop. Paid runs here: cross-vendo
 Public link works on a phone and shows Evidence · every Evidence number traces to a committed file · cross-vendor keys sealed before their run · baseline and precision results committed · pattern action, revisions and F12 explanations work live and are disabled/visible in replay · CI green · tag `public-link` (only after `screens`).
 
 ## 5. Ask Bhargavi (don't decide) if
-A Pages limit blocks deploy · the cross-vendor run looks like it will pass $0.60 · keying all 49 isn't finished by Tue noon (options, not cuts) · any number would go on screen without a source file.
+A Pages limit blocks deploy · the cross-vendor run looks like it will pass $0.60 · the 50 keys aren't settled by Tue noon (options, not cuts) · any number would go on screen without a source file.
 
 ## 6. Review fixes (Nov 30, 19:50, planning chat)
 1. Flag sample: TRD §7 governs (seed 20261128, simple random, CSV). My stratified version was dropped.

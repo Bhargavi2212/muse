@@ -105,7 +105,7 @@ Phase 0 prompt v2 wrote flags as free text, and Ember flagged expected variation
 | F11 | Register comparison against the vendor database | P0 |
 | F12 | Ember explains each register mismatch from the sheet (one extra call, mismatches only) | P1 |
 | F13 | Evidence page: sealed eval, baseline, flag precision sample, cost (demo scene 7 depends on it) | P0 (minimal; polish is cut first) |
-| F14 | Cross-vendor set: real motor sheets in 3 layouts (AutomationDirect template: Leeson, Marathon, IronHorse, LS, Toshiba; WEG; TECO), hand-written sealed keys; count per GATES | P0 |
+| F14 | Cross-vendor set: real motor sheets in 3 layouts (AutomationDirect template: Leeson, Marathon, IronHorse, LS, Toshiba; WEG; TECO), keys written independently by two Claude agents (not Ember; fresh context, PDFs only, blind to each other), every disagreement settled by Bhargavi against the PDF, 5 agreed sheets hand-checked, sealed keys; count per GATES | P0 |
 | F16 | Pumps: data hunt first; schema, hydraulic physics, keys, demo scene if real data exists | P0 (hunt) / P1 (build, Bhargavi's go) |
 | F17 | Computer-use clip: Ember enters checked values into a real CMMS screen (video only) | P1 |
 | F15 | Tag matching against an equipment list | P2 |
