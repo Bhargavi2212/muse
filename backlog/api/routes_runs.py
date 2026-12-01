@@ -1,10 +1,11 @@
 """Run routes (TRD §3): corpora, the register sources, a run's summary, its sheet rows, the budget."""
 
+import csv
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from backlog import config, corpus, ember, intake, queries
+from backlog import commands, config, corpus, ember, intake, queries
 from backlog.api.app import get_settings, get_store, not_found
 from backlog.models import BudgetOut, CorpusOut, RegisterSourceOut, RunOut, SheetsPage, StoredSheetStatus
 from backlog.store import Store
@@ -15,6 +16,10 @@ BALDOR_TEXT = (
     " DC sheets get the DC physics checks."
 )
 DEV_TEXT = "The tuning set. Every number from it is reported as a dev number."
+XVENDOR_TEXT = (
+    "Other vendors' motor sheets in four layouts (AutomationDirect cut sheets, WEG, TECO, IronHorse data"
+    " sheets); accuracy only on the hand-keyed ones, per layout."
+)
 
 
 @router.get("/corpora")
@@ -28,6 +33,13 @@ def corpora(settings: Annotated[config.Settings, Depends(get_settings)]) -> list
     if settings.dev_dir.is_dir():
         n = len(list(settings.dev_dir.glob("*.pdf")))
         out.append(CorpusOut(name="dev", label="Dev set", n_sheets=n, description=DEV_TEXT))
+    manifest = settings.repo_root / commands.XV_MANIFEST
+    if manifest.is_file():  # plan D5: the card appears once the corpus exists (Phase 4 U2)
+        with manifest.open(encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        keyed = sum(1 for row in rows if row["keyed"] == "y")
+        label = f"Other vendors ({keyed} keyed)"
+        out.append(CorpusOut(name="xvendor", label=label, n_sheets=len(rows), description=XVENDOR_TEXT))
     return out
 
 

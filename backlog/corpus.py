@@ -5,6 +5,7 @@ Kept out of intake.py on purpose: `backlog run` refuses unless intake.py is unch
 what Ember sees.
 """
 
+import csv
 import json
 import logging
 import random
@@ -136,3 +137,155 @@ def load_codes(path: Path) -> set[str]:
     if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
         raise ValueError(f"{path} is not a JSON list of catalog codes")
     return set(codes)
+
+
+# --- cross-vendor set (Phase 4 U2) --------------------------------------------------------------------------
+# A written rule over the first pages' text: AutomationDirect cut sheets whose item is a motor, WEG data
+# sheets, TECO submittals with nameplate data, IronHorse data sheets. Bhargavi, Nov 30: all are run; keyed:
+# all WEG, 8 TECO, 3 per AD brand; IronHorse data sheets are run unkeyed; LS servo motors are their own row.
+XV_PAGES = 2
+XV_PAGES_TECO = 8  # TECO submittals can start their nameplate block on page 5 or later (Bhargavi, Nov 30)
+AD_BRANDS = ("IronHorse", "LS Electric", "Leeson", "Marathon", "Toshiba", "WEG Electric")
+KEY_BRANDS = ("IronHorse", "LS Electric", "Leeson", "Marathon", "Toshiba")  # 3 keyed each (GATES Nov 28)
+TECO_KEYED = 8
+XV_SEED = 20261130
+# counts found on disk Nov 30 (GATES): a later scan off by more than 20% stops for Bhargavi. ad_template
+# counts every AD cut-sheet motor (68 keyed-brand + 2 WEG Electric).
+XV_EXPECTED = {"ad_template": 70, "weg": 27, "teco": 52, "ironhorse_ds": 19}  # teco: 54 - 2 PERF duplicates
+_AD_ITEM = re.compile(
+    r"\bBrand\s+(?P<brand>[A-Za-z][A-Za-z ]*?)\s+Item\s+(?P<item>Servo motor|Motor)\s+"
+    r"(?!starter\b|protector\b|brushes\b|base\b|controller\b)"
+)
+
+
+@dataclass(frozen=True)
+class XvSheet:
+    code: str
+    layout: str  # ad_template | weg | teco | ironhorse_ds
+    brand: str
+
+    @property
+    def key(self) -> str:
+        """Unique per document: one motor can have an AD cut sheet and a WEG data sheet."""
+        return f"{self.layout}:{self.code}"
+
+
+def classify_xvendor(folder: str, stem: str, text: str) -> XvSheet | None:
+    """Layout and brand of one cross-vendor PDF from its first pages' text; None if not a motor sheet."""
+    flat = " ".join(text.split())
+    if "Cut Sheet" in flat and "automationdirect" in flat.lower():
+        m = _AD_ITEM.search(flat)
+        if m and m.group("brand") in AD_BRANDS:
+            return XvSheet(stem.removesuffix("_cutsheet").upper(), "ad_template", m.group("brand"))
+        return None
+    if "DATA SHEET" in flat and "WEG" in flat and re.search(r"induction motor", flat, re.IGNORECASE):
+        m = re.search(r"Catalog #\s*:\s*(\S+)", flat)
+        return XvSheet(m.group(1).upper() if m else stem.upper(), "weg", "WEG")
+    # the motor data sheet page is headed "NAMEPLATE INFORMATION", or only "TYPICAL PERFORMANCE" on some
+    if folder.upper() == "TECO" and ("NAMEPLATE INFORMATION" in flat or "TYPICAL PERFORMANCE" in flat):
+        return XvSheet(stem.upper(), "teco", "TECO")
+    if "Premium Efficiency Motor" in flat and "DATA SHEET" in flat:
+        m = re.search(r"\bMTS[A-Z0-9]+(?:-[A-Z0-9]+)+", flat)  # the printed catalog, as on its cut sheet
+        return XvSheet(m.group(0) if m else stem.upper(), "ironhorse_ds", "IronHorse")
+    return None
+
+
+def first_pages_text(pdf: Path, pages: int = XV_PAGES) -> str:
+    """The text of the first pages, page by page: a page pypdf can't read is skipped, not the whole file
+    ('' only when no page is readable: such a PDF is not classified). Classification only: what Ember gets
+    is the frozen intake's packet, checked separately."""
+    try:
+        reader = PdfReader(str(pdf))
+        doc_pages = list(reader.pages[:pages])
+    except Exception:
+        log.warning("cross-vendor scan: %s can't be read", pdf.name)
+        return ""
+    texts = []
+    for i, page in enumerate(doc_pages, 1):
+        try:
+            texts.append(page.extract_text() or "")
+        except Exception:
+            log.debug("cross-vendor scan: %s page %d can't be read", pdf.name, i)
+    if not any(t.strip() for t in texts):
+        log.warning("cross-vendor scan: %s has no readable text in its first %d pages", pdf.name, pages)
+    return "\n".join(texts)
+
+
+def draw_keyed(
+    sheets: Iterable[XvSheet], seed: int = XV_SEED, unreadable: frozenset[str] = frozenset()
+) -> set[str]:
+    """Keys (`layout:code`) of the sheets Bhargavi keys: all WEG, TECO_KEYED TECO, 3 per AD brand in
+    KEY_BRANDS (deterministic)."""
+    by: dict[tuple[str, str], list[str]] = {}
+    for s in sheets:
+        if s.key not in unreadable:  # a packet the frozen intake can't read is run, never keyed (Nov 30)
+            by.setdefault((s.layout, s.brand), []).append(s.key)
+
+    def draw(group: tuple[str, str], n: int) -> set[str]:
+        # one generator per group: a change in one group's sheets never moves another group's picks
+        return set(random.Random(f"{seed}:{group[0]}:{group[1]}").sample(sorted(by.get(group, [])), n))
+
+    keyed = set(by.get(("weg", "WEG"), []))
+    keyed |= draw(("teco", "TECO"), TECO_KEYED)
+    for brand in KEY_BRANDS:
+        keyed |= draw(("ad_template", brand), 3)
+    return keyed
+
+
+def pick_demo_card(weg_with_url: Iterable[str], seed: int = XV_SEED) -> str:  # keys of WEG sheets
+    """The WEG demo card, chosen before the run by rule (seed over WEG sheets with a vendor URL)."""
+    return random.Random(seed).choice(sorted(weg_with_url))
+
+
+def teco_perf_duplicates(sheets: Iterable[XvSheet]) -> set[str]:
+    """TECO PERF_<x> performance sheets that repeat page 2 of the SUB_<x> submittal (same motor): dropped."""
+    codes = {s.code for s in sheets if s.layout == "teco"}
+    return {f"teco:{c}" for c in codes if c.startswith("PERF_") and "SUB_" + c.removeprefix("PERF_") in codes}
+
+
+def xvendor_problems(sheets: Iterable[XvSheet]) -> list[str]:
+    """Why the list needs Bhargavi before keying: a layout > 20% off, a keyed AD brand with < 3 sheets, fewer
+    TECO than TECO_KEYED, or no WEG sheet with a vendor URL (checked before any draw)."""
+    sheets = list(sheets)
+    out = []
+    if sum(1 for s in sheets if s.layout == "teco") < TECO_KEYED:
+        out.append(f"fewer than {TECO_KEYED} TECO sheets to key")
+    for layout, expected in XV_EXPECTED.items():
+        n = sum(1 for s in sheets if s.layout == layout)
+        if abs(n - expected) > 0.2 * expected:
+            out.append(f"{layout}: {n} found, {expected} expected (more than 20% off)")
+    for brand in KEY_BRANDS:
+        n = sum(1 for s in sheets if s.layout == "ad_template" and s.brand == brand)
+        if n < 3:
+            out.append(f"AD brand {brand}: {n} sheets, 3 needed for keying")
+    return out
+
+
+def xvendor_corpus(manifest: Path, phase0: Path) -> Corpus:
+    """Corpus `xvendor`: every sheet of eval/xvendor/manifest.csv (keyed or not), PDFs under PHASE0_DIR.
+
+    The catalog is the sheet's code. A code printed on two documents of one motor (an AD cut sheet and a WEG
+    or IronHorse data sheet) is told apart: `<code>@cutsheet` / `<code>@datasheet` for the AD and IronHorse
+    data-sheet copies. Names are unique over the corpus. No manifest motor type: Ember decides."""
+    if not manifest.is_file():
+        raise ConfigError(f"{manifest} is missing: run `backlog xvendor-list` first")
+    with manifest.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    layouts_of: dict[str, set[str]] = {}
+    for r in rows:
+        layouts_of.setdefault(r["code"], set()).add(r["layout"])
+    suffix = {"ad_template": "@cutsheet", "ironhorse_ds": "@datasheet"}
+    refs, missing = [], []
+    for r in rows:
+        pdf = phase0 / r["path"]
+        shared = len(layouts_of[r["code"]]) > 1
+        catalog = r["code"] + (suffix.get(r["layout"], "") if shared else "")
+        if pdf.is_file():
+            refs.append(SheetRef(catalog=catalog, pdf=pdf, motor_type_fallback=None))
+        else:
+            missing.append(catalog)
+    names = [r.catalog for r in refs] + missing
+    if len(names) != len(set(names)):
+        dup = sorted({n for n in names if names.count(n) > 1})
+        raise ConfigError(f"{manifest}: two sheets would share a run name: {dup}")
+    return Corpus(refs=refs, missing=missing)

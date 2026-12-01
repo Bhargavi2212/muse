@@ -10,7 +10,7 @@ Claude Code writes `PHASE-4-plan.md` (per unit: files, layer, tests, estimate, q
 Online judging, no Q&A: the material must answer the objections itself. This phase produces every number on the Evidence screen and the write-up (sealed accuracy, cross-vendor per layout, baseline vs agent, flag precision, cost), the two features that answer "how does anyone clear the queue" (pattern action) and "why run continuously" (revisions), and the **public link** judges open.
 
 ## 2. Budget
-Ledger ≈ $5.27; left ≈ $2.73 before the $8 stop. Paid runs here: cross-vendor run on ~100 sheets (≈ $0.15–0.40; WEG/TECO may open more page images); F12 explanations (≈ $0.10–0.15); re-run of the 14 hand-saved dev PDFs with agent-v4.1 for revisions (≈ $0.02). Everything else is $0.
+Ledger ≈ $5.27; left ≈ $2.73 before the $8 stop. Paid runs here: cross-vendor run on 168 sheets (AD cut sheets 68, WEG 27, TECO 52, IronHorse data sheets 19, plus 2 WEG Electric cut sheets; ≈ $0.25–0.55, TECO packets run 12–40 pages; ask above $0.60, the run prints its estimate and Bhargavi decides); F12 explanations (≈ $0.10–0.15); re-run of the 14 hand-saved dev PDFs with agent-v4.1 for revisions (≈ $0.02). Everything else is $0.
 
 ## 3. Work units (in this order)
 
@@ -21,12 +21,14 @@ Ledger ≈ $5.27; left ≈ $2.73 before the $8 stop. Paid runs here: cross-vendo
 - Check: the link opens on Bhargavi's phone, plays the replay at 20×, the queue shows CCPX18346T with Page A/B, resolve is disabled. Redeploy at the end of the phase with Evidence.
 
 ### U2. Cross-vendor corpus + key templates (tonight, so Bhargavi can key in the morning)  `feat(eval)`
-- Corpus `xvendor`: the ~100 real motor sheets from `PHASE0_DIR/cc/extra/` (AutomationDirect template ×66, WEG ×26, TECO ×8 per GATES), found by a **written rule** (layout fingerprint + motor test), listed in a committed manifest with layout, brand and vendor URL. The list is committed (and shown to Bhargavi) **before** keying; stop and ask if any AD brand has fewer than 3.
+- Corpus `xvendor`: the real motor sheets in `PHASE0_DIR/cc/extra/`, found by a **written rule** (Nov 30 scan: AutomationDirect cut-sheet motors 68 (Leeson 24, LS Electric servo 15, IronHorse 14, Marathon 12, Toshiba 3) + 2 WEG Electric cut sheets, WEG data sheets 27, TECO submittals 52 (data page headed "NAMEPLATE INFORMATION" or "TYPICAL PERFORMANCE", up to 8 pages read; the 2 PERF sheets that repeat a submittal's page 2 are dropped), IronHorse data sheets 19 as a 4th layout = 168; Toshiba "typical motor performance data" sheets (5) found, not a motor datasheet layout, not run) (layout fingerprint + motor test), listed in a committed manifest with layout, brand and vendor URL. The list is committed (and shown to Bhargavi) **before** keying; stop and ask if any AD brand has fewer than 3.
 - Vendor URL: each sheet's URL is looked up in the Common Crawl index we fetched from. A sheet with no URL gets no page render (and is never the WEG demo card).
-- The Start screen shows the cross-vendor corpus card (TRD §3 /corpora: ~100, 49 keyed).
-- The 49 to key (GATES Nov 28 10:30): all 26 WEG, all 8 TECO, 15 AutomationDirect (3 per brand: Leeson, Marathon, IronHorse, LS, Toshiba), chosen with seed 20261130.
-- `backlog xvendor-templates` writes one key file per sheet to `eval/xvendor/keys/<code>.json` with the 15 fields **empty** plus, for each field, the page numbers where its label appears (code search of the packet text, no Ember, no values). Bhargavi fills the values from the PDFs.
-- `backlog xvendor-seal`: refuses if any key has an empty field without an explicit "not printed"; writes `eval/xvendor/SEALS.md` (SHA-256 of the concatenated keys); Bhargavi commits **and pushes** the 49 key files **and** SEALS.md **before** the run (CLAUDE.md §2.4/§2.5: public keys before the run cost nothing, Ember never reads the repo, and they are the strongest proof).
+- The Start screen shows the cross-vendor corpus card (TRD §3 /corpora: 168, 50 keyed).
+- Keyed (GATES Nov 28 10:30, counts updated Nov 30): all WEG (27), 8 TECO drawn **from the sheets the frozen intake reads**, 15 AutomationDirect (3 per brand: Leeson, Marathon, IronHorse, LS Electric, Toshiba) = 50; seed 20261130, one draw per group. The frozen intake reads 43/52 TECO (all 9 failures are XP submittals, a pypdf error): they are run (error sheets), never keyed; both numbers are reported (agent accuracy on readable TECO; "frozen intake reads 43/52 TECO" under honest limits and on Evidence). IronHorse data sheets and the 2 WEG Electric cut sheets are run unkeyed.
+- Results: accuracy **only on the keyed sheets, per layout**; LS Electric (servo) is its own row, never blended into the AD accuracy (servo motors are outside the induction physics check: write-up note); unkeyed sheets add only count, cost, page images and flags by type, in a separate table (IronHorse data sheets: "no keys, so no accuracy").
+- Licensing (Bhargavi, Nov 30): **no cross-vendor page renders** are published (AutomationDirect's terms and WEG's sheet notice forbid reproduction); cross-vendor cards show values, page numbers and a link to the vendor URL.
+- `backlog xvendor-templates` writes one key file per sheet to `eval/xvendor/keys/<layout>__<code>.json` with the 15 fields **empty** plus, for each field, the page numbers where its label appears (code search of the packet text, no Ember, no values). Bhargavi fills the values from the PDFs.
+- `backlog xvendor-seal`: refuses if any key has an empty field without an explicit "not printed"; writes `eval/xvendor/SEALS.md` (SHA-256 of the concatenated keys); Bhargavi commits **and pushes** the 50 key files **and** SEALS.md **before** the run (CLAUDE.md §2.4/§2.5: public keys before the run cost nothing, Ember never reads the repo, and they are the strongest proof).
 
 ### U3. Pattern action  `feat(api)` + `feat(web)`
 - `POST /patterns/resolve {run, type, cause, action}` resolves every **open** card in that pattern (already-resolved items untouched), one audit row per flag, tagged with a `bulk_id`; `POST /patterns/undo {bulk_id}` restores each flag's previous status and value and writes one `undo` audit row per flag reverted (before/after filled, same bulk_id): every status change stays logged.
@@ -49,7 +51,7 @@ Ledger ≈ $5.27; left ≈ $2.73 before the $8 stop. Paid runs here: cross-vendo
 - Muse Code: not used (Bhargavi, Nov 30 19:45); built with Claude Code, disclosed in the README.
 
 ### U6. Cross-vendor run + eval (Tue morning, after Bhargavi seals the keys)
-- The run is exported into the replay (`corpus xvendor`) so demo scene 6 (02 §7) can show Page A/B on **one WEG sheet** beside CCPX18346T; pick the WEG card in this unit.
+- The run is exported into the replay (`corpus xvendor`) so demo scene 6 (02 §7) can show the WEG demo card's Page A/B **values, page numbers and vendor link** (no renders) beside CCPX18346T; the card was picked in U2 before the run.
 - Paid: `backlog run --corpus xvendor` (all ~100) then `backlog eval-xvendor --run <id>` → `eval/xvendor_results.md`: strict accuracy **per layout** (AD template / WEG / TECO) with n, cost, page images per sheet, flags by type. TECO n=8 is stated as small. `eval-xvendor` verifies the SEALS.md SHA-256, writes `eval/xvendor.lock` and refuses a second score (as eval-sealed).
 
 ### U6b. Multi-run replay  `feat(replay)` + `feat(web)`

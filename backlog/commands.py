@@ -7,6 +7,7 @@ re-selects sheets: it rebuilds them from the store.
 """
 
 import asyncio
+import csv
 import json
 import random
 import subprocess
@@ -27,6 +28,7 @@ from backlog import (
     sheet_info,
 )
 from backlog.errors import BudgetStop, ConfigError, DirtyTree
+from backlog.evals import eval_xvendor
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
 from backlog.models import Selection, SheetRef
@@ -111,8 +113,11 @@ def select(
         )
     elif corpus_name == "dev":
         found, name, check_motor = corpus.dev_corpus(settings.require("dev_dir"), manifests), "dev", False
+    elif corpus_name == "xvendor":  # Phase 4 U2: the listed cross-vendor motor sheets (already classified)
+        xv = corpus.xvendor_corpus(settings.repo_root / XV_MANIFEST, settings.require("phase0_dir"))
+        found, name, check_motor = xv, "xvendor", False
     else:
-        raise ConfigError("choose --corpus baldor|dev or --folder <path>")
+        raise ConfigError("choose --corpus baldor|dev|xvendor or --folder <path>")
     refs, note = found.refs, ""
     if trial is not None:
         exclude: set[str] = set()
@@ -130,8 +135,12 @@ def select(
 
 def run_id_for(selection: Selection, commit: str, trial: int | None, folder: Path | None) -> str:
     """Plan Q7: full-<commit>, trial-<commit>-<n>, dev-<commit>, folder-<commit>-<folder name>."""
-    if trial is not None:
-        return f"trial-{commit}-{trial}"
+    if trial is not None:  # a trial of another corpus never collides with a Baldor trial of the same size
+        return (
+            f"trial-{commit}-{trial}"
+            if selection.corpus == "baldor"
+            else f"trial-{selection.corpus}-{commit}-{trial}"
+        )
     if folder is not None:
         return f"folder-{commit}-{folder.name}"
     return f"{'full' if selection.corpus == 'baldor' else selection.corpus}-{commit}"
@@ -513,3 +522,109 @@ def sheet_markdown(
             "",
         ]
     return "\n".join(out) + "\n"
+
+
+# --- cross-vendor set (Phase 4 U2) --------------------------------------------------------------------------
+XV_MANIFEST = eval_xvendor.MANIFEST
+XV_COLUMNS = ("code", "layout", "brand", "keyed", "demo_card", "intake_ok", "pages", "sha256", "url", "path")
+
+
+def xvendor_list(settings: config.Settings, echo: Echo) -> int:
+    """`backlog xvendor-list`: the cross-vendor motor sheets by the written rule (corpus.classify_xvendor),
+    the keyed draw and the WEG demo card (seed 20261130), into eval/xvendor/manifest.csv ($0, no Ember).
+    Problems that need Bhargavi stop it before any draw or write."""
+    phase0 = settings.require("phase0_dir")
+    extra = phase0 / "cc" / "extra"
+    index_lines: list[str] = []
+    for index in sorted((phase0 / "cc" / "index").glob("*__extra_*.jsonl")):
+        index_lines += index.read_text(encoding="utf-8").splitlines()
+    urls = sheet_info.extra_urls(index_lines)  # the newest capture per file, across every crawl
+    rows: dict[str, dict[str, Any]] = {}
+    unreadable = 0
+    for pdf, digest in intake.dedupe(sorted(extra.rglob("*.pdf", case_sensitive=False))):
+        window = corpus.XV_PAGES_TECO if pdf.parent.name.upper() == "TECO" else corpus.XV_PAGES
+        text = corpus.first_pages_text(pdf, window)
+        if not text:
+            unreadable += 1
+            continue
+        sheet = corpus.classify_xvendor(pdf.parent.name, pdf.stem, text)
+        if sheet is None:
+            continue
+        if sheet.key in rows:  # one motor can have a cut sheet and a data sheet: keys differ by layout
+            echo(f"duplicate {sheet.key}: {pdf.name} skipped, {rows[sheet.key]['path']} kept")
+            continue
+        rows[sheet.key] = {
+            "sheet": sheet,
+            "pages": intake.info(pdf).pages,
+            "sha256": digest,
+            "url": urls.get(pdf.name.lower(), ""),
+            "path": pdf.relative_to(phase0).as_posix(),
+        }
+    perf = corpus.teco_perf_duplicates(r["sheet"] for r in rows.values())
+    for key in sorted(perf):
+        echo(f"dropped {key}: repeats page 2 of its TECO submittal (same motor)")
+        del rows[key]
+    for r in rows.values():  # can the frozen intake read the packet Ember would get? (all its pages)
+        r["intake_ok"] = _intake_reads(phase0 / r["path"])
+    not_read = frozenset(k for k, r in rows.items() if not r["intake_ok"])
+    sheets = [r["sheet"] for r in rows.values()]
+    weg_with_url = [k for k, r in rows.items() if r["sheet"].layout == "weg" and r["url"]]
+    problems = corpus.xvendor_problems(sheets) + ([] if weg_with_url else ["no WEG sheet has a vendor URL"])
+    if problems:
+        raise ConfigError("ask Bhargavi before keying (nothing written): " + "; ".join(problems))
+    keyed = corpus.draw_keyed(sheets, unreadable=not_read)
+    demo = corpus.pick_demo_card(weg_with_url)
+    out = settings.repo_root / XV_MANIFEST
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(XV_COLUMNS)
+        for key in sorted(rows, key=lambda k: (rows[k]["sheet"].layout, rows[k]["sheet"].brand, k)):
+            r, sh = rows[key], rows[key]["sheet"]
+            flags = ["y" if key in keyed else "", "y" if key == demo else "", "y" if r["intake_ok"] else "n"]
+            writer.writerow(
+                [sh.code, sh.layout, sh.brand, *flags, r["pages"], r["sha256"], r["url"], r["path"]]
+            )
+    counts: dict[tuple[str, str], list[int]] = {}
+    for sh in sheets:
+        c = counts.setdefault((sh.layout, sh.brand), [0, 0])
+        c[0] += 1
+        c[1] += sh.key in keyed
+    for (layout, brand), (n, k) in sorted(counts.items()):
+        echo(f"{layout:13} {brand:13} {n:3} sheets, {k:2} keyed")
+    echo(f"total {len(rows)} sheets, {len(keyed)} keyed, {len(weg_with_url)} WEG with a vendor URL; "
+         f"{unreadable} PDFs unreadable (skipped); WEG demo card {demo}")  # fmt: skip
+    for layout in sorted({sh.layout for sh in sheets}):
+        bad = sorted(rows[k]["sheet"].code for k in not_read if rows[k]["sheet"].layout == layout)
+        n = sum(1 for sh in sheets if sh.layout == layout)
+        if bad:
+            read = f"{n - len(bad)}/{n}"
+            echo(f"frozen intake reads {read} {layout}; not read (run, never keyed): {', '.join(bad)}")
+    echo(f"dropped {len(perf)} TECO PERF duplicates; wrote {out}")
+    return 0
+
+
+def _intake_reads(pdf: Path) -> bool:
+    """True if the frozen intake builds this PDF's packet (a pypdf error makes it an error sheet in a run)."""
+    try:
+        intake.packet_text(pdf)
+    except Exception:  # any intake failure means "not readable", reported per sheet
+        return False
+    return True
+
+
+def xvendor_templates(settings: config.Settings, echo: Echo) -> int:
+    """`backlog xvendor-templates`: an empty key per keyed cross-vendor sheet, with label pages ($0)."""
+    written = eval_xvendor.write_templates(settings)
+    total = len(eval_xvendor.keyed_rows(settings.repo_root))
+    echo(f"{len(written)} templates written, {total - len(written)} already there; {total} keyed sheets")
+    echo(f"fill them in {settings.repo_root / eval_xvendor.KEYS_DIR}, then run `backlog xvendor-seal`")
+    return 0
+
+
+def xvendor_seal(settings: config.Settings, echo: Echo) -> int:
+    """`backlog xvendor-seal`: refuse unfinished keys, else write eval/xvendor/SEALS.md once ($0)."""
+    digest, n = eval_xvendor.seal(settings)
+    echo(f"sealed {n} keys: SHA-256 {digest}")
+    echo("commit and push eval/xvendor/keys/ and eval/xvendor/SEALS.md before the cross-vendor run")
+    return 0

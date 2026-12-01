@@ -80,3 +80,21 @@ def source_urls(index_lines: Iterable[str]) -> dict[str, str]:
         if m.group(1) not in best or stamp > best[m.group(1)][0]:
             best[m.group(1)] = (stamp, url)
     return {code: url for code, (_, url) in best.items()}
+
+
+def extra_urls(index_lines: Iterable[str]) -> dict[str, str]:
+    """PDF file name (lower case) → the vendor URL it was archived from: the newest status-200 capture in
+    Phase 0's Common Crawl index of the cross-vendor folders (Phase 4 U2). No capture, no URL."""
+    best: dict[str, tuple[str, str]] = {}
+    for line in index_lines:
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        url = str(row.get("url", ""))
+        if str(row.get("status")) != "200" or not url.lower().split("?")[0].endswith(".pdf"):
+            continue
+        name = url.split("?")[0].rsplit("/", 1)[-1].lower()
+        stamp = str(row.get("timestamp", ""))
+        if name not in best or stamp > best[name][0]:
+            best[name] = (stamp, url)
+    return {name: url for name, (_, url) in best.items()}

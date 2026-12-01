@@ -510,7 +510,7 @@ class CorpusOut(ApiModel):
 class EstimateIn(ApiModel):
     """A corpus (baldor, dev) or a local folder path (plan D5), optionally a trial of N sheets."""
 
-    corpus: Literal["baldor", "dev"] | None = None
+    corpus: Literal["baldor", "dev", "xvendor"] | None = None
     folder: str | None = None
     trial_n: int | None = None
 

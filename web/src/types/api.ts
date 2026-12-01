@@ -490,7 +490,7 @@ export interface components {
          */
         EstimateIn: {
             /** Corpus */
-            corpus?: ("baldor" | "dev") | null;
+            corpus?: ("baldor" | "dev" | "xvendor") | null;
             /** Folder */
             folder?: string | null;
             /** Trial N */
@@ -976,7 +976,7 @@ export interface components {
              */
             concurrency: number;
             /** Corpus */
-            corpus?: ("baldor" | "dev") | null;
+            corpus?: ("baldor" | "dev" | "xvendor") | null;
             /** Folder */
             folder?: string | null;
             /** Trial N */

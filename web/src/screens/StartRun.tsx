@@ -13,7 +13,8 @@ import type { EstimateIn } from '../data/types';
 import { keys, useBudget } from '../hooks/useRun';
 import { count, money } from '../lib/format';
 
-type Source = { kind: 'corpus'; name: 'baldor' | 'dev' } | { kind: 'folder'; path: string };
+type CorpusName = 'baldor' | 'dev' | 'xvendor';
+type Source = { kind: 'corpus'; name: CorpusName } | { kind: 'folder'; path: string };
 const FOLDER_TEXT =
   'A folder of PDFs on this machine (the app runs locally). Scanned before anything is sent.';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -50,8 +51,7 @@ export function StartRun() {
   const [confirm, setConfirm] = useState<'full' | 'trial' | null>(null);
 
   const first = corpora.data?.[0];
-  const source: Source | null =
-    picked ?? (first ? { kind: 'corpus', name: first.name as 'baldor' | 'dev' } : null);
+  const source: Source | null = picked ?? (first ? { kind: 'corpus', name: first.name as CorpusName } : null);
   const req = body(source);
   const full = useQuery({
     queryKey: ['estimate', req],
@@ -148,7 +148,7 @@ export function StartRun() {
                     name="source"
                     className={radio}
                     checked={on}
-                    onChange={() => setPicked({ kind: 'corpus', name: c.name as 'baldor' | 'dev' })}
+                    onChange={() => setPicked({ kind: 'corpus', name: c.name as CorpusName })}
                   />
                   <div className="flex-1">
                     <div className="flex flex-wrap justify-between gap-3">

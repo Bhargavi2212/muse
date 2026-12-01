@@ -199,7 +199,8 @@
               {
                 "enum": [
                   "baldor",
-                  "dev"
+                  "dev",
+                  "xvendor"
                 ],
                 "type": "string"
               },
@@ -1747,7 +1748,8 @@
               {
                 "enum": [
                   "baldor",
-                  "dev"
+                  "dev",
+                  "xvendor"
                 ],
                 "type": "string"
               },

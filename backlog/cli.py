@@ -65,7 +65,11 @@ def _run_command(name: str, fn: Callable[[], int]) -> None:
 
 @app.command("run")
 def run_command(
-    corpus: str | None = typer.Option(None, "--corpus", help="baldor (3,433 motors) or dev (26)."),
+    corpus: str | None = typer.Option(
+        None,
+        "--corpus",
+        help="baldor (3,433 motors), dev (26) or xvendor (cross-vendor, eval/xvendor/manifest.csv).",
+    ),
     folder: Path | None = typer.Option(
         None, "--folder", help="Any folder of PDFs (non-motor PDFs: unsupported)."
     ),
@@ -190,6 +194,27 @@ def replay_export_command(
         )
 
     _run_command("replay-export", go)
+
+
+@app.command("xvendor-list")
+def xvendor_list_command() -> None:
+    """Cross-vendor motor sheets by the written rule, the keyed draw and the WEG demo card into
+    eval/xvendor/manifest.csv (Phase 4 U2). $0, no Ember."""
+    _run_command("xvendor-list", lambda: commands.xvendor_list(config.get_settings(), echo=typer.echo))
+
+
+@app.command("xvendor-templates")
+def xvendor_templates_command() -> None:
+    """An empty key per keyed cross-vendor sheet, with the pages showing each field's labels. $0."""
+    _run_command(
+        "xvendor-templates", lambda: commands.xvendor_templates(config.get_settings(), echo=typer.echo)
+    )
+
+
+@app.command("xvendor-seal")
+def xvendor_seal_command() -> None:
+    """Refuse unfinished keys; else write eval/xvendor/SEALS.md (once). $0."""
+    _run_command("xvendor-seal", lambda: commands.xvendor_seal(config.get_settings(), echo=typer.echo))
 
 
 @app.command("register-load")

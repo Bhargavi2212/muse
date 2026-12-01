@@ -75,7 +75,7 @@ A top strip + a live feed. Not a dashboard grid.
 
 ## 5. Replay mode (public link)
 - The deployed site opens in replay: the recorded full run plays back at 1× or 20×, $0 spend. Label: "Replay of a real run on <date> · 3,433 sheets · $X.XX".
-- Page renders are included only for the listed demo and evidence sheets (**≤ 75**: the 42 demo sheets, up to 30 flag-sample sheets, 1 WEG sheet, the revision demo pair; Bhargavi, Nov 30), only the pages the screens show, each with a link to the vendor's PDF. Never whole PDFs, never all pages of a sheet, never a sheet that isn't listed. Ember's short search-result lines stay visible.
+- Page renders are included only for the listed demo and evidence sheets (**≤ 75**: the 42 demo sheets, up to 30 flag-sample sheets, 1 WEG sheet, the revision demo pair; Bhargavi, Nov 30), only the pages the screens show, each with a link to the vendor's PDF. Never whole PDFs, never all pages of a sheet, never a sheet that isn't listed. **No cross-vendor renders** (AutomationDirect's terms and WEG's sheet notice forbid reproduction; Bhargavi, Nov 30): cross-vendor cards show values, page numbers and the vendor URL. Ember's short search-result lines stay visible.
 - The replay can hold several runs (`runs/<run_id>/` + `index.json`); a run switch in the header; the full run is the default.
 - Live mode needs an API key (Bhargavi's machine only).
 
