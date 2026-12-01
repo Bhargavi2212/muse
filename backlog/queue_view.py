@@ -12,6 +12,7 @@ from typing import Any
 from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog rule (= register.py)
 from backlog.models import (
     CAUSE_LABELS,
+    AppliedPattern,
     CheckOut,
     EnclosureMeaning,
     QueueCause,
@@ -23,7 +24,7 @@ from backlog.models import (
     StoredFlagType,
 )
 from backlog.normalise import enclosure_family, explosion_proof
-from backlog.queries import QUEUED_TYPES, marks, stored_json
+from backlog.queries import QUEUED_TYPES, marks, stored_json, undo_problem
 
 TYPE_ORDER = {t: i for i, t in enumerate(QUEUED_TYPES)}
 
@@ -64,6 +65,10 @@ def queue(
     by_type: dict[StoredFlagType, dict[StoredFlagCause, list[QueueItem]]] = {}
     for item in items:
         by_type.setdefault(item.type, {}).setdefault(item.cause, []).append(item)
+    applied = applied_patterns(conn, run_id)
+    for t, c in applied:  # a pattern applied to every card still shows its line ("applied to N · Undo")
+        if (not type_ or t == type_) and (not cause or c == cause) and not field and not vendor:
+            by_type.setdefault(t, {}).setdefault(c, [])
     groups = []
     for t in sorted(by_type, key=lambda x: TYPE_ORDER[x]):
         causes = [
@@ -74,11 +79,47 @@ def queue(
                 sheets_with_cause=len({i.sheet_id for i in its}),
                 sheets_in_run=in_run,
                 items=its,
+                applied=applied.get((t, c)),
             )
             for c, its in sorted(by_type[t].items(), key=lambda kv: -len(kv[1]))
         ]
         groups.append(QueueGroup(type=t, n_items=sum(c.n_items for c in causes), causes=causes))
     return QueueOut(run_id=run_id, n_items=len(items), groups=groups)
+
+
+def applied_patterns(
+    conn: sqlite3.Connection, run_id: str
+) -> dict[tuple[StoredFlagType, StoredFlagCause], AppliedPattern]:
+    """Per (type, cause): the latest pattern action of the run that isn't undone. Its type and cause are its
+    first flag's (each card's first flag carries the pattern's cause, and a bulk's lowest flag id is one).
+    An audit table from before U3 (a read-only store not yet migrated) has no bulk_id: nothing applied."""
+    columns = {r[1] for r in conn.execute("PRAGMA table_info(audit)")}
+    if "bulk_id" not in columns:
+        return {}
+    rows = conn.execute(
+        "SELECT a.bulk_id, MIN(a.flag_id) AS first, COUNT(DISTINCT a.flag_id) AS n_flags,"
+        " SUM(a.action = 'undo') AS undone, MAX(a.id) AS last FROM audit a JOIN flags f ON f.id = a.flag_id"
+        " JOIN sheets s ON s.id = f.sheet_id WHERE s.run_id = ? AND a.bulk_id IS NOT NULL GROUP BY a.bulk_id"
+        " ORDER BY last",
+        (run_id,),
+    ).fetchall()
+    out: dict[tuple[StoredFlagType, StoredFlagCause], AppliedPattern] = {}
+    for r in rows:
+        if r["undone"]:
+            continue
+        first = conn.execute("SELECT type, cause FROM flags WHERE id = ?", (r["first"],)).fetchone()
+        n_items = conn.execute(
+            "SELECT COUNT(*) FROM (SELECT DISTINCT f.sheet_id, f.field, f.type, f.chosen_value, f.other_value"
+            " FROM audit a JOIN flags f ON f.id = a.flag_id WHERE a.bulk_id = ?)",
+            (r["bulk_id"],),
+        ).fetchone()[0]
+        out[(first["type"], first["cause"])] = AppliedPattern(
+            bulk_id=r["bulk_id"],
+            n_items=n_items,
+            n_flags=r["n_flags"],
+            undoable=undo_problem(conn, r["bulk_id"]) is None,
+        )
+    return out
 
 
 def _item(conn: sqlite3.Connection, flags: list[sqlite3.Row]) -> QueueItem:

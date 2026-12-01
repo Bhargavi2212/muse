@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router';
 import { FlagCard } from '../components/FlagCard';
 import type { PageTab } from '../components/PageView';
 import { PageView } from '../components/PageView';
+import { PatternLine } from '../components/PatternLine';
 import { useAdapter } from '../data';
 import type { QueueItem, QueueOut, ResolveIn } from '../data/types';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
@@ -51,7 +52,13 @@ export function ReviewQueue() {
     () => (queue.data ? visibleItems(queue.data, FIELD_GROUPS[group]!.fields) : []),
     [queue.data, group],
   );
-  const selectedKey = params.get('item');
+  // react-router applies a URL change in a transition: a refetch can render first with the old URL, and a key
+  // pressed then would act on the wrong item. So the pick is held here until the URL catches up; a URL change
+  // from elsewhere (a link) wins, since the URL then no longer shows what it showed at the pick.
+  const [picked, setPicked] = useState<{ key: string; from: string | null } | null>(null);
+  const urlKey = params.get('item');
+  const selectedKey = picked && picked.from === urlKey ? picked.key : urlKey;
+  if (picked && urlKey === picked.key) setPicked(null); // caught up: the URL alone again
   // ?item= is an item key, or one of its flag ids (Sheet detail links a flag)
   const found = items.findIndex(
     (i) => i.key === selectedKey || i.flag_ids.some((id) => String(id) === selectedKey),
@@ -63,6 +70,7 @@ export function ReviewQueue() {
     setEditing(null);
     setProblem(null);
     if (!target) return;
+    setPicked({ key: target.key, from: urlKey });
     const next = new URLSearchParams(params);
     next.set('item', target.key);
     if (runId) next.set('run', runId);
@@ -132,6 +140,7 @@ export function ReviewQueue() {
         items={items}
         selected={item?.key ?? null}
         onSelect={select}
+        readOnly={readOnly}
       />
       <section className="flex min-w-0 flex-[999_1_620px] flex-wrap content-start gap-5 px-4 py-5 sm:px-6">
         {!item ? (
@@ -223,6 +232,7 @@ function QueueList(props: {
   items: QueueItem[];
   selected: string | null;
   onSelect: (item: QueueItem) => void;
+  readOnly: boolean;
 }) {
   const fields = FIELD_GROUPS[props.group]!.fields;
   return (
@@ -253,7 +263,7 @@ function QueueList(props: {
         {props.queue.groups.map((g) => {
           const causes = g.causes
             .map((c) => ({ ...c, shown: c.items.filter((i) => !fields || fields.includes(i.field)) }))
-            .filter((c) => c.shown.length);
+            .filter((c) => c.shown.length || c.applied); // an applied pattern keeps its line (Undo)
           const n = causes.reduce((s, c) => s + c.shown.length, 0);
           return (
             <div key={g.type}>
@@ -262,13 +272,7 @@ function QueueList(props: {
               </div>
               {causes.map((c) => (
                 <div key={c.cause}>
-                  <div className="px-3.5 pt-1 pb-1.5 text-[12.5px] leading-[1.4] text-muted">
-                    <b className="text-ink">{c.label}</b>:{' '}
-                    <span className="mono">
-                      {count(c.sheets_with_cause)} of {count(c.sheets_in_run)}
-                    </span>{' '}
-                    sheets
-                  </div>
+                  <PatternLine runId={props.queue.run_id} type={g.type} cause={c} readOnly={props.readOnly} />
                   {c.shown.map((i) => (
                     <button
                       key={i.key}

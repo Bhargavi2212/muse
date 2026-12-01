@@ -180,6 +180,8 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     pause: readOnly('pausing'),
     resume: readOnly('resuming'),
     resolveFlag: readOnly('resolving a flag'),
+    resolvePattern: readOnly('a pattern action'),
+    undoPattern: readOnly('undoing a pattern action'),
     loadRegister: readOnly('loading a register'),
   };
 }

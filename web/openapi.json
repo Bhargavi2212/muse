@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "AppliedPattern": {
+        "additionalProperties": false,
+        "description": "The latest pattern action on a cause that isn't undone (Phase 4 U3): \"applied to N \u00b7 Undo\".",
+        "properties": {
+          "bulk_id": {
+            "title": "Bulk Id",
+            "type": "string"
+          },
+          "n_flags": {
+            "title": "N Flags",
+            "type": "integer"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          },
+          "undoable": {
+            "title": "Undoable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bulk_id",
+          "n_items",
+          "n_flags",
+          "undoable"
+        ],
+        "title": "AppliedPattern",
+        "type": "object"
+      },
       "Body_register_load_register_load_post": {
         "properties": {
           "file": {
@@ -804,9 +834,101 @@
         "title": "MaximoRowOut",
         "type": "object"
       },
+      "PatternIn": {
+        "additionalProperties": false,
+        "description": "`POST /patterns/resolve`: every open card of one pattern (type + cause) of a run, one action.",
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "other",
+              "not_in_doc"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "perf_header_enclosure",
+              "printed_zero",
+              "nameplate_vs_spec",
+              "sync_speed",
+              "enclosure_naming",
+              "register_partial",
+              "other",
+              "not_applicable",
+              "rounding",
+              "formatting",
+              "partial",
+              "unit_kw",
+              "wrong_branch"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "contradiction",
+              "register_mismatch",
+              "check_fail",
+              "judgement",
+              "image_read",
+              "expected_variation"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "type",
+          "cause",
+          "action"
+        ],
+        "title": "PatternIn",
+        "type": "object"
+      },
+      "PatternOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bulk_id": {
+            "title": "Bulk Id",
+            "type": "string"
+          },
+          "n_flags": {
+            "title": "N Flags",
+            "type": "integer"
+          },
+          "n_items": {
+            "title": "N Items",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bulk_id",
+          "n_items",
+          "n_flags"
+        ],
+        "title": "PatternOut",
+        "type": "object"
+      },
       "QueueCause": {
         "additionalProperties": false,
         "properties": {
+          "applied": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppliedPattern"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cause": {
             "enum": [
               "perf_header_enclosure",
@@ -1888,6 +2010,39 @@
         "title": "TrailChip",
         "type": "object"
       },
+      "UndoIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bulk_id": {
+            "title": "Bulk Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bulk_id"
+        ],
+        "title": "UndoIn",
+        "type": "object"
+      },
+      "UndoOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bulk_id": {
+            "title": "Bulk Id",
+            "type": "string"
+          },
+          "n_flags": {
+            "title": "N Flags",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bulk_id",
+          "n_flags"
+        ],
+        "title": "UndoOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2092,6 +2247,84 @@
           }
         },
         "summary": "Resolve"
+      }
+    },
+    "/patterns/resolve": {
+      "post": {
+        "description": "Phase 4 U3: every open card of one pattern (type + cause) of a run, one action; one audit row per flag\nwith a shared bulk_id (05). Cards already resolved are left as they are.",
+        "operationId": "resolve_pattern_patterns_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatternIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Pattern"
+      }
+    },
+    "/patterns/undo": {
+      "post": {
+        "description": "Undo a pattern action: its flags reopen with their earlier values; one `undo` audit row each (05).",
+        "operationId": "undo_pattern_patterns_undo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo Pattern"
       }
     },
     "/queue": {

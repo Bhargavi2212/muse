@@ -6,6 +6,8 @@ import type {
   EstimateIn,
   EstimateOut,
   MaximoRowOut,
+  PatternIn,
+  PatternOut,
   QueueOut,
   Rect,
   RegisterLoadOut,
@@ -18,6 +20,7 @@ import type {
   SheetDetail,
   SheetsPage,
   StartIn,
+  UndoOut,
 } from './types';
 
 export type ExportKind =
@@ -84,5 +87,8 @@ export interface DataAdapter {
   pause(runId: string): Promise<RunActionOut>;
   resume(runId: string): Promise<RunActionOut>;
   resolveFlag(flagId: number, body: ResolveIn): Promise<ResolveOut>;
+  /** Phase 4 U3: every open card of one pattern (type + cause), one action; and its undo. */
+  resolvePattern(body: PatternIn): Promise<PatternOut>;
+  undoPattern(bulkId: string): Promise<UndoOut>;
   loadRegister(source: 'dev' | 'csv', file?: File): Promise<RegisterLoadOut>;
 }

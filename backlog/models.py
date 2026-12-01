@@ -445,6 +445,15 @@ class QueueItem(ApiModel):
     checks: list[CheckOut]
 
 
+class AppliedPattern(ApiModel):
+    """The latest pattern action on a cause that isn't undone (Phase 4 U3): "applied to N · Undo"."""
+
+    bulk_id: str
+    n_items: int
+    n_flags: int
+    undoable: bool  # false once something touched one of its fields since (the line then has no Undo)
+
+
 class QueueCause(ApiModel):
     cause: StoredFlagCause
     label: str
@@ -452,6 +461,31 @@ class QueueCause(ApiModel):
     sheets_with_cause: int
     sheets_in_run: int
     items: list[QueueItem]
+    applied: AppliedPattern | None = None
+
+
+class PatternIn(ApiModel):
+    """`POST /patterns/resolve`: every open card of one pattern (type + cause) of a run, one action."""
+
+    run: str
+    type: StoredFlagType
+    cause: StoredFlagCause
+    action: Literal["accept", "other", "not_in_doc"]
+
+
+class PatternOut(ApiModel):
+    bulk_id: str
+    n_items: int
+    n_flags: int
+
+
+class UndoIn(ApiModel):
+    bulk_id: str
+
+
+class UndoOut(ApiModel):
+    bulk_id: str
+    n_flags: int
 
 
 class QueueGroup(ApiModel):

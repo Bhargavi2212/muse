@@ -33,6 +33,8 @@ function fakeAdapter(mode: 'live' | 'replay'): DataAdapter {
     pause: never,
     resume: never,
     resolveFlag: never,
+    resolvePattern: never,
+    undoPattern: never,
     loadRegister: never,
   };
 }

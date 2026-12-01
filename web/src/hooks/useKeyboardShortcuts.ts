@@ -21,6 +21,8 @@ export function useKeyboardShortcuts(map: ShortcutMap, enabled = true): void {
       // a held key repeats: never let that resolve item after item (each is a write)
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target))
         return;
+      // a modal dialog (a confirm step) owns the keyboard: nothing behind it acts (review U3)
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       const action = latest.current[key];
       if (action) {

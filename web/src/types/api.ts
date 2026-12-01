@@ -84,6 +84,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patterns/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Pattern
+         * @description Phase 4 U3: every open card of one pattern (type + cause) of a run, one action; one audit row per flag
+         *     with a shared bulk_id (05). Cards already resolved are left as they are.
+         */
+        post: operations["resolve_pattern_patterns_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patterns/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Pattern
+         * @description Undo a pattern action: its flags reopen with their earlier values; one `undo` audit row each (05).
+         */
+        post: operations["undo_pattern_patterns_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/queue": {
         parameters: {
             query?: never;
@@ -409,6 +450,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AppliedPattern
+         * @description The latest pattern action on a cause that isn't undone (Phase 4 U3): "applied to N · Undo".
+         */
+        AppliedPattern: {
+            /** Bulk Id */
+            bulk_id: string;
+            /** N Flags */
+            n_flags: number;
+            /** N Items */
+            n_items: number;
+            /** Undoable */
+            undoable: boolean;
+        };
         /** Body_register_load_register_load_post */
         Body_register_load_register_load_post: {
             /** File */
@@ -688,8 +743,41 @@ export interface components {
             /** Numvalue */
             NUMVALUE: string;
         };
+        /**
+         * PatternIn
+         * @description `POST /patterns/resolve`: every open card of one pattern (type + cause) of a run, one action.
+         */
+        PatternIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "other" | "not_in_doc";
+            /**
+             * Cause
+             * @enum {string}
+             */
+            cause: "perf_header_enclosure" | "printed_zero" | "nameplate_vs_spec" | "sync_speed" | "enclosure_naming" | "register_partial" | "other" | "not_applicable" | "rounding" | "formatting" | "partial" | "unit_kw" | "wrong_branch";
+            /** Run */
+            run: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "contradiction" | "register_mismatch" | "check_fail" | "judgement" | "image_read" | "expected_variation";
+        };
+        /** PatternOut */
+        PatternOut: {
+            /** Bulk Id */
+            bulk_id: string;
+            /** N Flags */
+            n_flags: number;
+            /** N Items */
+            n_items: number;
+        };
         /** QueueCause */
         QueueCause: {
+            applied?: components["schemas"]["AppliedPattern"] | null;
             /**
              * Cause
              * @enum {string}
@@ -1023,6 +1111,18 @@ export interface components {
             /** Type */
             type?: string | null;
         };
+        /** UndoIn */
+        UndoIn: {
+            /** Bulk Id */
+            bulk_id: string;
+        };
+        /** UndoOut */
+        UndoOut: {
+            /** Bulk Id */
+            bulk_id: string;
+            /** N Flags */
+            n_flags: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1141,6 +1241,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_pattern_patterns_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_pattern_patterns_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoOut"];
                 };
             };
             /** @description Validation Error */

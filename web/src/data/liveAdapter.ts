@@ -9,6 +9,8 @@ import type {
   EstimateIn,
   EstimateOut,
   MaximoRowOut,
+  PatternIn,
+  PatternOut,
   QueueOut,
   Rect,
   RegisterLoadOut,
@@ -21,6 +23,7 @@ import type {
   SheetDetail,
   SheetsPage,
   StartIn,
+  UndoOut,
 } from './types';
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:8000';
@@ -142,6 +145,8 @@ export const liveAdapter: DataAdapter = {
   pause: (runId) => post<RunActionOut>(`/runs/${encodeURIComponent(runId)}/pause`),
   resume: (runId) => post<RunActionOut>(`/runs/${encodeURIComponent(runId)}/resume`),
   resolveFlag: (flagId, body: ResolveIn) => post<ResolveOut>(`/flags/${flagId}/resolve`, body),
+  resolvePattern: (body: PatternIn) => post<PatternOut>('/patterns/resolve', body),
+  undoPattern: (bulkId) => post<UndoOut>('/patterns/undo', { bulk_id: bulkId }),
   loadRegister(source, file) {
     const form = new FormData();
     form.append('source', source);

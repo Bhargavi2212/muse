@@ -254,3 +254,100 @@ describe('ReviewQueue', () => {
     expect(await screen.findByText('1 open')).toBeInTheDocument();
   });
 });
+
+describe('pattern action (Phase 4 U3)', () => {
+  function patternSetup(mode: 'live' | 'replay') {
+    let applied: { bulk_id: string; n_items: number; n_flags: number; undoable: boolean } | null = null;
+    const calls: string[] = [];
+    const items = [ccpx, { ...ccpx, key: '7', flag_ids: [7], catalog: 'X3' }];
+    const adapter = fakeAdapter(mode, {
+      getQueue: async () => {
+        const q = queueOf(applied ? [checkFail] : [...items, checkFail]);
+        if (applied) {
+          q.groups.unshift({
+            type: 'contradiction',
+            n_items: 0,
+            causes: [{ ...queueOf(items).groups[0]!.causes[0]!, items: [], n_items: 0, applied }],
+          });
+        }
+        return q;
+      },
+      getSheet: async () => f.sheet,
+      resolveFlag: async (flagId, body) => {
+        calls.push(`resolve ${flagId} ${body.action}`);
+        return { flag_ids: [flagId], status: 'accepted' } as never;
+      },
+      resolvePattern: async (body) => {
+        calls.push(`apply ${body.type}/${body.cause}/${body.action}`);
+        applied = { bulk_id: 'bulk-1', n_items: 2, n_flags: 3, undoable: true };
+        return { bulk_id: 'bulk-1', n_items: 2, n_flags: 3 };
+      },
+      undoPattern: async (bulkId) => {
+        calls.push(`undo ${bulkId}`);
+        applied = null;
+        return { bulk_id: bulkId, n_flags: 3 };
+      },
+    });
+    renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
+    return calls;
+  }
+
+  it('applies Ember’s choice to every open card of a pattern after a confirm, then offers Undo', async () => {
+    const calls = patternSetup('live');
+    await userEvent.click(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" }));
+    const dialog = screen.getByRole('dialog', { name: "Apply Ember's choice to all 2 cards?" });
+    expect(within(dialog).getByText(/CCPX1 · enclosure: XPFC \(other: TEFC\)/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/X3 · enclosure/)).toBeInTheDocument();
+    expect(calls).toEqual([]); // nothing before the confirm
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, accept 2' }));
+    await waitFor(() => expect(calls).toEqual(['apply contradiction/perf_header_enclosure/accept']));
+    expect(await screen.findByText(/applied to 2/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(calls.at(-1)).toBe('undo bulk-1'));
+    expect(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" })).toBeInTheDocument();
+  });
+
+  it('after Undo is gone and new cards come in, Apply is offered again next to the applied line', async () => {
+    const items = [ccpx];
+    const adapter = fakeAdapter('live', {
+      getQueue: async () => {
+        const q = queueOf([...items, checkFail]);
+        q.groups[0]!.causes[0]!.applied = { bulk_id: 'bulk-1', n_items: 2, n_flags: 3, undoable: true };
+        return q;
+      },
+      getSheet: async () => f.sheet,
+    });
+    renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
+    const line = (await screen.findByText(/applied to 2/)).closest('div')!; // the enclosure pattern's line
+    expect(within(line).getByRole('button', { name: "Apply Ember's choice to all 1" })).toBeEnabled();
+    expect(within(line).getByRole('button', { name: 'Undo' })).toBeEnabled();
+  });
+
+  it('an applied pattern that can no longer be undone says why and offers no Undo', async () => {
+    const adapter = fakeAdapter('live', {
+      getQueue: async () => {
+        const q = queueOf([ccpx, checkFail]);
+        q.groups[0]!.causes[0]!.applied = { bulk_id: 'bulk-1', n_items: 2, n_flags: 3, undoable: false };
+        return q;
+      },
+      getSheet: async () => f.sheet,
+    });
+    renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
+    expect(await screen.findByText(/cards reviewed since, so no undo/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('keys behind the confirm dialog do nothing, and the dialog says it is applying', async () => {
+    const calls = patternSetup('live');
+    await userEvent.click(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" }));
+    await userEvent.keyboard('a');
+    expect(calls).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('is disabled in replay', async () => {
+    const calls = patternSetup('replay');
+    expect(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" })).toBeDisabled();
+    expect(calls).toEqual([]);
+  });
+});

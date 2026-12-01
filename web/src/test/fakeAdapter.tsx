@@ -50,6 +50,8 @@ export function fakeAdapter(
     },
     resume: never,
     resolveFlag: never,
+    resolvePattern: never,
+    undoPattern: never,
     loadRegister: never,
     ...rest,
   };

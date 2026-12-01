@@ -29,6 +29,7 @@ Crash or Ctrl-C → `backlog run --resume <run_id>`: sheets with status=done|uns
 Queue = flags with type ∈ {contradiction, register_mismatch, check_fail} and status=open.
 User picks: **Accept Ember's value** · **Use the other value** · **Edit** · **Not in document** → flag status (accepted | other | edited | not_in_doc) + field value updated → exactly one audit row → exports reflect it.
 **Skip** only moves to the next flag (no status change, no audit row).
+**Pattern action** (Phase 4 U3): Accept for every open card of one pattern (type + cause; a card belongs to its first flag's cause, as the queue files it) in one transaction → one audit row per flag, all with one `bulk_id`. **Undo** of it → each of those flags back to open with the field's earlier value, one `undo` audit row per flag (same `bulk_id`); refused if already undone, or if anything touched one of its fields since (a flag of it changed, another card on that sheet + field reviewed, or the field's value differs); the queue then shows the line without Undo.
 **Use the other value** is disabled (shown greyed, hover reason "no second value on the sheet") for a check_fail flag with no second value: it would only write a blank, which Not in document already does.
 Flags that never enter the queue (judgement, image_read, expected_variation, and code-only enclosure naming differences) are stored with status `info` and shown on Sheet detail.
 

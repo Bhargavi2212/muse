@@ -10,6 +10,9 @@ export function ConfirmDialog(props: {
   confirmLabel: string;
   busy: boolean;
   error: string | null;
+  /** What the confirm button and the status line say once Yes is sent (default: a run starting). */
+  busyLabel?: string;
+  busyNote?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -56,7 +59,7 @@ export function ConfirmDialog(props: {
         <div className="mt-2 text-sm leading-relaxed text-muted">{props.children}</div>
         {props.busy && (
           <p role="status" className="m-0 mt-3 text-sm text-ink">
-            Sent: the run is starting. It can be paused from the Live run screen.
+            {props.busyNote ?? 'Sent: the run is starting. It can be paused from the Live run screen.'}
           </p>
         )}
         {props.error && (
@@ -80,7 +83,7 @@ export function ConfirmDialog(props: {
             onClick={props.onConfirm}
             className="rounded-lg border border-accent bg-accent px-4 py-2.5 text-sm font-semibold text-surface disabled:opacity-60"
           >
-            {props.busy ? 'Starting…' : props.confirmLabel}
+            {props.busy ? (props.busyLabel ?? 'Starting…') : props.confirmLabel}
           </button>
         </div>
       </div>

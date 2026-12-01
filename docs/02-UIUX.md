@@ -51,7 +51,8 @@ A top strip + a live feed. Not a dashboard grid.
   - **Page view:** a PNG render of the page (no in-browser PDF viewer), with the value's line highlighted where the text position is known. For a contradiction: tabs **Page A / Page B** = `chosen_page` / `other_page` (e.g. spec page 2 "XPFC" / performance page 6 "TEFC"). For a register_mismatch: the sheet page + the register value and its source. In replay, sheets without renders show the source text line and a link to the vendor PDF.
   - **Flag card:** field · the conflicting values with their sources · Ember's explanation in plain words · the value Ember chose for the register and why.
   - Actions: **Accept Ember's value** (A) · **Use the other value** (O) · **Edit** (E) · **Not in document** (N). **Skip** (→) only moves to the next flag; it changes nothing and isn't logged.
-- Every action is logged (when, before/after) and goes into the export's audit trail.
+- **Pattern action** (Phase 4): each pattern line offers "Apply Ember's choice to all N" → a confirm dialog with the count and 3 example cards → every open card of that pattern is accepted (cards already resolved are left alone); the line then shows "applied to N · Undo", and Undo puts every one of them back (once another card on one of those fields is reviewed, the line says so and offers no Undo). Disabled in replay.
+- Every action is logged (when, before/after) and goes into the export's audit trail; a pattern action is one row per flag with a shared bulk id, its Undo one `undo` row per flag.
 
 ### 4.4 Sheet detail (demo scenes 4, 5)
 - Header: catalog no., description line, vendor, file, pages, text layer yes/no.

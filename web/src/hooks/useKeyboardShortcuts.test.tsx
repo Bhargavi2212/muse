@@ -33,6 +33,22 @@ describe('useKeyboardShortcuts', () => {
   });
 });
 
+describe('useKeyboardShortcuts behind a modal', () => {
+  it('does nothing while a modal dialog is open (a confirm step owns the keyboard)', async () => {
+    const accept = vi.fn();
+    const { rerender } = render(<Harness map={{ a: accept }} />);
+    rerender(
+      <>
+        <Harness map={{ a: accept }} />
+        <div role="dialog" aria-modal="true" />
+      </>,
+    );
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard('a');
+    expect(accept).not.toHaveBeenCalled();
+  });
+});
+
 describe('useKeyboardShortcuts held keys', () => {
   it('does not repeat an action while a key is held (each accept is a write)', async () => {
     const accept = vi.fn();

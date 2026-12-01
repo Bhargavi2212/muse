@@ -18,12 +18,16 @@ from backlog.errors import BacklogError, BudgetStop, ConfigError, DirtyTree, Sea
 from backlog.models import (
     EstimateIn,
     EstimateOut,
+    PatternIn,
+    PatternOut,
     RegisterLoadOut,
     ResolveIn,
     ResolveOut,
     RunActionOut,
     Selection,
     StartIn,
+    UndoIn,
+    UndoOut,
 )
 from backlog.store import ACTION_STATUS, Store, open_store
 
@@ -181,6 +185,37 @@ def _item_flags(store: Store, flag_id: int) -> list[int]:
     ).fetchall()
     ids = [r["id"] for r in rows]
     return ids if flag_id in ids else [flag_id]  # a resolved flag: resolve_flags refuses it
+
+
+@router.post("/patterns/resolve")
+def resolve_pattern(
+    body: PatternIn, settings: Annotated[config.Settings, Depends(get_settings)]
+) -> PatternOut:
+    """Phase 4 U3: every open card of one pattern (type + cause) of a run, one action; one audit row per flag
+    with a shared bulk_id (05). Cards already resolved are left as they are."""
+    store = open_store(settings)
+    try:
+        if store.run(body.run) is None:
+            raise not_found(f"run {body.run}")
+        bulk_id, n_items, n_flags = store.resolve_pattern(body.run, body.type, body.cause, body.action)
+    except BacklogError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    finally:
+        store.close()
+    return PatternOut(bulk_id=bulk_id, n_items=n_items, n_flags=n_flags)
+
+
+@router.post("/patterns/undo")
+def undo_pattern(body: UndoIn, settings: Annotated[config.Settings, Depends(get_settings)]) -> UndoOut:
+    """Undo a pattern action: its flags reopen with their earlier values; one `undo` audit row each (05)."""
+    store = open_store(settings)
+    try:
+        n_flags = store.undo_bulk(body.bulk_id)
+    except BacklogError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    finally:
+        store.close()
+    return UndoOut(bulk_id=body.bulk_id, n_flags=n_flags)
 
 
 @router.post("/register/load")

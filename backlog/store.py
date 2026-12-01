@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import sqlite3
+import uuid
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -33,8 +34,10 @@ from backlog.models import (
     StoredSheetStatus,
 )
 from backlog.normalise import explosion_proof, normalise_value
+from backlog.queries import undo_problem
 from backlog.score import FIELDS
 from backlog.store_schema import (
+    AUDIT_TABLE,
     FILTER_CAUSES,
     FLAGS_TABLE,
     SCHEMA,
@@ -130,6 +133,7 @@ class Store:
             conn.execute("PRAGMA journal_mode = WAL")
             _check_columns(conn, path)  # before the schema script: an old table would break its indexes
             _migrate_flag_causes(conn, path)
+            _migrate_audit_undo(conn, path)
             add_sheet_info_columns(conn, path)
             conn.executescript(SCHEMA)
             if ledger is not None and ledger.is_file() and not store.api_calls_count():
@@ -437,36 +441,72 @@ class Store:
         if action == "edit" and value is None:
             raise BacklogError("edit needs a value")
         with self.tx() as c:
+            _write_lock(c)
             flags = [c.execute("SELECT * FROM flags WHERE id = ?", (i,)).fetchone() for i in flag_ids]
             if not flags or any(f is None or f["status"] != "open" for f in flags):
                 raise BacklogError(f"flags {list(flag_ids)} are not all open queued flags")
-            shape = {
-                (f["sheet_id"], f["field"], f["type"], f["chosen_value"], f["other_value"]) for f in flags
-            }
-            if len(shape) != 1:
-                raise BacklogError(f"flags {list(flag_ids)} are not one queue item")
-            first = flags[0]
-            after = str({"accept": first["chosen_value"], "other": first["other_value"], "edit": value,
-                         "not_in_doc": ""}[action])  # fmt: skip
-            key = (first["sheet_id"], first["field"])
-            field = c.execute("SELECT value_raw FROM fields WHERE sheet_id = ? AND field = ?", key).fetchone()
-            before = field["value_raw"] if field else None
-            ts = now()
-            for f in flags:
-                resolved = {"status": ACTION_STATUS[action], "resolved_at": ts, "value_before": before,
-                            "value_after": after}  # fmt: skip
-                _update(c, "flags", resolved, "id = ?", f["id"])
-                _insert(c, "audit", {"ts": ts, "flag_id": f["id"], "action": action, "before": before,
-                                     "after": after})  # fmt: skip
-            if field is not None:  # plan U5 (U1 review): value_norm re-derived from the resolved value
-                norm, _unit = normalise_value(first["field"], after)
-                _update(
-                    c, "fields", {"value_raw": after, "value_norm": norm}, "sheet_id = ? AND field = ?", *key
+            _resolve_item(c, flags, action, value, now(), None)
+
+    def resolve_pattern(
+        self, run_id: str, type_: str, cause: str, action: ResolveAction
+    ) -> tuple[str, int, int]:
+        """Phase 4 U3: every OPEN queue item of the run with this type and cause, resolved with `action` in
+        one transaction (resolved items untouched); one audit row per flag, all with one new bulk_id.
+        Returns (bulk_id, items, flags)."""
+        if action == "edit":
+            raise BacklogError("a pattern can't be edited to one value; use accept, other or not_in_doc")
+        with self.tx() as c:
+            _write_lock(c)
+            rows = c.execute(
+                "SELECT flags.* FROM flags JOIN sheets ON sheets.id = flags.sheet_id WHERE sheets.run_id = ?"
+                f" AND flags.status = 'open' AND flags.type IN ({','.join('?' * len(QUEUED_TYPES))})"
+                " ORDER BY flags.id",
+                (run_id, *QUEUED_TYPES),
+            ).fetchall()
+            cards: dict[tuple[Any, ...], list[sqlite3.Row]] = {}
+            for f in rows:
+                cards.setdefault(
+                    (f["sheet_id"], f["field"], f["type"], f["chosen_value"], f["other_value"]), []
                 )
-                derived = derived_sheet_columns(first["field"], after)
-                if derived:
-                    _update(c, "sheets", derived, "id = ?", first["sheet_id"])
-            _refresh_states(c, first["sheet_id"])
+                cards[(f["sheet_id"], f["field"], f["type"], f["chosen_value"], f["other_value"])].append(f)
+            # a card belongs to its first flag's cause, as the queue files it (queue_view): never split a card
+            items = {k: fs for k, fs in cards.items() if fs[0]["type"] == type_ and fs[0]["cause"] == cause}
+            rows = [f for fs in items.values() for f in fs]
+            if not rows:
+                raise BacklogError(f"no open queue items for {type_} / {cause} in run {run_id}")
+            bulk_id = f"bulk-{uuid.uuid4().hex[:12]}"
+            ts = now()
+            for flags in items.values():
+                _resolve_item(c, flags, action, None, ts, bulk_id)
+        return bulk_id, len(items), len(rows)
+
+    def undo_bulk(self, bulk_id: str) -> int:
+        """Undo a pattern action: each of its flags goes back to open with the field's value from before, and
+        gets one `undo` audit row (before/after filled, same bulk_id). Refused as a whole if it was undone
+        already, or if anything touched one of its sheet + fields since (review U3): a flag of it changed, a
+        later audit row on that sheet + field, or the field's value isn't the bulk's (queries.undo_problem).
+        Returns the number of flags reopened."""
+        with self.tx() as c:
+            _write_lock(c)
+            problem = undo_problem(c, bulk_id)
+            if problem:
+                raise BacklogError(problem)
+            rows = c.execute("SELECT * FROM audit WHERE bulk_id = ? ORDER BY id", (bulk_id,)).fetchall()
+            fields: dict[tuple[int, str], str | None] = {}  # (sheet, field) -> its value before the bulk
+            for r in rows:
+                f = c.execute("SELECT sheet_id, field FROM flags WHERE id = ?", (r["flag_id"],)).fetchone()
+                fields.setdefault((f["sheet_id"], f["field"]), r["before"])
+            ts = now()
+            for r in rows:
+                reopened = {"status": "open", "resolved_at": None, "value_before": None, "value_after": None}
+                _update(c, "flags", reopened, "id = ?", r["flag_id"])
+                undo = {"action": "undo", "before": r["after"], "after": r["before"], "bulk_id": bulk_id}
+                _insert(c, "audit", {"ts": ts, "flag_id": r["flag_id"], **undo})
+            for (sheet_id, field), before in fields.items():
+                if before is not None:
+                    _set_field_value(c, sheet_id, field, before)
+                _refresh_states(c, sheet_id)
+        return len(rows)
 
     # --- money ----------------------------------------------------------------------------------------------
     def add_api_call(self, row: ApiCallRow, *, sheet_id: int | None = None) -> None:
@@ -677,6 +717,79 @@ def _migrate_flag_causes(conn: sqlite3.Connection, path: Path) -> None:
     finally:
         conn.execute("PRAGMA foreign_keys = ON")
     log.info("flags table migrated for the filter causes; backup %s", backup, extra={"event": "migration"})
+
+
+def _write_lock(c: sqlite3.Connection) -> None:
+    """Take the write lock before reading what will be changed (review U3): two writers can't both see a
+    flag open and both resolve it. Waits up to the connection timeout for another writer."""
+    if not c.in_transaction:
+        c.execute("BEGIN IMMEDIATE")
+
+
+def _resolve_item(
+    c: sqlite3.Connection,
+    flags: Sequence[sqlite3.Row],
+    action: ResolveAction,
+    value: str | None,
+    ts: str,
+    bulk_id: str | None,
+) -> None:
+    """One queue item (flags of one sheet + field + type + value pair), each flag one audit row."""
+    shape = {(f["sheet_id"], f["field"], f["type"], f["chosen_value"], f["other_value"]) for f in flags}
+    if len(shape) != 1:
+        raise BacklogError(f"flags {[f['id'] for f in flags]} are not one queue item")
+    first = flags[0]
+    after = str({"accept": first["chosen_value"], "other": first["other_value"], "edit": value,
+                 "not_in_doc": ""}[action])  # fmt: skip
+    key = (first["sheet_id"], first["field"])
+    field = c.execute("SELECT value_raw FROM fields WHERE sheet_id = ? AND field = ?", key).fetchone()
+    before = field["value_raw"] if field else None
+    for f in flags:
+        resolved = {"status": ACTION_STATUS[action], "resolved_at": ts, "value_before": before,
+                    "value_after": after}  # fmt: skip
+        _update(c, "flags", resolved, "id = ?", f["id"])
+        _insert(c, "audit", {"ts": ts, "flag_id": f["id"], "action": action, "before": before, "after": after,
+                             "bulk_id": bulk_id})  # fmt: skip
+    if field is not None:
+        _set_field_value(c, first["sheet_id"], first["field"], after)
+    _refresh_states(c, first["sheet_id"])
+
+
+def _set_field_value(c: sqlite3.Connection, sheet_id: int, field: str, value: str) -> None:
+    """A field's printed value, its normalised value (plan U5) and the sheet columns derived from it."""
+    norm, _unit = normalise_value(field, value)
+    _update(
+        c, "fields", {"value_raw": value, "value_norm": norm}, "sheet_id = ? AND field = ?", sheet_id, field
+    )
+    derived = derived_sheet_columns(field, value)
+    if derived:
+        _update(c, "sheets", derived, "id = ?", sheet_id)
+
+
+def _migrate_audit_undo(conn: sqlite3.Connection, path: Path) -> None:
+    """An audit table made before Phase 4 U3 gets the `undo` action and `bulk_id` (05), once.
+
+    As _migrate_flag_causes: a backup of the whole store first, then audit_new (new CHECK + bulk_id NULL)
+    takes every row with its id, in one transaction; every other table is untouched.
+    """
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'audit'").fetchone()
+    if row is None or "bulk_id" in row[0]:
+        return
+    backup = backup_store(conn, path, "audit-undo")
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        with conn:
+            conn.execute("DROP TABLE IF EXISTS audit_new")
+            conn.execute(AUDIT_TABLE.replace("CREATE TABLE IF NOT EXISTS audit", "CREATE TABLE audit_new"))
+            conn.execute(
+                "INSERT INTO audit_new (id, ts, flag_id, action, before, after)"
+                " SELECT id, ts, flag_id, action, before, after FROM audit"
+            )
+            conn.execute("DROP TABLE audit")
+            conn.execute("ALTER TABLE audit_new RENAME TO audit")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+    log.info("audit table migrated for undo + bulk_id; backup %s", backup, extra={"event": "migration"})
 
 
 def _check_columns(conn: sqlite3.Connection, path: Path) -> None:

@@ -31,6 +31,10 @@ FLAGS_TABLE = f"""CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY,
   other_page INTEGER NOT NULL, {_enum("source", "ember code")},
   {_enum("status", "open accepted other edited not_in_doc info")},
   resolved_at TEXT, value_before TEXT, value_after TEXT);"""
+# Phase 4 U3: a pattern action writes one row per flag with one bulk_id; undoing it writes `undo` rows (05).
+AUDIT_TABLE = f"""CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts TEXT NOT NULL,
+  flag_id INTEGER NOT NULL REFERENCES flags(id), {_enum("action", "accept other edit not_in_doc undo")},
+  before TEXT, after TEXT, bulk_id TEXT);"""
 # Phase 3 U1 (plan D15): sheet info for the screens, filled by `backlog backfill-sheet-info` ($0).
 SHEET_INFO_COLUMNS = {
     "description": "TEXT",
@@ -70,9 +74,7 @@ CREATE TABLE IF NOT EXISTS api_calls (id INTEGER PRIMARY KEY, run_id TEXT REFERE
   assumed_billed INTEGER NOT NULL, trace_ref TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS register (catalog TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL,
   source TEXT NOT NULL, PRIMARY KEY(catalog, field, source));
-CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts TEXT NOT NULL,
-  flag_id INTEGER NOT NULL REFERENCES flags(id), {_enum("action", "accept other edit not_in_doc")},
-  before TEXT, after TEXT);
+{AUDIT_TABLE}
 CREATE INDEX IF NOT EXISTS sheets_run ON sheets(run_id, status);
 CREATE INDEX IF NOT EXISTS flags_sheet ON flags(sheet_id, status);
 CREATE INDEX IF NOT EXISTS api_calls_run ON api_calls(run_id);

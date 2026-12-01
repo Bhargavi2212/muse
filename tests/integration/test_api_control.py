@@ -177,6 +177,52 @@ def test_resolve_resolves_the_whole_item_with_one_audit_row_per_flag(
     assert client.post(f"/flags/{other}/skip").status_code in (404, 405)  # Skip is UI-only (03 §2)
 
 
+def test_pattern_action_and_undo_through_the_api(client: TestClient, ws: config.Settings) -> None:
+    from tests.integration.test_api_read import RUN as READ_RUN
+    from tests.integration.test_api_read import _flag, _sheet
+
+    store = Store.open(ws.store_path)
+    store.create_run(
+        READ_RUN, corpus="baldor", prompt_version="agent-v4.1", effort="minimal", commit="abc1234"
+    )
+    s1, s2 = _sheet(store, "CCPX1"), _sheet(store, "CCPX2")
+    _flag(store, s1, "enclosure", "contradiction", "perf_header_enclosure")
+    _flag(store, s1, "enclosure", "contradiction", "perf_header_enclosure", other_page=8)
+    _flag(store, s2, "enclosure", "contradiction", "perf_header_enclosure")
+    other = _flag(store, s2, "frame", "contradiction", "nameplate_vs_spec")
+    store.conn.commit()
+    store.close()
+    body = {"run": READ_RUN, "type": "contradiction", "cause": "perf_header_enclosure", "action": "accept"}
+    done = client.post("/patterns/resolve", json=body)
+    assert done.status_code == 200 and (done.json()["n_items"], done.json()["n_flags"]) == (2, 3)
+    bulk_id = done.json()["bulk_id"]
+    queue = client.get("/queue", params={"run": READ_RUN}).json()
+    causes = {c["cause"]: c for g in queue["groups"] for c in g["causes"]}
+    applied = causes["perf_header_enclosure"]  # still listed with no open card: "applied to 2 · Undo"
+    assert applied["n_items"] == 0
+    assert applied["applied"] == {"bulk_id": bulk_id, "n_items": 2, "n_flags": 3, "undoable": True}
+    assert causes["nameplate_vs_spec"]["applied"] is None
+    assert client.post("/patterns/resolve", json=body).status_code == 409  # nothing open left
+    undone = client.post("/patterns/undo", json={"bulk_id": bulk_id})
+    assert undone.status_code == 200 and undone.json() == {"bulk_id": bulk_id, "n_flags": 3}
+    queue = client.get("/queue", params={"run": READ_RUN}).json()
+    causes = {c["cause"]: c for g in queue["groups"] for c in g["causes"]}
+    assert (
+        causes["perf_header_enclosure"]["n_items"] == 2 and causes["perf_header_enclosure"]["applied"] is None
+    )
+    assert client.post("/patterns/undo", json={"bulk_id": bulk_id}).status_code == 409  # undone already
+    check = Store.open(ws.store_path, readonly=True)
+    rows = check.conn.execute(
+        "SELECT action, COUNT(*) FROM audit WHERE bulk_id = ? GROUP BY action", (bulk_id,)
+    )
+    assert dict(rows.fetchall()) == {"accept": 3, "undo": 3}
+    assert check.conn.execute("SELECT status FROM flags WHERE id = ?", (other,)).fetchone()[0] == "open"
+    bad = {**body, "action": "edit"}
+    assert client.post("/patterns/resolve", json=bad).status_code == 422  # no edit for a whole pattern
+    no_header = TestClient(client.app, base_url="http://127.0.0.1")
+    assert no_header.post("/patterns/resolve", json=body).status_code == 403  # writes need X-Backlog
+
+
 def test_register_load_dev_and_csv_never_sealed(client: TestClient, ws: config.Settings) -> None:
     dev = client.post("/register/load", data={"source": "dev"})
     assert dev.status_code == 200 and dev.json()["rows"] >= 2

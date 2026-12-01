@@ -320,3 +320,33 @@ def trace_version(conn: sqlite3.Connection, run_id: str) -> str:
     """Changes only when the run makes API calls (the public trace's source)."""
     row = conn.execute("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM api_calls WHERE run_id = ?", (run_id,))
     return json.dumps(list(row.fetchone()))
+
+
+def undo_problem(conn: sqlite3.Connection, bulk_id: str) -> str | None:
+    """Why a pattern action can't be undone, or None (Phase 4 U3, review). Refused if it doesn't exist, was
+    undone already, or anything touched one of its sheet + fields since: a flag of it changed, a newer
+    audit row on that sheet + field (another card reviewed), or the field's value isn't the bulk's."""
+    rows = conn.execute("SELECT * FROM audit WHERE bulk_id = ? ORDER BY id", (bulk_id,)).fetchall()
+    if not rows:
+        return f"no pattern action {bulk_id}"
+    if any(r["action"] == "undo" for r in rows):
+        return f"{bulk_id} was undone already"
+    last_audit = max(r["id"] for r in rows)
+    after_of: dict[tuple[int, str], str] = {}  # (sheet, field) -> the bulk's last value
+    for r in rows:
+        f = conn.execute("SELECT * FROM flags WHERE id = ?", (r["flag_id"],)).fetchone()
+        if f["status"] == "open" or f["value_after"] != r["after"]:
+            return f"flag {f['id']} changed after {bulk_id}: not undone"
+        after_of[(f["sheet_id"], f["field"])] = r["after"]
+    for (sheet_id, field), after in after_of.items():
+        later = conn.execute(
+            "SELECT 1 FROM audit a JOIN flags f ON f.id = a.flag_id"
+            " WHERE f.sheet_id = ? AND f.field = ? AND a.id > ? LIMIT 1",
+            (sheet_id, field, last_audit),
+        ).fetchone()
+        value = conn.execute(
+            "SELECT value_raw FROM fields WHERE sheet_id = ? AND field = ?", (sheet_id, field)
+        ).fetchone()
+        if later or (value is not None and value["value_raw"] != after):
+            return f"{field} of sheet {sheet_id} changed after {bulk_id}: not undone"
+    return None
