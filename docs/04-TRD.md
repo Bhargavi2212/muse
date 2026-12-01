@@ -153,7 +153,7 @@ Agent-trail chip text = `tool_calls.note` (the search count is every matching li
 - Concurrency 32 (rate limit 3,000 RPM; ~4 s per sheet → ~8 sheets/s → full run ~7 min). Back off on 429s.
 
 ## 6. Replay format (`web/public/replay/`)
-Committed (Phase 4 U1). Several runs (Phase 4 U6b): `index.json` = `{default: <run_id>, runs: [{id, label, corpus, n_sheets}]}` (the full run is the default) and one folder `runs/<run_id>/` per run holding the files below; `evidence.json` sits at the top level. Every file < 1 MB, total < 150 MB (CI checks).
+Committed (Phase 4 U1). Several runs (Phase 4 U6b): `index.json` = `{default: <run_id>, runs: [{id, label, corpus, n_sheets}]}` (the full run is the default) and one folder `runs/<run_id>/` per run holding the files below; `evidence.json` sits at the top level. Every file < 10 MB, total < 150 MB (CI checks; no gzip: Pages compresses in transfer).
 | File (per run) | Shape |
 |---|---|
 | `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}, lines: [sheet ids with a lines file], traces: [sheet ids with a public trace]}` (Phase 3 U6: the replay site has no API) |

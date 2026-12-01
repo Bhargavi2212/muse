@@ -155,7 +155,7 @@ Every scene is a real sheet from the run, not staged.
 | Proof of usage | Token trace + Usage page screenshot (Nov 23–Dec 2, Ember) |
 | New work only | Fresh public repo; Phase 0 scripts disclosed as research |
 
-## 13. Competitors in our lane (from our private competitor scan, not in this repo)
+## 13. Competitors in our lane (from a competitor review, not published)
 The lane (documents → checked structured output) is crowded, with strong entries on receipts, bills and property listings. Ours: the only industrial entry; Ember as a tool-using checker, not just a reader; contradictions found in real vendor data. We match the lane's evidence standard: sealed keys, thousands of items, replay site, video.
 
 ## 14. Risks

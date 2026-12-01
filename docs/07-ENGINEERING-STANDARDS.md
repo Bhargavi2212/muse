@@ -137,7 +137,7 @@ One sheet's failure never stops a run: it is stored with its trace and retried o
 ```
 web/
 ├─ package.json  package-lock.json  .nvmrc (26)  vite.config.ts (+ vitest: vm pool, Node 26)  tsconfig.json (strict)  eslint.config.js  .prettierrc  openapi.json (dumped by `python -m backlog.api.openapi`)
-├─ public/replay/               written by `backlog replay-export` (TRD §6); **committed** (Phase 4 U1: GitHub Pages builds from it); CI checks every file < 1 MB and the total < 150 MB
+├─ public/replay/               written by `backlog replay-export` (TRD §6); **committed** (Phase 4 U1: GitHub Pages builds from it); CI checks every file < 10 MB and the total < 150 MB (no gzip: GitHub Pages compresses in transfer; Bhargavi, Nov 30)
 ├─ e2e/                         replay.spec.ts (Playwright, Chromium: every route, keyboard path, axe) + fixture/replay/ (made by tests/integration/test_replay.py with REPLAY_FIXTURE_OUT; committed)
 ├─ playwright.config.ts         builds the replay site and serves /replay/* from the fixture
 └─ src/
