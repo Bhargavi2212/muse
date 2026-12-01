@@ -19,6 +19,12 @@ def _repo(tmp_path: Path, keyed: list[str]) -> config.Settings:
     lines = [f"{c},weg,WEG,y,,y,1,abc,https://x/{c}.pdf,cc/extra/WEG_AD_/{c}.pdf" for c in keyed]
     lines.append("UNKEYED,teco,TECO,,,y,1,abc,https://x/u.pdf,cc/extra/TECO/u.pdf")
     (repo / xv.MANIFEST).write_text(HEADER + "\n".join(lines) + "\n", encoding="utf-8")
+    for f in xv.PROVENANCE_FILES:  # sealed with the keys
+        (repo / f).write_text("[]\n" if f.suffix == ".json" else "rules\n", encoding="utf-8")
+    for d in xv.PROVENANCE_DIRS:
+        (repo / d).mkdir()
+        for c in keyed:  # one file per keyed sheet, as in keys/
+            (repo / d / f"weg__{c}.json").write_bytes(b"{}\n")
     return config.load_settings(
         env_file=repo / ".env", environ={"PHASE0_DIR": str(tmp_path / "p0")}, repo_root=repo
     )
@@ -65,9 +71,37 @@ def test_seal_refuses_unfinished_keys_then_seals_once(tmp_path: Path) -> None:
     text = (settings.repo_root / xv.SEALS).read_text(encoding="utf-8")
     assert digest in text and "weg__A1.json" in text and "UNKEYED" not in text
     assert hashlib.sha256((settings.repo_root / xv.MANIFEST).read_bytes()).hexdigest() in text
-    assert xv.SCORING_RULES in text  # scoring rules fixed before the run
+    assert xv.SCORING_RULES in text and xv.SETTLEMENT_RULES in text  # rules fixed before the run
+    assert xv.PROVENANCE in text and "settled by Bhargavi" not in text and "hand-checked" not in text
+    assert "729/750" in xv.PROVENANCE and "736" not in xv.PROVENANCE  # recomputed (Dec 1)
+    audit = settings.repo_root / xv.XV_DIR / "audit.json"
+    assert hashlib.sha256(audit.read_bytes()).hexdigest() in text  # the provenance files are sealed too
+    assert "eval/xvendor/keys_a/ (2 files" in text
     with pytest.raises(ConfigError, match="sealed once"):
         xv.seal(settings)
+
+
+def test_seal_refuses_without_its_provenance_files(tmp_path: Path) -> None:
+    settings = _repo(tmp_path, ["A1"])
+    keys = settings.repo_root / xv.KEYS_DIR
+    keys.mkdir(parents=True)
+    _fill(_template(keys, "A1"))  # a valid key: the refusal comes from the provenance, not the key checks
+    (settings.repo_root / xv.XV_DIR / "audit.json").unlink()
+    with pytest.raises(ConfigError, match=r"audit\.json is missing"):
+        xv.seal(settings)
+    (settings.repo_root / xv.XV_DIR / "audit.json").write_text("[]\n", encoding="utf-8")
+    keys_b = settings.repo_root / xv.XV_DIR / "keys_b"
+    (keys_b / "weg__A1.json").rename(keys_b / "weg__OTHER.json")  # a keyer's file for another sheet
+    with pytest.raises(ConfigError, match=r"keys_b/ has 1 keys, not the 1 keyed sheets' files"):
+        xv.seal(settings)
+    (keys_b / "weg__OTHER.json").unlink()  # an empty keyer folder
+    with pytest.raises(ConfigError, match=r"keys_b/ has 0 keys"):
+        xv.seal(settings)
+    assert not (settings.repo_root / xv.SEALS).exists()
+    (keys_b / "weg__A1.json").write_bytes(b"{}\n")
+    xv.seal(settings)
+    lines = "weg__A1.json " + hashlib.sha256(b"{}\n").hexdigest() + "\n"  # names are covered
+    assert hashlib.sha256(lines.encode()).hexdigest() in (settings.repo_root / xv.SEALS).read_text("utf-8")
 
 
 def test_seal_refuses_a_missing_key(tmp_path: Path) -> None:

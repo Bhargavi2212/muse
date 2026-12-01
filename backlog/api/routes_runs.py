@@ -18,7 +18,7 @@ BALDOR_TEXT = (
 DEV_TEXT = "The tuning set. Every number from it is reported as a dev number."
 XVENDOR_TEXT = (
     "Other vendors' motor sheets in four layouts (AutomationDirect cut sheets, WEG, TECO, IronHorse data"
-    " sheets); accuracy only on the hand-keyed ones, per layout."
+    " sheets); accuracy only on the keyed ones, per layout."
 )
 
 

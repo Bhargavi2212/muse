@@ -9,6 +9,8 @@ This README is a short version for the deploy; the full one (results with source
 ## Disclosure
 - Code written with Claude Code from the docs in `docs/`. Muse Ember is the only model in the product.
 - The baseline template parser is built with Claude Code (Muse Code not used).
+- Cross-vendor answer keys (`eval/xvendor/`): keys written independently by two Claude agents (not Ember); every difference between them was formatting (750/750 fields equal under the scoring rules; 729/750 with units ignored, 21 notation differences settled by rule; keying rule (2) also cut WEG 00218ET3EBM56CFL-S to its 60 Hz column); 5 agreed sheets audited by a third agent, 0 errors. Sealed and pushed before the cross-vendor run (`eval/xvendor/SEALS.md`).
+- The flag-precision sample (`eval/flag_precision.md`) was marked independently by two Claude agents against the PDFs; 6 disagreements settled by Bhargavi.
 - `research/phase0/` holds the Phase 0 research scripts, included as disclosed research. A scripted Baldor download was tried once with an identifying User-Agent, was blocked, and the answer keys were then saved by hand.
 
 ## Third-party data

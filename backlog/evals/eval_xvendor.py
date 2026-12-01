@@ -27,6 +27,26 @@ from backlog.models import MatchResult
 MANIFEST = Path("eval") / "xvendor" / "manifest.csv"
 KEYS_DIR = Path("eval") / "xvendor" / "keys"
 SEALS = Path("eval") / "xvendor" / "SEALS.md"
+XV_DIR = Path("eval") / "xvendor"
+KEYING_RULES = XV_DIR / "KEYING_RULES.md"  # the exact instructions both keyers had
+# the provenance files fixed by the seal with the keys (Bhargavi, Dec 1): both keyers' own keys, every
+# difference between them and how each was settled, the third agent's audit
+PROVENANCE_FILES = (KEYING_RULES, XV_DIR / "disagreements.md", XV_DIR / "audit.json")
+PROVENANCE_DIRS = (XV_DIR / "keys_a", XV_DIR / "keys_b")
+PROVENANCE = (
+    "Keys written independently by two Claude agents (not Ember; fresh context, PDFs only, no Ember output, "
+    "blind to each other), both following KEYING_RULES.md; every difference between them was formatting "
+    "(750/750 fields equal under the scoring rules; 729/750 with units ignored, 21 notation differences "
+    "settled by rule; on WEG 00218ET3EBM56CFL-S keying rule (2) also cut 6 fields both keyers agreed on to "
+    "the 60 Hz column; disagreements.md); 5 sheets the keyers agreed on under the scoring rules audited "
+    "by a third agent, 0 errors (audit.json, 75 fields)."
+)
+# Bhargavi's keying rules (Nov 30 / Dec 1), applied when the disagreements were settled:
+SETTLEMENT_RULES = (
+    "(1) 50 Hz alternate ratings are excluded: 60 Hz values only. (2) WEG 00218ET3EBM56CFL-S: the 60 Hz "
+    "column only; service factor not_printed (its 60 Hz cell is blank). (3) LS servo power is kept as the "
+    "printed watts. (4) NEMA design = the letter only; phase as printed."
+)
 log = logging.getLogger(__name__)
 # Fixed before the run and written into SEALS.md (Bhargavi, Nov 30):
 SCORING_RULES = (
@@ -189,6 +209,27 @@ def check_key(name: str, key: dict[str, Any], row: dict[str, str] | None = None)
     return problems
 
 
+def provenance_hashes(repo: Path, key_names: set[str]) -> list[tuple[str, str]]:
+    """SHA-256 of each provenance file, and of each keyer's folder: the SHA-256 of its `name sha256` lines in
+    name order (names covered). Each keyer must have exactly the keyed sheets' files."""
+    out = []
+    for f in PROVENANCE_FILES:
+        if not (repo / f).is_file():
+            raise ConfigError(f"{f.as_posix()} is missing: the seal fixes it with the keys")
+        out.append((f.as_posix(), hashlib.sha256((repo / f).read_bytes()).hexdigest()))
+    for d in PROVENANCE_DIRS:
+        names = sorted(p for p in (repo / d).glob("*.json")) if (repo / d).is_dir() else []
+        if {p.name for p in names} != key_names:
+            raise ConfigError(
+                f"{d.as_posix()}/ has {len(names)} keys, not the {len(key_names)} keyed sheets' files: the"
+                " seal fixes both keyers' keys"
+            )
+        lines = "".join(f"{p.name} {hashlib.sha256(p.read_bytes()).hexdigest()}\n" for p in names)
+        whole = hashlib.sha256(lines.encode("utf-8")).hexdigest()
+        out.append((f"{d.as_posix()}/ ({len(names)} files; SHA-256 of their `name sha256` lines)", whole))
+    return out
+
+
 def seal(settings: config.Settings) -> tuple[str, int]:
     """Check every key, then write SEALS.md once: per-file SHA-256 and the SHA-256 of their concatenation."""
     repo = settings.repo_root
@@ -196,6 +237,7 @@ def seal(settings: config.Settings) -> tuple[str, int]:
         raise ConfigError(f"{SEALS} exists: the cross-vendor keys are sealed once")
     rows = keyed_rows(repo)
     by_file = {key_file_name(r): r for r in rows}
+    provenance = provenance_hashes(repo, set(by_file))  # refuses before the key checks; nothing is written
     files = [repo / KEYS_DIR / name for name in by_file]
     missing = [p.name for p in files if not p.is_file()]
     if missing:
@@ -224,14 +266,18 @@ def seal(settings: config.Settings) -> tuple[str, int]:
     manifest_sha = hashlib.sha256((repo / MANIFEST).read_bytes()).hexdigest()
     (repo / SEALS).write_text(
         "# Cross-vendor keys: seal\n\n"
-        "Written independently by two Claude agents (not Ember; fresh context, PDFs only, blind to each "
-        "other); every disagreement settled by Bhargavi against the PDF; 5 agreed sheets hand-checked. "
+        f"{PROVENANCE} "
         "Sealed by `backlog xvendor-seal` and committed and "
         "pushed **before** the cross-vendor run (CLAUDE.md §2.4/§2.5). `backlog eval-xvendor` verifies these "
         "hashes and scores once.\n\n"
         f"**SHA-256 of all {len(files)} key files concatenated in file-name order:** `{digest}`\n\n"
         f"**SHA-256 of `{MANIFEST.as_posix()}`** (which sheets are keyed, their layout): `{manifest_sha}`\n\n"
+        f"Keying rules, fixed before the run: {SETTLEMENT_RULES} The keyers' instructions: "
+        f"`{KEYING_RULES.as_posix()}` (hash below).\n\n"
         f"Scoring rules, fixed before the run: {SCORING_RULES}\n\n"
+        "Provenance, sealed with the keys:\n\n| File | SHA-256 |\n|---|---|\n"
+        + "\n".join(f"| `{n}` | `{h}` |" for n, h in provenance)
+        + "\n\n"
         "| File | SHA-256 |\n|---|---|\n" + "\n".join(lines) + "\n",
         encoding="utf-8",
     )
