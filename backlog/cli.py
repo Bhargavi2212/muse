@@ -328,6 +328,30 @@ def eval_xvendor_command(
     _run_command("eval-xvendor", go)
 
 
+@app.command("baseline-xvendor")
+def baseline_xvendor_command(
+    run: str = typer.Option(..., "--run", help="The cross-vendor run eval-xvendor scored."),
+) -> None:
+    """The Baldor template parser vs the agent on the 50 cross-vendor keyed sheets, same sealed keys and
+    rules: eval/baseline_xvendor_results.md + eval/baseline/xvendor/. $0, no model."""
+    from backlog.evals import baseline_xvendor
+
+    settings = config.get_settings()
+
+    def go() -> int:
+        commands.require_clean(settings.repo_root)
+        items = baseline_xvendor.score_run(settings, run)
+        results = baseline_xvendor.write(settings, run, items)
+        for reader in ("baseline", "agent"):
+            c = baseline_xvendor._totals(items, reader)
+            printed, _ = baseline_xvendor._split(items, reader)
+            typer.echo(f"{reader}: printed fields {printed} | all fields {c['ok']}/{c.total()}")
+        typer.echo(f"written {results} and {len(items)} sheet files; commit both, then push")
+        return 0
+
+    _run_command("baseline-xvendor", go)
+
+
 @app.command("serve")
 def serve_command(port: int = typer.Option(8000, "--port", help="Port on 127.0.0.1.")) -> None:
     """Start the local API for the web screens on 127.0.0.1 (never another interface; Phase 3 spec §2)."""
