@@ -1,0 +1,124 @@
+{
+ "code": "SUB_XP1004",
+ "layout": "teco",
+ "brand": "TECO",
+ "pdf_sha256": "e9a6bd8c7e7de77a0960920072c7c8d84889211c969fd1398b6dbbe07dfd5771",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "XP1004",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "XP1004",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "100",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "100",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "230 ; 460",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "230/460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "60",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "218.00 ; 109.00",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "218.00 / 109.00",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1775",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1775",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "4",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "405T",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "405T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "EXPLOSION PROOF",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "EXPLOSION PROOF",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "95.4",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "95.4",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.15",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "90",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "90",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "B",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 1,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

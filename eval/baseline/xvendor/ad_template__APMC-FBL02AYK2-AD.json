@@ -1,0 +1,124 @@
+{
+ "code": "APMC-FBL02AYK2-AD",
+ "layout": "ad_template",
+ "brand": "LS Electric",
+ "pdf_sha256": "e25cacb701760b286374873cab01bca5dccdfb5e121f3b432b945e5cf012e71c",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "APMC-FBL02AYK2-AD",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "APMC-FBL02AYK2-AD",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "200W",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "",
+   "agent_verdict": "missing"
+  },
+  "voltage_v": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "1.45A",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.45A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "3000rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3000rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "60mm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "60mm",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "code": "140822.00",
+ "layout": "ad_template",
+ "brand": "Leeson",
+ "pdf_sha256": "3599aee2719660507704600282c8ecab90b472b4d07394c71e0d7fde2e874a87",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "140822.00",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "140822.00",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "7-1/2hp",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "7-1/2hp",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "230 ; 460 VAC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "230/460 VAC",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1765rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1765rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "NEMA 213TC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "NEMA 213TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TEFC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "91.7",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "91.7",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "Class F",
+   "baseline_verdict": "wrong",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.25",
+   "baseline": "1.25",
+   "baseline_verdict": "ok",
+   "agent": "1.25",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "B",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "Design B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

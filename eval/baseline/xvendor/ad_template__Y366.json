@@ -1,0 +1,124 @@
+{
+ "code": "Y366",
+ "layout": "ad_template",
+ "brand": "Marathon",
+ "pdf_sha256": "4babfecd2b9a78de27dfb0a74b491094e5148cf7a78fa6a883757b1d9aa01db5",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "Y366",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "Y366",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "1-1/2hp",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1-1/2hp",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "230 ; 460 VAC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "230/460 VAC",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1755rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1755rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "NEMA 145TC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "NEMA 145TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TENV",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TENV",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "85.5",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "85.5",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "H",
+   "baseline": "Class H",
+   "baseline_verdict": "wrong",
+   "agent": "H",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.0",
+   "baseline": "1.0",
+   "baseline_verdict": "ok",
+   "agent": "1.0",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "A",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "Design A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

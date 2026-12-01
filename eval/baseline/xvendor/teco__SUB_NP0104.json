@@ -1,0 +1,124 @@
+{
+ "code": "SUB_NP0104",
+ "layout": "teco",
+ "brand": "TECO",
+ "pdf_sha256": "9ffc950438479c1292c6427a8a792cbdd7587be43d3ec94264a26e3231425747",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "NP0104",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "NP0104",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "10",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "10",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "230 ; 460",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "230/460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "60",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "24.60 ; 12.30",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "24.60 / 12.30",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1765",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1765",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "4",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "215T",
+   "baseline": "Synchronous Speed, RPM",
+   "baseline_verdict": "wrong",
+   "agent": "215T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TEFC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "91.7",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "91.7",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.15",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "83",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "83",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "B",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "code": ".3318ES1BW56CFL-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "pdf_sha256": "6a1317280e1451f59bdc568c8f44fefe1cab3ff89a83a36f15c6ed9387652744",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": ".3318ES1BW56CFL-S",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": ".3318ES1BW56CFL-S",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "0.33 HP",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "0.33 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "115 V ; 208 V ; 230 V",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "115/208-230 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "60 Hz",
+   "baseline": ": 60 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "6.00 A ; 3.32 A ; 3.00 A",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "6.00/3.32-3.00 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1735 rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1735 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "4",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "W56C",
+   "baseline": ": W56C",
+   "baseline_verdict": "ok",
+   "agent": "W56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TEFC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "61.0 %",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "61.0",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.15",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "59",
+   "baseline": "0.23",
+   "baseline_verdict": "wrong",
+   "agent": "0.59",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "1",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "N",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "N",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

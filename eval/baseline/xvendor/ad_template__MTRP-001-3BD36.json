@@ -1,0 +1,124 @@
+{
+ "code": "MTRP-001-3BD36",
+ "layout": "ad_template",
+ "brand": "IronHorse",
+ "pdf_sha256": "9cdf1f5caabd8289460066f5a379d9aee93361b17ba8114aec4df251473d40d8",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "MTRP-001-3BD36",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "MTRP-001-3BD36",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "1hp",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1hp",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "208-230 ; 460 VAC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "208-230/460 VAC",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "3500rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3500rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "NEMA 56C/HC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "NEMA 56C/HC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TEFC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "77",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "77",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "Class F",
+   "baseline_verdict": "wrong",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.15",
+   "baseline": "1.15 (sine), 1.0 (drive)",
+   "baseline_verdict": "extra",
+   "agent": "1.15 (sine), 1.0 (drive)",
+   "agent_verdict": "extra"
+  },
+  "power_factor_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "B",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "Design B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

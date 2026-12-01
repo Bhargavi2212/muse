@@ -1,0 +1,124 @@
+{
+ "code": "0054SDSR42A-P",
+ "layout": "ad_template",
+ "brand": "Toshiba",
+ "pdf_sha256": "3f9a451b6a8d40649dd6769cdd91969b3f63b5ba0828f9bc0470a98c4aa34834",
+ "agent_source": "xvendor-6971416",
+ "fields": {
+  "catalog_number": {
+   "key": "0054SDSR42A-P",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "0054SDSR42A-P",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "key": "5hp",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "5hp",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "key": "230 ; 460 VAC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "230/460 VAC",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "key": "1750rpm",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1750rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "key": "NEMA 184TC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "NEMA 184TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "key": "TEFC",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "key": "89.5",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "89.5",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "key": "F",
+   "baseline": "Class F",
+   "baseline_verdict": "wrong",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "key": "1.15",
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "key": "-",
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "key": "3",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "key": "B",
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "Design B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}
