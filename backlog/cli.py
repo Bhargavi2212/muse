@@ -265,6 +265,18 @@ def baseline_command(
     )
 
 
+@app.command("flag-sample")
+def flag_sample_command(
+    run: str = typer.Option(..., "--run", help="The run whose queued flags are sampled (TRD §7)."),
+    score: bool = typer.Option(False, "--score", help="Score the marked eval/flag_sample.csv instead."),
+) -> None:
+    """Draw 30 queued flags once for hand-checking, or score the marked sample. $0."""
+    _run_command(
+        "flag-sample",
+        lambda: commands.flag_sample(config.get_settings(), run, score=score, echo=typer.echo),
+    )
+
+
 @app.command("register-compare")
 def register_compare_command(
     run_id: str = typer.Argument(...),

@@ -807,3 +807,28 @@ def baseline(settings: config.Settings, *, dev_run: str, sealed_run: str, echo: 
              f" | agent {a_ok}/{a_total} ({a_ok / a_total:.1%})")  # fmt: skip
     echo(f"{n} sheet files in {eval_baseline.OUT_DIR}/ | {results}")
     return 0
+
+
+# --- flag precision sample (Phase 4 U7, TRD §7) ------------------------------------------------------------
+def flag_sample(settings: config.Settings, run_id: str, *, score: bool, echo: Echo) -> int:
+    """`backlog flag-sample --run R`: draw the 30 flags once (eval/flag_sample.csv + .md);
+    `--score`: precision from the marked CSV (eval/flag_precision.md). $0, no model."""
+    from backlog.evals import flag_sample as fs
+
+    repo = settings.repo_root
+    if score:
+        real, marked, sampled = fs.write_score(repo, run_id)
+        share = f" ({real / marked:.0%})" if marked else ""
+        left = sampled - marked
+        echo(f"{real} of {marked} marked flags are real{share} | {left} unmarked | {fs.RESULTS_NAME}")
+        return 0
+    store = Store.open(settings.store_path, readonly=True)
+    try:
+        commit, _dirty = commit_of(repo)
+        pool, n = fs.write_sample(repo, store, run_id, commit)
+    finally:
+        store.close()
+    echo(
+        f"{n} of {pool} queued flags drawn (seed {fs.SEED}) | {fs.CSV_NAME} (mark `real` y/n) | {fs.MD_NAME}"
+    )
+    return 0
