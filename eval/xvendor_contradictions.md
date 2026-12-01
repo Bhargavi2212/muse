@@ -30,8 +30,8 @@ Honest limits (for Evidence and the write-up):
   contradictions on other vendors' sheets; the Baldor contradiction numbers don't carry over.
 - **Fractional horsepower:** the frozen physics check reads each value's numbers with `_groups`
   (backlog/physics.py), so "1/3" and "1/2" HP count as 1 HP in the power balance. In this run, 14 of the 24
-  queued `check_fail` flags are on rated_power_hp of 1/3 or 1/2 HP motors: 5 Marathon/AutomationDirect
-  cut sheets and 9 TECO submittals.
+  queued `check_fail` flags are on rated_power_hp of 1/3 or 1/2 HP motors: 5 IronHorse data sheets and 9
+  TECO submittals.
   - 12 flag details blame the checker reading the fraction as 1 HP.
   - SUB_S0_34 blames that and the three-phase formula on a single-phase motor.
   - SUB_S0_54 blames the three-phase formula only.
