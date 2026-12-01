@@ -6,6 +6,8 @@ import { useState } from 'react';
 
 import { useAdapter } from '../data';
 import type { SourceLines } from '../data/adapter';
+import { noticeFor } from '../lib/notices';
+import { VendorNotice } from './VendorNotice';
 
 const PAD = 0.004; // of the page width/height: room around the text so the box marks it without covering it
 
@@ -24,6 +26,8 @@ export function PageView(props: {
   sheetId: number;
   tabs: PageTab[];
   sourceUrl: string | null;
+  /** the sheet's vendor: its copyright notice is shown beside every render */
+  vendor?: string | null;
   caption?: string;
   /** shown when there is no page to show (a register value, or a blank one) */
   noPage?: string;
@@ -31,7 +35,8 @@ export function PageView(props: {
   const adapter = useAdapter();
   const [picked, setPicked] = useState(0);
   const tab = props.tabs[Math.min(picked, props.tabs.length - 1)];
-  const src = tab ? adapter.pageUrl(props.sheetId, tab.page) : null;
+  // a page render is shown only with its vendor's copyright notice (eval/NOTICE.md); no notice, no render
+  const src = tab && noticeFor(props.vendor) ? adapter.pageUrl(props.sheetId, tab.page) : null;
   const toBox = tab ? [...new Set((tab.boxValues ?? [tab.value]).filter((v) => v.trim()))] : [];
   const boxes = useQueries({
     queries: toBox.map((text) => ({
@@ -47,6 +52,7 @@ export function PageView(props: {
     enabled: !!tab && !src,
   });
   const pdf = adapter.sourcePdfUrl(props.sheetId, props.sourceUrl);
+  const notice = noticeFor(props.vendor);
 
   return (
     <div className="min-w-0 overflow-hidden rounded-[10px] border border-border bg-surface">
@@ -84,26 +90,33 @@ export function PageView(props: {
         {!tab ? (
           <p className="m-0 text-sm text-muted">{props.noPage ?? 'No page to show for this value.'}</p>
         ) : src ? (
-          <div className="relative bg-surface shadow-[0_1px_3px_rgba(0,0,0,.12)]">
-            <img
-              src={src}
-              alt={`${tab.label ? `${tab.label}: ` : ''}Page ${tab.page} of the vendor datasheet`}
-              className="block h-auto w-full"
-            />
-            {boxes.map((r, i) => (
-              <div
-                key={i}
-                data-testid="highlight"
-                className="pointer-events-none absolute rounded border-[2.5px] border-mark bg-[rgba(255,200,90,.18)]"
-                style={{
-                  left: `${(r.x0 - PAD) * 100}%`,
-                  top: `${(r.y0 - PAD) * 100}%`,
-                  width: `${(r.x1 - r.x0 + 2 * PAD) * 100}%`,
-                  height: `${(r.y1 - r.y0 + 2 * PAD) * 100}%`,
-                }}
+          <>
+            <div className="relative bg-surface shadow-[0_1px_3px_rgba(0,0,0,.12)]">
+              <img
+                src={src}
+                alt={`${tab.label ? `${tab.label}: ` : ''}Page ${tab.page} of the vendor datasheet`}
+                className="block h-auto w-full"
               />
-            ))}
-          </div>
+              {boxes.map((r, i) => (
+                <div
+                  key={i}
+                  data-testid="highlight"
+                  className="pointer-events-none absolute rounded border-[2.5px] border-mark bg-[rgba(255,200,90,.18)]"
+                  style={{
+                    left: `${(r.x0 - PAD) * 100}%`,
+                    top: `${(r.y0 - PAD) * 100}%`,
+                    width: `${(r.x1 - r.x0 + 2 * PAD) * 100}%`,
+                    height: `${(r.y1 - r.y0 + 2 * PAD) * 100}%`,
+                  }}
+                />
+              ))}
+            </div>
+            {notice && (
+              <div className="mt-2">
+                <VendorNotice notice={notice} sourceUrl={props.sourceUrl} compact />
+              </div>
+            )}
+          </>
         ) : (
           <SourceLine tab={tab} lines={lines.data ?? {}} pdf={pdf} />
         )}

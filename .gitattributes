@@ -4,5 +4,8 @@
 # Seal hashes must survive checkout byte for byte (04-TRD §1.2).
 eval/** -text
 
+# The committed replay is served as exported (TRD §6: export files as written; CSVs keep CRLF).
+web/public/replay/** -text
+
 # Golden copies are compared byte for byte (Phase 2 U2).
 tests/fixtures/golden/** -text

@@ -1,0 +1,52 @@
+# Phase 4 U1: the public replay site on GitHub Pages. Builds web/ in replay mode from the committed replay
+# (web/public/replay, TRD §6) and publishes it. Pages source must be "GitHub Actions" (repo Settings → Pages).
+name: pages
+
+on:
+  workflow_run: # only after a green ci run on main: a red commit never goes live
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false # never cut off a deployment under way
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the replay site
+        working-directory: web
+        run: |
+          test -f public/replay/run.json || { echo "web/public/replay is missing: run backlog replay-export and commit it"; exit 1; }
+          npm ci
+          npx vite build --mode replay
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

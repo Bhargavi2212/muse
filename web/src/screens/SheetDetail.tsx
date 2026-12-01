@@ -158,6 +158,7 @@ export function SheetDetail() {
             sheetId={sheet.id}
             tabs={tabs}
             sourceUrl={sheet.source_url}
+            vendor={sheet.vendor}
             noPage="Ember didn't ask to see a page of this sheet. Click a field to see the page it was read from."
           />
         </section>

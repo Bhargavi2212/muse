@@ -10,11 +10,12 @@ export default defineConfig({
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
+  // the same base path as GitHub Pages (/muse/), so the smoke tests the deployed shape
+  use: { baseURL: `http://127.0.0.1:${PORT}/muse/`, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npx vite build --mode replay --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
+    command: `npx vite build --mode replay --outDir dist-e2e && npx vite preview --mode replay --outDir dist-e2e --port ${PORT} --strictPort`,
+    url: `http://127.0.0.1:${PORT}/muse/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

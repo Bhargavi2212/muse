@@ -4,7 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+// GitHub Pages serves the replay under /<repo>/ (U1); REPLAY_BASE overrides (e.g. '/' for another host)
+const REPLAY_BASE = process.env.REPLAY_BASE ?? '/muse/';
+
 export default defineConfig(({ mode }) => ({
+  base: mode === 'replay' ? REPLAY_BASE : '/',
+  publicDir: mode === 'replay' ? 'public' : false, // public/ holds only the replay data
   plugins: [react(), tailwindcss()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   build: { outDir: 'dist', sourcemap: mode !== 'replay' }, // the public replay ships no source maps

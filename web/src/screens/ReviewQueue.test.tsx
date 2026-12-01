@@ -97,12 +97,18 @@ describe('ReviewQueue', () => {
       'Page B · p6 TEFC',
       'Page B · p8 TEFC',
     ]);
-    expect(screen.getByRole('img')).toHaveAttribute('src', '/pages/1/2.png');
+    expect(await screen.findByRole('img')).toHaveAttribute('src', '/pages/1/2.png'); // after the vendor is known
     await screen.findByTestId('highlight');
     await userEvent.click(tabs[2]!);
     expect(screen.getByRole('img')).toHaveAttribute('src', '/pages/1/8.png');
     await waitFor(() => expect(boxesAsked).toContain('1:8:TEFC'));
     expect(boxesAsked[0]).toBe('1:2:XPFC');
+    // the vendor's copyright notice in full beside the render, with the source link (eval/NOTICE.md)
+    expect(
+      screen.getByText(/Copyright © 2018 ABB Motors and Mechanical Inc\. All Rights Reserved\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/non-commercial evaluation only/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: f.sheet.sheet.source_url! })).toBeInTheDocument();
   });
 
   it('shows the register note from the template and the meanings from normalise', async () => {

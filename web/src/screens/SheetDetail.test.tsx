@@ -233,6 +233,8 @@ describe('SheetDetail', () => {
     const { boxesAsked } = setup();
     const img = await screen.findByRole('img');
     expect(img).toHaveAttribute('src', '/pages/1/4.png');
+    // the vendor's copyright notice in full beside the render (eval/NOTICE.md)
+    expect(screen.getByText(/Copyright © 2018 ABB Motors and Mechanical Inc/)).toBeInTheDocument();
     await waitFor(() => expect(boxesAsked).toEqual(['4:1800'])); // rated power '3' is one character: not boxed
     await userEvent.click(screen.getByRole('button', { name: 'Frame' }));
     expect(screen.getByRole('img')).toHaveAttribute('src', '/pages/1/2.png');
@@ -250,6 +252,12 @@ describe('SheetDetail', () => {
     cleanup();
     setup('live', { getSheet: async () => ({ ...noPages, flags: [] }) });
     expect(await screen.findByText(/Ember didn't ask to see a page of this sheet/)).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('a vendor without a copyright notice gets no page render (no notice, no render)', async () => {
+    setup('live', { getSheet: async () => ({ ...detail, sheet: { ...detail.sheet, vendor: 'Other Co' } }) });
+    expect(await screen.findByRole('region', { name: 'What Ember did' })).toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
   });
 

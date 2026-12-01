@@ -24,8 +24,8 @@ async function open(page: Page, hash: string): Promise<string[]> {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.route('**/replay/**', async (route) => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^.*?\/replay\//, ''));
+  await page.route('**/muse/replay/**', async (route) => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/muse\/replay\//, ''));
     try {
       const body = readFileSync(join(FIXTURE, path));
       const ext = path.slice(path.lastIndexOf('.'));
@@ -35,7 +35,7 @@ async function open(page: Page, hash: string): Promise<string[]> {
       await route.fulfill({ status: 404, body: '' });
     }
   });
-  await page.goto(`/#${hash}`);
+  await page.goto(`./#${hash}`); // relative to baseURL: the site lives under /muse/ as on Pages
   return errors;
 }
 
@@ -62,6 +62,8 @@ for (const [name, hash, heading] of ROUTES) {
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
     expect(await axe(page)).toEqual([]);
+    // the third-party notice is in the footer of every screen (eval/NOTICE.md)
+    await expect(page.getByRole('contentinfo')).toContainText('ABB Motors and Mechanical Inc.');
   });
 }
 
@@ -92,7 +94,7 @@ test('a sheet without renders shows the printed line and the vendor PDF link (03
       .or(page.getByText(/No page render/))
       .first(),
   ).toBeVisible();
-  await page.goto('/#/sheet/2');
+  await page.goto('./#/sheet/2');
   await expect(page.getByText('What Ember did')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);

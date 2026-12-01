@@ -166,6 +166,7 @@ export function ReviewQueue() {
                 sheetId={item.sheet_id}
                 tabs={pageTabs(item)}
                 sourceUrl={sheet.data?.sheet.source_url ?? null}
+                vendor={sheet.data?.sheet.vendor ?? null}
                 noPage={
                   item.chosen_value
                     ? 'The other value is your register’s, not the sheet’s.'

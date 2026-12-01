@@ -26,6 +26,7 @@ datasheet-backlog/
 ├─ .env.example                 every variable, no values
 ├─ .gitignore  .gitattributes  .pre-commit-config.yaml  .editorconfig
 ├─ .github/workflows/ci.yml     backend: lint, types, tests · web: lint, types, tests, build, replay smoke (Playwright + axe) · secret scan
+├─ .github/workflows/pages.yml  Phase 4 U1: after a green ci run on main (or by hand), builds the replay site (base /<repo>/) and deploys it to GitHub Pages
 ├─ replay/pages.txt             the demo sheets that get page renders in the public replay (Bhargavi)
 ├─ backlog/                     Python package (layers in §2)
 │  ├─ __init__.py  __main__.py
@@ -66,7 +67,7 @@ datasheet-backlog/
 │  ├─ integration/              runner + store + register with fake_ember; CLI via Typer's CliRunner
 │  ├─ data/                     tests that need PHASE0_DIR (marked `@pytest.mark.data`, skipped in CI)
 │  └─ fixtures/                 dev_drafts.json, ember/*.json (recorded fake responses, no vendor text), keys_fake/*.json
-├─ eval/                        SEALS.md, eval_codes.json, dev_<commit>.md, sealed_results.md, sealed.lock, keys after lock, xvendor/ (keys + SEALS)
+├─ eval/                        SEALS.md, eval_codes.json, dev_<commit>.md, sealed_results.md, sealed.lock, keys after lock, xvendor/ (keys + SEALS), NOTICE.md (third-party data notice)
 ├─ scripts/                     fetch_commoncrawl.py, build_manifest.py, render_pages.py (each with --help, no side effects on import)
 ├─ research/phase0/             disclosed research scripts + summary.md (read-only)
 └─ docs/                        01–07, GATES.md, phases/, mockups/
@@ -139,7 +140,7 @@ web/
 ├─ package.json  package-lock.json  .nvmrc (26)  vite.config.ts (+ vitest: vm pool, Node 26)  tsconfig.json (strict)  eslint.config.js  .prettierrc  openapi.json (dumped by `python -m backlog.api.openapi`)
 ├─ public/replay/               written by `backlog replay-export` (TRD §6); **committed** (Phase 4 U1: GitHub Pages builds from it); CI checks every file < 10 MB and the total < 150 MB (no gzip: GitHub Pages compresses in transfer; Bhargavi, Nov 30)
 ├─ e2e/                         replay.spec.ts (Playwright, Chromium: every route, keyboard path, axe) + fixture/replay/ (made by tests/integration/test_replay.py with REPLAY_FIXTURE_OUT; committed)
-├─ playwright.config.ts         builds the replay site and serves /replay/* from the fixture
+├─ playwright.config.ts         builds the replay site under /muse/ (as on Pages) and serves /muse/replay/* from the fixture
 └─ src/
    ├─ main.tsx  App.tsx  routes.tsx         react-router: /start /run/:id /queue /sheet/:id /export /evidence
    ├─ styles/tokens.css                     design tokens from docs/mockups/README.md (one source; Tailwind 4 reads them through @theme, no tailwind.config)
@@ -149,9 +150,9 @@ web/
    │  └─ replayAdapter.ts                   static JSON + timed events.jsonl; resolveFlag disabled (read-only)
    ├─ types/api.ts                          GENERATED from FastAPI OpenAPI (openapi-typescript); never hand-edited; CI checks it's current
    ├─ hooks/                                useRun, useEvents, useQueue, useKeyboardShortcuts (A/O/E/N/→/J/K in one place)
-   ├─ components/                           AppHeader, BudgetMeter, StatStrip, AgentTrail, StatusChip, PageView, FlagCard, FieldsTable, Timeline, KbdHint
+   ├─ components/                           AppHeader, BudgetMeter, StatStrip, AgentTrail, StatusChip, PageView, FlagCard, FieldsTable, Timeline, KbdHint, VendorNotice (copyright notice in the footer and beside every render)
    ├─ screens/                              StartRun, LiveRun, ReviewQueue, SheetDetail, Export, Evidence
-   └─ lib/                                  format.ts (money, tokens, durations, values+units), fields.ts (field labels, filter groups), runStats.ts, timeline.ts (Sheet detail: captions from tool + note only, turns, final-answer counts)
+   └─ lib/                                  notices.ts (vendor copyright notices, eval/NOTICE.md), format.ts (money, tokens, durations, values+units), fields.ts (field labels, filter groups), runStats.ts, timeline.ts (Sheet detail: captions from tool + note only, turns, final-answer counts)
 ```
 - TypeScript strict, no `any`; server state via TanStack Query; no global store library. Components ≤ ~200 lines; screens compose components.
 - Layout, copy and tokens follow `docs/mockups/`; accessibility as drawn there (real buttons/labels, 4.5:1 contrast, keyboard paths).
@@ -161,7 +162,7 @@ web/
 FastAPI routes per TRD §3 with pydantic request/response models in `backlog/models.py`; `/openapi.json` → `web/src/types/api.ts` via `npm run gen:api`. A shape change = backend model + regenerated types + replay format in the same commit.
 
 ## 9. Tooling, CI, hygiene
-- **pre-commit:** ruff (lint + format), mypy (backlog), gitleaks (secrets), check-added-large-files (>500 kB), forbid `*.pdf` / `.env` / `*.sqlite` (local hook), end-of-file + trailing whitespace, eslint/prettier on `web/` changes.
+- **pre-commit:** ruff (lint + format), mypy (backlog), gitleaks (secrets), check-added-large-files (>500 kB; web/public/replay/ excluded, its own size test: < 10 MB per file, < 150 MB), forbid `*.pdf` / `.env` / `*.sqlite` (local hook), end-of-file + trailing whitespace, eslint/prettier on `web/` changes.
 - **CI (GitHub Actions, on push):** `uv sync` → ruff → mypy → `pytest -m "not data"`; web: `npm ci` → eslint → `tsc --noEmit` → vitest → `vite build`; gitleaks. Red CI = fix before the next feature commit.
 - `.editorconfig`: UTF-8, LF, final newline, 4 spaces (py) / 2 (ts).
 

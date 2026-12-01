@@ -27,8 +27,10 @@ web/dist-replay/
 # pre-standard drafts kept per CLAUDE.md rule 9 (don't delete); rebuilt unit by unit, not published
 archive/backlog-drafts-nov28/
 
-# web (Phase 3): replay export output is generated (only the small test fixture is committed)
-web/public/replay/
+# Bhargavi's local inspection notes (local paths inside): never committed
+/r1*.md
+
+# web/public/replay/ is committed since Phase 4 U1 (GitHub Pages builds from it; size checked in tests)
 web/test-results/
 web/playwright-report/
 web/openapi.json.tmp

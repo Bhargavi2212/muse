@@ -8,10 +8,12 @@ repos:
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=500"]
+        # the committed replay (U1) has its own size check in CI (tests/unit/test_replay_size.py)
+        exclude: ^web/public/replay/
       - id: end-of-file-fixer
-        exclude: ^(docs/|eval/|tests/fixtures/golden/)
+        exclude: ^(docs/|eval/|tests/fixtures/golden/|web/public/replay/)
       - id: trailing-whitespace
-        exclude: ^(docs/|eval/|tests/fixtures/golden/)
+        exclude: ^(docs/|eval/|tests/fixtures/golden/|web/public/replay/)
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.24.3  # same version as CI
