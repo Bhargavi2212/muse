@@ -1,0 +1,108 @@
+{
+ "code": "AOM3538",
+ "set": "dev",
+ "pdf_sha256": "dd76b48d2a6c8f25f15a202e5d3bb2bacf4ffe683b84e6b00778ea301a29b6d8",
+ "agent_source": "eval-dev-c7ac409",
+ "fields": {
+  "catalog_number": {
+   "baseline": "AOM3538",
+   "baseline_verdict": "ok",
+   "agent": "AOM3538",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".500 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 230.0 V @ 60 HZ / 208.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "208-230/460 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "2.400 A @ 208.0 V / 2.200 A @ 230.0 V / 1.100 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "2.400 A @ 208.0 V / 2.200 A @ 230.0 V / 1.100 A @ 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1725 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1725 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56",
+   "baseline_verdict": "ok",
+   "agent": "56",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEAO",
+   "baseline_verdict": "ok",
+   "agent": "TEAO",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "70.0 %",
+   "baseline_verdict": "ok",
+   "agent": "70.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "60",
+   "baseline_verdict": "ok",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

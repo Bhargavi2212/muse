@@ -1,0 +1,108 @@
+{
+ "code": "CXM050742",
+ "set": "sealed",
+ "pdf_sha256": "fc8646ad908cae77dd2c31a40bc88797e2e76ee47fdef25328a57500d7a29700",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CXM050742",
+   "baseline_verdict": "ok",
+   "agent": "CXM050742",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".500 HP @ 50 HZ / .750 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".75//0.5",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 190.0 V @ 50 HZ / 460.0 V @ 60 HZ / 380.0 V @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460//190/380",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "2.280 A @ 230.0 V / 2.400 A @ 208.0 V / 2.000 A @ 190.0 V / 1.140 A @ 460.0 V / 1.000 A @ 380.0 V",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "2.4/1.2//2.2/1.1",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1765 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1765//1470",
+   "agent_verdict": "extra_in_doc"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "ok",
+   "agent": "XPFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "82.5 %",
+   "baseline_verdict": "ok",
+   "agent": "82.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "74",
+   "baseline_verdict": "ok",
+   "agent": "74",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

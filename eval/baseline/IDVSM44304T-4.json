@@ -1,0 +1,108 @@
+{
+ "code": "IDVSM44304T-4",
+ "set": "sealed",
+ "pdf_sha256": "b5450feca352bb0d3bac26b39ba8b67ea055b407f89fdd67f6e9b0d4a0b434be",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "IDVSM44304T-4",
+   "baseline_verdict": "ok",
+   "agent": "IDVSM44304T-4",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "300.000 HP @ 90 HZ / 300.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "300 / 300",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 460.0 V @ 90 HZ",
+   "baseline_verdict": "ok",
+   "agent": "460 / 460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz / 90.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz / 90.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "322.000 A @ 460.0 V / 338.000 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "338 / 322",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1790 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "1790 / 2685",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "449T",
+   "baseline_verdict": "ok",
+   "agent": "449T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "96.2 %",
+   "baseline_verdict": "ok",
+   "agent": "96.2 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "86",
+   "baseline_verdict": "ok",
+   "agent": "86",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 2
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

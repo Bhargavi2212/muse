@@ -1,0 +1,108 @@
+{
+ "code": "CEM3770T-5",
+ "set": "sealed",
+ "pdf_sha256": "33c6eb61fa1ecd058b2769a7b328bf58f1e7a8617a23f22f101eb9f85682b00c",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CEM3770T-5",
+   "baseline_verdict": "ok",
+   "agent": "CEM3770T-5",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "7.500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "7.5 // 7.5",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575 // 550",
+   "agent_verdict": "extra_in_doc"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60 // 50",
+   "agent_verdict": "extra_in_doc"
+  },
+  "full_load_current_a": {
+   "baseline": "7.500 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "7.5 // 9.1",
+   "agent_verdict": "extra_in_doc"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1770 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1770 // 1450",
+   "agent_verdict": "extra_in_doc"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "213TC",
+   "baseline_verdict": "ok",
+   "agent": "213TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "91.7 %",
+   "baseline_verdict": "ok",
+   "agent": "91.7 // 89.5",
+   "agent_verdict": "extra_in_doc"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "81",
+   "baseline_verdict": "ok",
+   "agent": "81 // 71",
+   "agent_verdict": "extra_in_doc"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

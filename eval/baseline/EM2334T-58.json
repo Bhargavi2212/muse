@@ -1,0 +1,108 @@
+{
+ "code": "EM2334T-58",
+ "set": "sealed",
+ "pdf_sha256": "5e8acf462969141fa81c0d4acc4714b3c45b53093de70032a30a84a99fbc75d1",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "EM2334T-58",
+   "baseline_verdict": "ok",
+   "agent": "EM2334T-58",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "20.000 HP @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "20.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "400.0 V @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "400.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "50.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "28.000 A @ 400.0 V",
+   "baseline_verdict": "ok",
+   "agent": "28.000 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1465 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1465 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "04",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "256T",
+   "baseline_verdict": "ok",
+   "agent": "256T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "92.1 %",
+   "baseline_verdict": "ok",
+   "agent": "92.1 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "84",
+   "baseline_verdict": "ok",
+   "agent": "84",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

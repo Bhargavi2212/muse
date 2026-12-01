@@ -1,0 +1,108 @@
+{
+ "code": "CPX21746T",
+ "set": "sealed",
+ "pdf_sha256": "73c1e69ba08c14bc09f729ebd838bce302af127f5022855811a52e3bb82d3c8b",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CPX21746T",
+   "baseline_verdict": "ok",
+   "agent": "CPX21746T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "5.000 HP @ 50 HZ / 7.500 HP @ 60 HZ",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "7.5//5",
+   "agent_verdict": "extra_in_doc"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 190.0 V @ 50 HZ / 460.0 V @ 60 HZ / 380.0 V @ 50 HZ",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "230/460//190/380",
+   "agent_verdict": "extra_in_doc"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "60//50",
+   "agent_verdict": "extra_in_doc"
+  },
+  "full_load_current_a": {
+   "baseline": "8.700 A @ 380.0 V / 20.200 A @ 230.0 V / 17.400 A @ 190.0 V / 10.100 A @ 460.0 V",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "20.2/10.1//17.4/8.7",
+   "agent_verdict": "extra_in_doc"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1770 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1770//1470",
+   "agent_verdict": "extra_in_doc"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "213T",
+   "baseline_verdict": "ok",
+   "agent": "213T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "ok",
+   "agent": "XPFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "91.7 %",
+   "baseline_verdict": "ok",
+   "agent": "91.7",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "75",
+   "baseline_verdict": "ok",
+   "agent": "75",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

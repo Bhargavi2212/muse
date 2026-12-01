@@ -1,0 +1,108 @@
+{
+ "code": "VFSWDNM3554T-E",
+ "set": "sealed",
+ "pdf_sha256": "8ae00f9cebaf19c1cb50f34d5908391da53159aed3b13559b848cab44f7ed49b",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VFSWDNM3554T-E",
+   "baseline_verdict": "ok",
+   "agent": "VFSWDNM3554T-E",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "1.500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "1.500 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "3.900 A @ 230.0 V / 1.950 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "3.900 A / 1.950 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1765 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1765 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "145TC",
+   "baseline_verdict": "ok",
+   "agent": "145TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TENV",
+   "baseline_verdict": "ok",
+   "agent": "TENV",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "86.5 %",
+   "baseline_verdict": "ok",
+   "agent": "86.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "H",
+   "baseline_verdict": "ok",
+   "agent": "H",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "72",
+   "baseline_verdict": "ok",
+   "agent": "72",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

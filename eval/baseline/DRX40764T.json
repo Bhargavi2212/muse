@@ -1,0 +1,108 @@
+{
+ "code": "DRX40764T",
+ "set": "sealed",
+ "pdf_sha256": "7a11f61a12e6b2e2ce5dfb265391ba5c3d6dbf0e7d6aee5eabcf9d076bfce803",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "DRX40764T",
+   "baseline_verdict": "ok",
+   "agent": "DRX40764T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "75.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "75.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "174.000 A @ 230.0 V / 87.000 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "174.000 A @ 230.0 V / 87.000 A @ 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1185 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1185 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "6",
+   "baseline_verdict": "ok",
+   "agent": "6",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "405T",
+   "baseline_verdict": "ok",
+   "agent": "405T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "94.5 %",
+   "baseline_verdict": "ok",
+   "agent": "94.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "85",
+   "baseline_verdict": "ok",
+   "agent": "85",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 2,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

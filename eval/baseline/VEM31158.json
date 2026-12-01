@@ -1,0 +1,108 @@
+{
+ "code": "VEM31158",
+ "set": "sealed",
+ "pdf_sha256": "8624667cba75230760a7943dfcb9b172e981fb94f922fcd70ec71298d6474d0d",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VEM31158",
+   "baseline_verdict": "ok",
+   "agent": "VEM31158",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "3.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230 / 460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "3.800 A @ 460.0 V / 7.600 A @ 230.0 V / 8.000 A @ 208.0 V",
+   "baseline_verdict": "ok",
+   "agent": "7.6 / 3.8",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3450",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "ODP",
+   "baseline_verdict": "ok",
+   "agent": "ODP",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "85.5 %",
+   "baseline_verdict": "ok",
+   "agent": "85.5",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "89",
+   "baseline_verdict": "ok",
+   "agent": "89",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

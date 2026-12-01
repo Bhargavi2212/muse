@@ -1,0 +1,108 @@
+{
+ "code": "EM4110T-5G",
+ "set": "sealed",
+ "pdf_sha256": "dbb909530e47225f8ad2aa3fe166de885cf6a1cd5f7a6104cff9e701e3bfbf08",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "EM4110T-5G",
+   "baseline_verdict": "ok",
+   "agent": "EM4110T-5G",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "40.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "40",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "39.000 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "39",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1775 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1775",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "324T",
+   "baseline_verdict": "ok",
+   "agent": "324T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "94.1 %",
+   "baseline_verdict": "ok",
+   "agent": "94.1",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "H",
+   "baseline_verdict": "ok",
+   "agent": "H",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "82",
+   "baseline_verdict": "ok",
+   "agent": "82",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

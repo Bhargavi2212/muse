@@ -1,0 +1,108 @@
+{
+ "code": "UCL3145",
+ "set": "sealed",
+ "pdf_sha256": "ad46969468a3f57c0addae891eba5571616aba07848d93a97c8f0ed37e4dae4d",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "UCL3145",
+   "baseline_verdict": "ok",
+   "agent": "UCL3145",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "4.500 HP @ 60 HZ / 3.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "4.500 HP / 3.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 208.0 V",
+   "agent_verdict": "extra_in_doc"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "14.300 A @ 230.0 V / 21.500 A @ 208.0 V",
+   "baseline_verdict": "ok",
+   "agent": "14.300 A / 21.500 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3450 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "145TZ",
+   "baseline_verdict": "ok",
+   "agent": "145TZ",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OLC",
+   "baseline_verdict": "ok",
+   "agent": "OLC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "77.8 %",
+   "baseline_verdict": "ok",
+   "agent": "77.8 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "91",
+   "baseline_verdict": "ok",
+   "agent": "91",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

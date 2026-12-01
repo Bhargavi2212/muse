@@ -1,0 +1,108 @@
+{
+ "code": "D5130R-BV",
+ "set": "sealed",
+ "pdf_sha256": "070622f54b49277a30415c5f01d52d6ccbf9bd6b6333fc0b999f6b144cfc792b",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "D5130R-BV",
+   "baseline_verdict": null,
+   "agent": "D5130R-BV",
+   "agent_verdict": null
+  },
+  "rated_power_hp": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "30",
+   "agent_verdict": null
+  },
+  "voltage_v": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "500",
+   "agent_verdict": null
+  },
+  "frequency_hz": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "full_load_current_a": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "54.00",
+   "agent_verdict": null
+  },
+  "rated_speed_rpm": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "1150/ 1800",
+   "agent_verdict": null
+  },
+  "number_of_poles": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "frame": {
+   "baseline": "LC2115ATZ",
+   "baseline_verdict": "ok",
+   "agent": "LC 2115ATZ",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "Revision",
+   "baseline_verdict": "wrong",
+   "agent": "DP",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "81",
+   "agent_verdict": null
+  },
+  "insulation_class": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.0",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "phase": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

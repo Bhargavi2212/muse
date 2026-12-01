@@ -1,0 +1,108 @@
+{
+ "code": "ECS100T4H3DC4",
+ "set": "sealed",
+ "pdf_sha256": "827e57c4ba1c96acbe0aa1e4d268a3866ceb8ca4d5cc00a8ca1bc08e32a79509",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "ECS100T4H3DC4",
+   "baseline_verdict": "ok",
+   "agent": "ECS100T4H3DC4",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3.5",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1800",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "145TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "91",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "97",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "3532B",
+   "agent_verdict": "doc_vs_db"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 1
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

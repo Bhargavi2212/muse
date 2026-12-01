@@ -1,0 +1,108 @@
+{
+ "code": "CEM3157T",
+ "set": "sealed",
+ "pdf_sha256": "882f29dafc60d498c1c6b3dcd098b0c6d1a3d5838d6665f59635c3de1b812c35",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CEM3157T",
+   "baseline_verdict": "ok",
+   "agent": "CEM3157T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "2.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "2.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "5.800 A @ 208.0 V / 5.600 A @ 230.0 V / 2.800 A @ 460.0 V",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "5.600 A / 2.800 A",
+   "agent_verdict": "doc_vs_db"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1760 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "1760 rpm",
+   "agent_verdict": "doc_vs_db"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "145TC",
+   "baseline_verdict": "ok",
+   "agent": "145TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPSB",
+   "baseline_verdict": "ok",
+   "agent": "OPSB",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "86.5 %",
+   "baseline_verdict": "ok",
+   "agent": "86.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "77",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "77",
+   "agent_verdict": "doc_vs_db"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

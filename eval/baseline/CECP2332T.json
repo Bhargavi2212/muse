@@ -1,0 +1,108 @@
+{
+ "code": "CECP2332T",
+ "set": "dev",
+ "pdf_sha256": "8959b7c37590220f32d833b6b4a330f0947da858d5dfb8b307375748ae6eb95e",
+ "agent_source": "eval-dev-c7ac409",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CECP2332T",
+   "baseline_verdict": "ok",
+   "agent": "CECP2332T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "10.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "10",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "30.000 A @ 208.0 V / 28.400 A @ 230.0 V / 14.200 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "28.4/14.2 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1180 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1180 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "6",
+   "baseline_verdict": "ok",
+   "agent": "6",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "256TC",
+   "baseline_verdict": "ok",
+   "agent": "256TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "91.0 %",
+   "baseline_verdict": "ok",
+   "agent": "91%",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "72",
+   "baseline_verdict": "ok",
+   "agent": "72",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

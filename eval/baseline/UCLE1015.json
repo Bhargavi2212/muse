@@ -1,0 +1,108 @@
+{
+ "code": "UCLE1015",
+ "set": "sealed",
+ "pdf_sha256": "2127b4673b6609d55c98b81a849278d7c31009f676ca8be87ac7d748b55c56c4",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "UCLE1015",
+   "baseline_verdict": "ok",
+   "agent": "UCLE1015",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "15.000 HP @ 60 HZ / 10.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "10-15",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "46.000 A @ 230.0 V",
+   "baseline_verdict": "ok",
+   "agent": "46-61",
+   "agent_verdict": "extra_in_doc"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3500 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3500",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "215Z",
+   "baseline_verdict": "ok",
+   "agent": "215Z",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEAO",
+   "baseline_verdict": "ok",
+   "agent": "TEAO",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "87.8",
+   "agent_verdict": null
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "0",
+   "baseline_verdict": null,
+   "agent": "91",
+   "agent_verdict": null
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": "ok",
+   "agent": "",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 3,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

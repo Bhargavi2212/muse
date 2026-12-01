@@ -1,0 +1,108 @@
+{
+ "code": "VEWDM3611T",
+ "set": "sealed",
+ "pdf_sha256": "1857fa9998b43f77990a208d1bbd1c9895cab44c9ff6cacd106964bdccd7e335",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VEWDM3611T",
+   "baseline_verdict": "ok",
+   "agent": "VEWDM3611T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "3.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "3.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "460.0 V / 230.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "8.400 A @ 230.0 V / 9.000 A @ 208.0 V / 4.200 A @ 460.0 V",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "4.200 A / 8.400 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1760 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "1760 rpm",
+   "agent_verdict": "doc_vs_db"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "182TC",
+   "baseline_verdict": "ok",
+   "agent": "182TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "89.5 %",
+   "baseline_verdict": "ok",
+   "agent": "89.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "75",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "75",
+   "agent_verdict": "doc_vs_db"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

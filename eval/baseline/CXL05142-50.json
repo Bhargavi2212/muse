@@ -1,0 +1,108 @@
+{
+ "code": "CXL05142-50",
+ "set": "sealed",
+ "pdf_sha256": "9bf703cd29681f85385578468916f9c77a73164f24d2be99fb8480fda7ebd3f2",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CXL05142-50",
+   "baseline_verdict": "ok",
+   "agent": "CXL05142-50",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "1.000 HP @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "1.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "110.0 V @ 50 HZ / 220.0 V @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "110/220",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "12.500 A @ 110.0 V / 6.300 A @ 220.0 V",
+   "baseline_verdict": "ok",
+   "agent": "11.3 / 5.7",
+   "agent_verdict": "doc_vs_db"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1450",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "wrong",
+   "agent": "XPFC",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "71.0 %",
+   "baseline_verdict": "ok",
+   "agent": "77",
+   "agent_verdict": "doc_vs_db"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "77",
+   "baseline_verdict": "ok",
+   "agent": "77",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "L",
+   "baseline_verdict": "ok",
+   "agent": "L",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 2,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "code": "CXT31004T-5",
+ "set": "dev",
+ "pdf_sha256": "c7a4d606fd7418fd48ebbe2356ff05148e8dd09bf13b810e7a4eebce86456ba9",
+ "agent_source": "eval-dev-c7ac409",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CXT31004T-5",
+   "baseline_verdict": "ok",
+   "agent": "CXT31004T-5",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "100.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "100.000",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575.0",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "90.700 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "90.7",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1780 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1780",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "405TC",
+   "baseline_verdict": "ok",
+   "agent": "405TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "95.4 %",
+   "baseline_verdict": "ok",
+   "agent": "95.4",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "87",
+   "baseline_verdict": "ok",
+   "agent": "87",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

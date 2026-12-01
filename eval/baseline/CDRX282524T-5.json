@@ -1,0 +1,108 @@
+{
+ "code": "CDRX282524T-5",
+ "set": "sealed",
+ "pdf_sha256": "3e6e1d5bb74b346ce3f6e6525043ca1dadd30b3fc018e194672d1d5ab49f5b0c",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CDRX282524T-5",
+   "baseline_verdict": "ok",
+   "agent": "CDRX282524T-5",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "25.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "25.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "23.000 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "23.000 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3520 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3520 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "284TSC",
+   "baseline_verdict": "ok",
+   "agent": "284TSC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "wrong",
+   "agent": "XPFC",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "91.7 %",
+   "baseline_verdict": "ok",
+   "agent": "91.7 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "90",
+   "baseline_verdict": "ok",
+   "agent": "90",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

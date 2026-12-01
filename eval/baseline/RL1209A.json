@@ -1,0 +1,108 @@
+{
+ "code": "RL1209A",
+ "set": "sealed",
+ "pdf_sha256": "323198d9b860d59629880a8c8df9ca8d3b35adc2f019049418008875bb323182",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "RL1209A",
+   "baseline_verdict": "ok",
+   "agent": "RL1209A",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".500 HP @ 60 HZ / .500 HP @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".500 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 110.0 V @ 50 HZ / 115.0 V @ 60 HZ / 220.0 V @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "110.0 / 220.0 // 115.0 / 230.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "50.00 // 60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "3.000 A @ 230.0 V / 3.300 A @ 220.0 V / 6.000 A @ 115.0 V / 6.600 A @ 110.0 V",
+   "baseline_verdict": "ok",
+   "agent": "6.600 / 3.300 // 6.000 / 3.000 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "2850 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "2850 // 3450 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "48",
+   "baseline_verdict": "ok",
+   "agent": "48",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPEN",
+   "baseline_verdict": "wrong",
+   "agent": "OPEN",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "74.0 %",
+   "baseline_verdict": "ok",
+   "agent": "74.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.25",
+   "baseline_verdict": "ok",
+   "agent": "1.25",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "69",
+   "baseline_verdict": "ok",
+   "agent": "69",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "N",
+   "baseline_verdict": "ok",
+   "agent": "N",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

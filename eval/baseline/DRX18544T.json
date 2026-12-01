@@ -1,0 +1,108 @@
+{
+ "code": "DRX18544T",
+ "set": "sealed",
+ "pdf_sha256": "2635a2f059a07235a6ec77374534543989f64cef3fa9061b146084be4da32330",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "DRX18544T",
+   "baseline_verdict": "ok",
+   "agent": "DRX18544T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "5.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "5//3",
+   "agent_verdict": "extra_in_doc"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460 // 190/380",
+   "agent_verdict": "extra_in_doc"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60 // 50",
+   "agent_verdict": "extra_in_doc"
+  },
+  "full_load_current_a": {
+   "baseline": "6.600 A @ 460.0 V / 5.100 A @ 380.0 V / 13.200 A @ 230.0 V / 10.200 A @ 190.0 V",
+   "baseline_verdict": "ok",
+   "agent": "13.2/6.6 // 10.2/5.1",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1750 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1750//1450",
+   "agent_verdict": "extra_in_doc"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "184T",
+   "baseline_verdict": "ok",
+   "agent": "184T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "wrong",
+   "agent": "XPFC",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "89.5 %",
+   "baseline_verdict": "ok",
+   "agent": "89.5",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "81",
+   "baseline_verdict": "ok",
+   "agent": "81",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

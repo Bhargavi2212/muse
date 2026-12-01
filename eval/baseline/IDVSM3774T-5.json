@@ -1,0 +1,108 @@
+{
+ "code": "IDVSM3774T-5",
+ "set": "sealed",
+ "pdf_sha256": "a0287c3bb86901acf2f0a331c7015aa39e36dddad3a1665685c5a736c78ddae3",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "IDVSM3774T-5",
+   "baseline_verdict": "ok",
+   "agent": "IDVSM3774T-5",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "10.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "10.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "9.800 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "9.800 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1760 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1760 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "215TC",
+   "baseline_verdict": "ok",
+   "agent": "215TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "GP",
+   "baseline_verdict": "wrong",
+   "agent": "GP",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "91.7 %",
+   "baseline_verdict": "ok",
+   "agent": "91.7 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "83",
+   "baseline_verdict": "ok",
+   "agent": "83",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 2,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

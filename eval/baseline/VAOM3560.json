@@ -1,0 +1,108 @@
+{
+ "code": "VAOM3560",
+ "set": "sealed",
+ "pdf_sha256": "71cf238d29fdc437420d8179784a8bea6891f133509236109f9534dd33bae6cd",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VAOM3560",
+   "baseline_verdict": "ok",
+   "agent": "VAOM3560",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".500 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "208.0 V @ 60 HZ / 230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "208.0 V / 230.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "2.400 A @ 230.0 V / 2.200 A @ 208.0 V / 1.200 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "2.200 A / 2.400 A / 1.200 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "865 rpm",
+   "baseline_verdict": "ok",
+   "agent": "865 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "8",
+   "baseline_verdict": "ok",
+   "agent": "8",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEAO",
+   "baseline_verdict": "ok",
+   "agent": "TEAO",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "70.0 %",
+   "baseline_verdict": "ok",
+   "agent": "70.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "57",
+   "baseline_verdict": "ok",
+   "agent": "57",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

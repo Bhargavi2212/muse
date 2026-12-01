@@ -1,0 +1,108 @@
+{
+ "code": "M3454",
+ "set": "sealed",
+ "pdf_sha256": "4ba64e89f14a2337ead44851e3d828aa8c62aef28e98eb2da0bb1033d9d629ca",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "M3454",
+   "baseline_verdict": "ok",
+   "agent": "M3454",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".250 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".250 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230 / 460 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": ".600 A @ 460.0 V / 1.100 A @ 208.0 V / 1.200 A @ 230.0 V",
+   "baseline_verdict": "extra_in_doc",
+   "agent": "1.2 / 0.6 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1735 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1735 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "48",
+   "baseline_verdict": "ok",
+   "agent": "48",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "62.0 %",
+   "baseline_verdict": "ok",
+   "agent": "62.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.35",
+   "baseline_verdict": "ok",
+   "agent": "1.35",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "63",
+   "baseline_verdict": "ok",
+   "agent": "63",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

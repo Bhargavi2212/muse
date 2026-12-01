@@ -1,0 +1,108 @@
+{
+ "code": "GNEM2506T-G",
+ "set": "sealed",
+ "pdf_sha256": "ee8388d316c4d49788601e96e16784963b8f18a5a12838b8d91ceac61741a905",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "GNEM2506T-G",
+   "baseline_verdict": "ok",
+   "agent": "GNEM2506T-G",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "7.500 HP @ 60 HZ / 5.000 KW @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "7.5HP//5KW",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "190.0 V @ 50 HZ / 208.0 V @ 60 HZ / 230.0 V @ 60 HZ / 380.0 V @ 50 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "208-230/460//190/380",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "36.000 A @ 190.0 V / 23.200 A @ 208.0 V / 22.400 A @ 230.0 V / 18.000 A @ 380.0 V / 16.500 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "23.2-22.4/16.5//36/18",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1180 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "1180//980",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "6",
+   "baseline_verdict": "ok",
+   "agent": "6",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "256T",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "256T",
+   "agent_verdict": "doc_vs_db"
+  },
+  "enclosure": {
+   "baseline": "OPSB",
+   "baseline_verdict": "ok",
+   "agent": "OPSB",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "90.2 %",
+   "baseline_verdict": "ok",
+   "agent": "90.2//89.0",
+   "agent_verdict": "extra_in_doc"
+  },
+  "insulation_class": {
+   "baseline": "H",
+   "baseline_verdict": "ok",
+   "agent": "H",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "69",
+   "baseline_verdict": "ok",
+   "agent": "69",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

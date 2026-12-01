@@ -1,0 +1,108 @@
+{
+ "code": "CD2007P-2",
+ "set": "sealed",
+ "pdf_sha256": "c44940290b9a615fe1b02fc98a174dee8055ab6f419d824749b13ed0dbee4a26",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CD2007P-2",
+   "baseline_verdict": null,
+   "agent": "CD2007P-2",
+   "agent_verdict": null
+  },
+  "rated_power_hp": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "7.500 HP",
+   "agent_verdict": null
+  },
+  "voltage_v": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "240 V",
+   "agent_verdict": null
+  },
+  "frequency_hz": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "full_load_current_a": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "27.8 a",
+   "agent_verdict": null
+  },
+  "rated_speed_rpm": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "1750 rpm",
+   "agent_verdict": null
+  },
+  "number_of_poles": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "frame": {
+   "baseline": "1810ATC",
+   "baseline_verdict": "ok",
+   "agent": "1810ATC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "DPFG",
+   "baseline_verdict": "ok",
+   "agent": "DPFG",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "phase": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "code": "CDPX3555",
+ "set": "sealed",
+ "pdf_sha256": "31e92303025e149a586144fce481a4b665eeb65957b27a0973e09658f9e11046",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CDPX3555",
+   "baseline_verdict": null,
+   "agent": "CDPX3555",
+   "agent_verdict": null
+  },
+  "rated_power_hp": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "1.000",
+   "agent_verdict": null
+  },
+  "voltage_v": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "180",
+   "agent_verdict": null
+  },
+  "frequency_hz": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "full_load_current_a": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "4.9",
+   "agent_verdict": null
+  },
+  "rated_speed_rpm": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "1750",
+   "agent_verdict": null
+  },
+  "number_of_poles": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "00",
+   "agent_verdict": null
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "wrong",
+   "agent": "XPFC",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "insulation_class": {
+   "baseline": "",
+   "baseline_verdict": "missing",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "phase": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  },
+  "nema_design_code": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "",
+   "agent_verdict": null
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

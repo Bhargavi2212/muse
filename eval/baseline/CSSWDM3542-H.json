@@ -1,0 +1,108 @@
+{
+ "code": "CSSWDM3542-H",
+ "set": "sealed",
+ "pdf_sha256": "76d3e27d54444c1726284548d6a3d77d0a694112d0340440e2370354a5907333",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "CSSWDM3542-H",
+   "baseline_verdict": "ok",
+   "agent": "CSSWDM3542-H",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".750 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".750 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 208.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 208.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "2.420 A @ 230.0 V / 2.420 A @ 208.0 V / 1.210 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "2.420 A / 2.420 A / 1.210 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1765 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1765 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56HC",
+   "baseline_verdict": "ok",
+   "agent": "56HC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TENV",
+   "baseline_verdict": "ok",
+   "agent": "TENV",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "82.5 %",
+   "baseline_verdict": "ok",
+   "agent": "82.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.25",
+   "baseline_verdict": "ok",
+   "agent": "1.25",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "74",
+   "baseline_verdict": "ok",
+   "agent": "74",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 3,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

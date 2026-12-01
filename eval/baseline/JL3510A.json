@@ -1,0 +1,108 @@
+{
+ "code": "JL3510A",
+ "set": "sealed",
+ "pdf_sha256": "ae5b1add177360b13f150504e941d10c185b0b702e8f11fe0c3ce26ac2c4353b",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "JL3510A",
+   "baseline_verdict": "ok",
+   "agent": "JL3510A",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "1.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "1.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "115.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "115.0 V / 230.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "12.400 A @ 115.0 V / 6.200 A @ 230.0 V",
+   "baseline_verdict": "ok",
+   "agent": "12.400 A / 6.200 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1725 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1725 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56J",
+   "baseline_verdict": "ok",
+   "agent": "56J",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "67.0 %",
+   "baseline_verdict": "ok",
+   "agent": "67.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "68",
+   "baseline_verdict": "ok",
+   "agent": "68",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "L",
+   "baseline_verdict": "ok",
+   "agent": "L",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 1,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

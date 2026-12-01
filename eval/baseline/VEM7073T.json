@@ -1,0 +1,108 @@
+{
+ "code": "VEM7073T",
+ "set": "sealed",
+ "pdf_sha256": "2c55a6ec584c66ebd4db178ae5a8618e2e36dcf2e564863c7c1b55b681fd7499",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VEM7073T",
+   "baseline_verdict": "ok",
+   "agent": "VEM7073T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "5.000 HP @ 50 HZ / 7.500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "7.5//5",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "380.0 V @ 50 HZ / 230.0 V @ 60 HZ / 190.0 V @ 50 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460//190/380",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "6.900 A @ 380.0 V / 8.400 A @ 460.0 V / 18.500 A @ 208.0 V / 16.800 A @ 230.0 V / 13.800 A @ 190.0 V",
+   "baseline_verdict": "ok",
+   "agent": "16.8/8.4//13.8/6.9",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "2890 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "3450//2890",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "184TC",
+   "baseline_verdict": "ok",
+   "agent": "184TC",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "wrong",
+   "agent": "XPFC",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "89.5 %",
+   "baseline_verdict": "ok",
+   "agent": "89.5 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.00",
+   "baseline_verdict": "ok",
+   "agent": "1.00",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "93",
+   "baseline_verdict": "ok",
+   "agent": "93",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

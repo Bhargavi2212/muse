@@ -1,0 +1,108 @@
+{
+ "code": "EJMM3212T-5",
+ "set": "dev",
+ "pdf_sha256": "9f39cf63a5812842837b1899b1def733ffaaad6942dbf744cc70e296ee6bce63",
+ "agent_source": "eval-dev-c7ac409",
+ "fields": {
+  "catalog_number": {
+   "baseline": "EJMM3212T-5",
+   "baseline_verdict": "ok",
+   "agent": "EJMM3212T-5",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "5.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "5",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "575.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "575",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "4.800 A @ 575.0 V",
+   "baseline_verdict": "ok",
+   "agent": "4.8",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3450",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "182JM",
+   "baseline_verdict": "ok",
+   "agent": "182JM",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPSB",
+   "baseline_verdict": "wrong",
+   "agent": "OPSB",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "86.5 %",
+   "baseline_verdict": "ok",
+   "agent": "86.5",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "91",
+   "baseline_verdict": "ok",
+   "agent": "91",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

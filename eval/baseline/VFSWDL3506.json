@@ -1,0 +1,108 @@
+{
+ "code": "VFSWDL3506",
+ "set": "sealed",
+ "pdf_sha256": "93405ca383e55f6e9e6bc649d8aa117b569cd35d0da17e8b016f474cd64f9ab1",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VFSWDL3506",
+   "baseline_verdict": "ok",
+   "agent": "VFSWDL3506",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".750 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".750 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "115.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "115.0 / 230.0",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "4.600 A @ 230.0 V / 4.800 A @ 208.0 V / 9.200 A @ 115.0 V",
+   "baseline_verdict": "ok",
+   "agent": "9.2/4.6",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3450",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "02",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56C",
+   "baseline_verdict": "ok",
+   "agent": "56C",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "TEFC",
+   "baseline_verdict": "ok",
+   "agent": "TEFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "64.0 %",
+   "baseline_verdict": "ok",
+   "agent": "64",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.25",
+   "baseline_verdict": "ok",
+   "agent": "1.25",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "81",
+   "baseline_verdict": "ok",
+   "agent": "81",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "1",
+   "baseline_verdict": "ok",
+   "agent": "1",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "N",
+   "baseline_verdict": "ok",
+   "agent": "N",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

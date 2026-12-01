@@ -1,0 +1,108 @@
+{
+ "code": "XM21122T",
+ "set": "sealed",
+ "pdf_sha256": "40565a5f11a96a8cebf6b5cfbc3251c2833651fb5efe2939146b73c0a31a3982",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "XM21122T",
+   "baseline_verdict": "ok",
+   "agent": "XM21122T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "7.500 HP @ 50 HZ / 10.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "10//7.5",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 190.0 V @ 50 HZ / 230.0 V @ 60 HZ / 380.0 V @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460//190/380",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "10.400 A @ 380.0 V / 11.200 A @ 460.0 V / 20.800 A @ 190.0 V / 22.400 A @ 230.0 V",
+   "baseline_verdict": "ok",
+   "agent": "22.4/11.2//20.8/10.4",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3510 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3510//2915",
+   "agent_verdict": "extra_in_doc"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "215T",
+   "baseline_verdict": "ok",
+   "agent": "215T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPFC",
+   "baseline_verdict": "ok",
+   "agent": "XPFC",
+   "agent_verdict": "ok"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "90.2 %",
+   "baseline_verdict": "ok",
+   "agent": "90.2",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "90",
+   "baseline_verdict": "ok",
+   "agent": "90",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 2,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

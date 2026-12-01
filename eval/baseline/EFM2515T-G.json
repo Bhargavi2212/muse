@@ -1,0 +1,108 @@
+{
+ "code": "EFM2515T-G",
+ "set": "sealed",
+ "pdf_sha256": "a72da4312a1f828378b4e43b3f15cca9f248ce8dbe4e8d8a74d3a2fb539b3a6d",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "EFM2515T-G",
+   "baseline_verdict": "ok",
+   "agent": "EFM2515T-G",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "20.000 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "20.000 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "460.0 V @ 60 HZ / 230.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230 / 460",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "48.000 A @ 230.0 V / 52.000 A @ 208.0 V / 24.000 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "48 / 24",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1765 rpm",
+   "baseline_verdict": "ok",
+   "agent": "1765 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "256T",
+   "baseline_verdict": "ok",
+   "agent": "256T",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPSB",
+   "baseline_verdict": "wrong",
+   "agent": "OPSB",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "93.0 %",
+   "baseline_verdict": "ok",
+   "agent": "93.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "H",
+   "baseline_verdict": "ok",
+   "agent": "H",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "85",
+   "baseline_verdict": "ok",
+   "agent": "85",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "A",
+   "baseline_verdict": "ok",
+   "agent": "A",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

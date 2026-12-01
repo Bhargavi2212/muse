@@ -1,0 +1,108 @@
+{
+ "code": "VJPFPM2547T",
+ "set": "sealed",
+ "pdf_sha256": "ab1929a4dca7817238bdf8e3777a01b1646325918ae068f2174d60b7b3b505df",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "VJPFPM2547T",
+   "baseline_verdict": "ok",
+   "agent": "VJPFPM2547T",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "60.000 HP @ 60 HZ / 50.000 HP @ 50 HZ",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "190.0 V @ 50 HZ / 230.0 V @ 60 HZ / 380.0 V @ 50 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230/460//190/380",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "50.00 Hz / 60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60//50",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "72.000 A @ 460.0 V / 72.000 A @ 380.0 V / 144.000 A @ 230.0 V / 144.000 A @ 190.0 V",
+   "baseline_verdict": "ok",
+   "agent": "144/72",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "1470 rpm",
+   "baseline_verdict": "doc_vs_db",
+   "agent": "1770//1470",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "364JP",
+   "baseline_verdict": "ok",
+   "agent": "364JP",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPSB",
+   "baseline_verdict": "wrong",
+   "agent": "OPSB",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "93.6 %",
+   "baseline_verdict": "ok",
+   "agent": "93.6 / 93",
+   "agent_verdict": "extra_in_doc"
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "84",
+   "baseline_verdict": "ok",
+   "agent": "84",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

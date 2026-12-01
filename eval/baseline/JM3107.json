@@ -1,0 +1,108 @@
+{
+ "code": "JM3107",
+ "set": "sealed",
+ "pdf_sha256": "58044cb7692336d70ef58d81abfbc535d9d042fd7f82202862987eb4e2ac4eed",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "JM3107",
+   "baseline_verdict": "ok",
+   "agent": "JM3107",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": ".500 HP @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": ".500 HP",
+   "agent_verdict": "ok"
+  },
+  "voltage_v": {
+   "baseline": "230.0 V @ 60 HZ / 460.0 V @ 60 HZ",
+   "baseline_verdict": "ok",
+   "agent": "230.0 V / 460.0 V",
+   "agent_verdict": "ok"
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "3.100 A @ 208.0 V / 2.400 A @ 230.0 V / 1.200 A @ 460.0 V",
+   "baseline_verdict": "ok",
+   "agent": "3.100 A / 2.400 A / 1.200 A",
+   "agent_verdict": "ok"
+  },
+  "rated_speed_rpm": {
+   "baseline": "3450 rpm",
+   "baseline_verdict": "ok",
+   "agent": "3450 rpm",
+   "agent_verdict": "ok"
+  },
+  "number_of_poles": {
+   "baseline": "2",
+   "baseline_verdict": "ok",
+   "agent": "2",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "56J",
+   "baseline_verdict": "ok",
+   "agent": "56J",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "OPEN",
+   "baseline_verdict": "wrong",
+   "agent": "OPEN",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "70.0 %",
+   "baseline_verdict": "ok",
+   "agent": "70.0 %",
+   "agent_verdict": "ok"
+  },
+  "insulation_class": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.60",
+   "baseline_verdict": "ok",
+   "agent": "1.60",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "65",
+   "baseline_verdict": "ok",
+   "agent": "65",
+   "agent_verdict": "ok"
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}

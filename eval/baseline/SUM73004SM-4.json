@@ -1,0 +1,108 @@
+{
+ "code": "SUM73004SM-4",
+ "set": "sealed",
+ "pdf_sha256": "edc3f5a213dda23e2473cfd97eb2b33b9b2a82d816752dc161641d5b927cd076",
+ "agent_source": "full-42060e7",
+ "fields": {
+  "catalog_number": {
+   "baseline": "SUM73004SM-4",
+   "baseline_verdict": "ok",
+   "agent": "SUM73004SM-4",
+   "agent_verdict": "ok"
+  },
+  "rated_power_hp": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "30",
+   "agent_verdict": null
+  },
+  "voltage_v": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "230/460",
+   "agent_verdict": null
+  },
+  "frequency_hz": {
+   "baseline": "60.00 Hz",
+   "baseline_verdict": "ok",
+   "agent": "60.00 Hz",
+   "agent_verdict": "ok"
+  },
+  "full_load_current_a": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "73/36.5",
+   "agent_verdict": null
+  },
+  "rated_speed_rpm": {
+   "baseline": "1799",
+   "baseline_verdict": null,
+   "agent": "1760",
+   "agent_verdict": null
+  },
+  "number_of_poles": {
+   "baseline": "4",
+   "baseline_verdict": "ok",
+   "agent": "4",
+   "agent_verdict": "ok"
+  },
+  "frame": {
+   "baseline": "250TY",
+   "baseline_verdict": "ok",
+   "agent": "250TY",
+   "agent_verdict": "ok"
+  },
+  "enclosure": {
+   "baseline": "XPNV",
+   "baseline_verdict": "wrong",
+   "agent": "XPNV",
+   "agent_verdict": "wrong"
+  },
+  "efficiency_full_load_pct": {
+   "baseline": "",
+   "baseline_verdict": null,
+   "agent": "92.4",
+   "agent_verdict": null
+  },
+  "insulation_class": {
+   "baseline": "F",
+   "baseline_verdict": "ok",
+   "agent": "F",
+   "agent_verdict": "ok"
+  },
+  "service_factor": {
+   "baseline": "1.15",
+   "baseline_verdict": "ok",
+   "agent": "1.15",
+   "agent_verdict": "ok"
+  },
+  "power_factor_pct": {
+   "baseline": "91",
+   "baseline_verdict": null,
+   "agent": "91",
+   "agent_verdict": null
+  },
+  "phase": {
+   "baseline": "3",
+   "baseline_verdict": "ok",
+   "agent": "3",
+   "agent_verdict": "ok"
+  },
+  "nema_design_code": {
+   "baseline": "B",
+   "baseline_verdict": "ok",
+   "agent": "B",
+   "agent_verdict": "ok"
+  }
+ },
+ "agent_flags": {
+  "contradiction": 2,
+  "image_read": 0,
+  "judgement": 0
+ },
+ "baseline_flags": {
+  "contradiction": 0,
+  "image_read": 0,
+  "judgement": 0
+ }
+}
