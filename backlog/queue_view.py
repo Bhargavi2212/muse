@@ -6,6 +6,7 @@ register_mismatch, the enclosure meanings from `normalise` (code, never free tex
 the check results the tool returned to Ember. Read-only (L2), split from queries.py for size.
 """
 
+import re
 import sqlite3
 from typing import Any
 
@@ -20,6 +21,7 @@ from backlog.models import (
     QueueItem,
     QueueOut,
     RegisterNote,
+    Revision,
     StoredFlagCause,
     StoredFlagType,
 )
@@ -154,6 +156,7 @@ def _item(conn: sqlite3.Connection, flags: list[sqlite3.Row]) -> QueueItem:
         register_note=note,
         meanings=meanings,
         checks=recorded_checks(conn, first["sheet_id"]) if first["type"] == "check_fail" else [],
+        revision=_revision(conn, first) if first["type"] == "register_mismatch" else None,
     )
 
 
@@ -171,9 +174,37 @@ def _register_note(conn: sqlite3.Connection, flag: sqlite3.Row) -> RegisterNote 
         "SELECT DISTINCT source FROM register WHERE catalog = ? AND field = ? AND value = ? ORDER BY source",
         (catalog, flag["field"], reg["other_value"]),
     ).fetchall()
-    return RegisterNote(
-        flag_id=reg["id"], value=reg["other_value"], source=" · ".join(r[0] for r in sources) or "register"
-    )
+    shown = " · ".join(source_label(conn, r[0]) for r in sources) or "register"
+    return RegisterNote(flag_id=reg["id"], value=reg["other_value"], source=shown)
+
+
+RUN_SOURCE_PREFIX = "run:"  # = register.RUN_SOURCE_PREFIX (05: one stored form)
+REVISION_DETAIL = re.compile(r"register \(run:([^)]+)\) says")
+
+
+def _approved_on(conn: sqlite3.Connection, run_id: str) -> str | None:
+    row = conn.execute("SELECT finished_at, started_at FROM runs WHERE id = ?", (run_id,)).fetchone()
+    when = row and (row["finished_at"] or row["started_at"])
+    return str(when)[:10] if when else None
+
+
+def source_label(conn: sqlite3.Connection, source: str) -> str:
+    """A register source as shown (05): `run:<id>` → "approved in run <id> on <date>"; others as stored."""
+    if not source.startswith(RUN_SOURCE_PREFIX):
+        return source
+    run_id = source.removeprefix(RUN_SOURCE_PREFIX)
+    on = _approved_on(conn, run_id)
+    return f"approved in run {run_id}" + (f" on {on}" if on else "")
+
+
+def _revision(conn: sqlite3.Connection, flag: sqlite3.Row) -> Revision | None:
+    """The run whose accepted value this register_mismatch compares against, if it came from one (U4): the
+    exact register is in the flag's detail, "register (run:<id>) says …" (register._compare_source)."""
+    found = REVISION_DETAIL.search(flag["detail"] or "")
+    if found is None:
+        return None
+    run_id = found.group(1)
+    return Revision(run_id=run_id, approved_on=_approved_on(conn, run_id))
 
 
 def recorded_checks(conn: sqlite3.Connection, sheet_id: int) -> list[CheckOut]:

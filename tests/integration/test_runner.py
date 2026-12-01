@@ -466,6 +466,41 @@ async def test_register_compare_keeps_resolved_flags_and_the_motor_flag(
     assert store.conn.execute("SELECT COUNT(*) FROM flags WHERE source = 'code'").fetchone()[0] == 4
 
 
+async def test_a_revisions_compare_touches_only_its_own_register(
+    settings: config.Settings, api: Api, tmp_path: Path
+) -> None:
+    """Phase 4 U4 (review): `compare_run(.., source="run:old")` makes and replaces only that register's flags;
+    a flag resolved against another register doesn't hide it; a plain compare never reads `run:` rows."""
+    from backlog import register
+    from backlog.queue_view import queue
+
+    store, prep = _setup(settings, tmp_path, 1)
+    _register(store, "C000", enclosure="TEFC", frame="213T")  # good_final: XPFC, frame blank
+    await runner.Runner(store, RUN, concurrency=1).run(prep.sheets)
+    frame = next(f for f in store.queue(RUN) if f["field"] == "frame" and f["type"] == "register_mismatch")
+    store.resolve_flag(frame["id"], "other")  # settled against the test register
+    old = [
+        {"catalog": "C000", "field": f, "value": v, "source": "run:old"}
+        for f, v in (("frame", "215T"), ("enclosure", "XPFC"))
+    ]
+    store.add_register_rows(old, sealed_lock=Path("never.lock"))  # type: ignore[arg-type]
+    theirs = (
+        "SELECT id, status, register_value FROM flags JOIN fields USING (sheet_id, field)"
+        " WHERE instr(detail, 'test register') > 0 ORDER BY id"
+    )
+    before = [tuple(r) for r in store.conn.execute(theirs)]
+    assert register.compare_run(store, RUN, "run:old") == (1, 1)  # frame changed; enclosure the same
+    assert register.compare_run(store, RUN, "run:old") == (1, 1)  # idempotent
+    assert [tuple(r) for r in store.conn.execute(theirs)] == before  # the other register's flags unchanged
+    items = [i for g in queue(store.conn, RUN).groups for c in g.causes for i in c.items if i.revision]
+    # the reviewer's "other" made the sheet's frame 213T; the old run said 215T
+    assert [(i.field, i.chosen_value, i.other_value) for i in items] == [("frame", "213T", "215T")]
+    assert items[0].revision is not None and items[0].revision.run_id == "old"
+    assert register.compare_run(store, RUN) == (1, 1)  # plain: the test register's enclosure only
+    kept = [i for g in queue(store.conn, RUN).groups for c in g.causes for i in c.items if i.revision]
+    assert [i.field for i in kept] == ["frame"]  # the revision flag survives a plain compare
+
+
 async def test_each_sheet_records_the_commit_that_called_ember(
     settings: config.Settings, api: Api, tmp_path: Path
 ) -> None:

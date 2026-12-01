@@ -342,20 +342,26 @@ def replay_export(
     return 0
 
 
-def register_load(settings: config.Settings, source: str, file: Path | None, echo: Echo) -> int:
-    """`backlog register-load dev | csv <file> | --sealed` (TRD §2.6)."""
-    if source == "dev":
-        rows = register.load_dev(settings.require("dev_dir"))
-    elif source == "csv":
-        if file is None:
-            raise ConfigError("register-load csv needs a file")
-        rows = register.load_csv(file)
-    elif source == "sealed":
-        rows = register.load_sealed(settings)  # refuses without eval/sealed.lock
-    else:
-        raise ConfigError(f"unknown register source {source!r}: dev, csv <file> or --sealed")
+def register_load(settings: config.Settings, source: str, target: str | None, echo: Echo) -> int:
+    """`backlog register-load dev | csv <file> | run <run_id> | --sealed` (TRD §2.6)."""
     store = open_store(settings)
     try:
+        if source == "dev":
+            rows = register.load_dev(settings.require("dev_dir"))
+        elif source == "csv":
+            if not target:
+                raise ConfigError("register-load csv needs a file")
+            rows = register.load_csv(Path(target))
+        elif source == "run":
+            if not target:
+                raise ConfigError("register-load run needs a run id")
+            rows = register.load_run(store, target)
+        elif source == "sealed":
+            rows = register.load_sealed(settings)  # refuses without eval/sealed.lock
+        else:
+            raise ConfigError(
+                f"unknown register source {source!r}: dev, csv <file>, run <run_id> or --sealed"
+            )
         n = store.add_register_rows(rows, sealed_lock=settings.sealed_lock)
     finally:
         store.close()
@@ -435,16 +441,20 @@ def rederive(settings: config.Settings, run_id: str, *, commit: str, echo: Echo)
     return 0
 
 
-def register_compare(settings: config.Settings, run_id: str, echo: Echo) -> int:
-    """`backlog register-compare RUN_ID`: rules 1-4 again on stored results, code only ($0, TRD §2.6)."""
+def register_compare(settings: config.Settings, run_id: str, echo: Echo, source: str | None = None) -> int:
+    """`backlog register-compare RUN_ID [--source S]`: rules 1-4 again on stored results, code only ($0,
+    TRD §2.6); with --source only that register's rows (revisions: `run:<run_id>`)."""
     store = open_store(settings)
     try:
         if store.run(run_id) is None:
             raise ConfigError(f"no run {run_id} in the store")
-        sheets, flags = register.compare_run(store, run_id)
+        if source is not None and not store.rows("SELECT 1 FROM register WHERE source = ? LIMIT 1", source):
+            raise ConfigError(f"no register rows with source {source!r}: load them first (register-load)")
+        sheets, flags = register.compare_run(store, run_id, source)
     finally:
         store.close()
-    echo(f"{run_id}: {sheets} sheets compared, {flags} register flags")
+    against = f" against {source}" if source else ""
+    echo(f"{run_id}: {sheets} sheets compared{against}, {flags} register flags")
     return 0
 
 

@@ -42,6 +42,17 @@ export function registerNote(item: QueueItem): string | null {
   return line;
 }
 
+/** Phase 4 U4: a register value from an earlier run's accepted values is the sheet's previous revision:
+ * "Before (approved <date>) → After (new sheet, page N)". */
+export function revisionLine(item: QueueItem): string | null {
+  const rev = item.revision;
+  if (!rev) return null;
+  const page = item.chosen_pages.find((p) => p > 0);
+  const approved = rev.approved_on ? `approved ${rev.approved_on}` : `approved in run ${rev.run_id}`;
+  const after = page ? `new sheet, page ${page}` : 'new sheet';
+  return `Before (${approved}): ${item.other_value || '(blank)'} → After (${after}): ${item.chosen_value || '(blank)'}`;
+}
+
 const RESULT_STYLE: Record<string, string> = {
   FAIL: 'text-queued',
   REVIEW: 'text-judgement',
@@ -52,15 +63,26 @@ const CHECK_ORDER: Record<string, number> = { FAIL: 0, REVIEW: 1, SKIP: 2, PASS:
 export function FlagCard({ item }: { item: QueueItem }) {
   const isRegister = item.type === 'register_mismatch';
   const showMeans = item.field === 'enclosure' && item.meanings.length > 0;
+  const rev = item.revision;
   const rows = [
-    { value: item.chosen_value, where: pages(item.chosen_pages), means: meaning(item, item.chosen_value) },
+    {
+      value: item.chosen_value,
+      where: rev ? `after: new sheet, ${pages(item.chosen_pages)}` : pages(item.chosen_pages),
+      means: meaning(item, item.chosen_value),
+    },
   ];
   if (isRegister || item.other_value.trim())
     rows.push({
       value: item.other_value,
-      where: isRegister ? 'your register' : pages(item.other_pages),
+      where: rev
+        ? `before: approved in run ${rev.run_id}${rev.approved_on ? ` on ${rev.approved_on}` : ''}`
+        : isRegister
+          ? 'your register'
+          : pages(item.other_pages),
       means: meaning(item, item.other_value),
     });
+  if (rev) rows.reverse(); // before, then after
+  const revision = revisionLine(item);
   const note = registerNote(item);
   const cell = 'border-b border-rule px-3 py-[9px] text-left align-top';
   return (
@@ -68,6 +90,7 @@ export function FlagCard({ item }: { item: QueueItem }) {
       <div className="inline-flex items-center gap-1.5 rounded-xl bg-queued-bg px-2.5 py-1 text-xs font-bold text-queued">
         {TYPE_BADGE[item.type] ?? item.type} · {item.cause_label}
       </div>
+      {revision && <p className="m-0 mt-3 text-sm font-semibold">{revision}</p>}
       <div className="mt-3.5 overflow-hidden rounded-lg border border-rule">
         <table className="w-full border-collapse text-[13px] [&_tr:last-child_td]:border-b-0">
           <thead>

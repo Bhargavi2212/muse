@@ -109,8 +109,9 @@ A separate prompt with its own version label `explain-v1` and the SHA-256 of its
 ### 2.6 Register loading
 - `backlog register-load dev` → reads `$BACKLOG_DEV_DIR/<catalog>.json` (Baldor product JSON), maps labels → fields with Phase 0 `KEY_MAP`, joins multiple values with " ; " (same as Phase 0 `answer_key()`), source = "Baldor product database (saved Nov 26)".
 - `backlog register-load csv <file>` → columns `catalog,field,value,source` (for a plant's own register).
+- `backlog register-load run <run_id>` (Phase 4 U4) → each done sheet's field values as they stand after review (reviewer resolutions included), source `run:<run_id>`; left out: empty values and fields with an open contradiction or check_fail (not accepted yet; an open register_mismatch doesn't count, it is about the register). Shown as "approved in run <id> on <date>" (the run's finish date).
 - `backlog register-load --sealed` → refuses unless `eval/sealed.lock` exists; then same as dev from `$SEALED_KEYS`.
-- `backlog register-compare <run_id>` → re-runs §2.5 on stored results (code only, $0); replaces code-made flags, keeps resolved ones.
+- `backlog register-compare <run_id> [--source S]` → re-runs §2.5 on stored results (code only, $0); replaces code-made flags, keeps resolved ones. With `--source`, only that register's rows count and only its own flags are replaced (revisions: `--source run:full-42060e7`; dev, plant and sealed rows, flags and register values are left as they are). `run:` rows are compared only when named with `--source`: never by a run, rederive or a plain register-compare, which also leave the `run:` flags alone.
 
 ## 3. API (FastAPI)
 | Method | Path | Purpose |

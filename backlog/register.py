@@ -69,6 +69,36 @@ def load_dev(dev_dir: Path) -> list[RegisterRow]:
     return rows
 
 
+RUN_SOURCE_PREFIX = "run:"  # 05 register: source `run:<run_id>` = that run's accepted values (Phase 4 U4)
+# a field whose sheet still has one of these open is not an accepted value (the sheet disputes itself or
+# fails a check); an open register_mismatch is about the register, not the reading, so it doesn't count
+UNSETTLED_TYPES = ("contradiction", "check_fail")
+
+
+def load_run(store: Store, run_id: str) -> list[RegisterRow]:
+    """`register-load run <run_id>` (Phase 4 U4): each done sheet's field values as they stand after review
+    (reviewer resolutions included), source `run:<run_id>`. Left out: empty values and fields with an open
+    contradiction or check_fail flag (not accepted yet)."""
+    if store.run(run_id) is None:
+        raise ConfigError(f"no run {run_id} in the store")
+    rows: list[RegisterRow] = []
+    for sheet in store.sheets(run_id, status="done"):
+        unsettled = {
+            r[0]
+            for r in store.conn.execute(
+                "SELECT DISTINCT field FROM flags WHERE sheet_id = ? AND status = 'open'"
+                f" AND type IN ({', '.join('?' for _ in UNSETTLED_TYPES)})",
+                (sheet["id"], *UNSETTLED_TYPES),
+            )
+        }
+        values = {
+            f["field"]: f["value_raw"] for f in store.field_rows(sheet["id"]) if f["field"] not in unsettled
+        }
+        rows += _rows(sheet["catalog_extracted"] or sheet["catalog_file"], values, RUN_SOURCE_PREFIX + run_id)
+    # one row per catalog + field (the register's key): a catalog read twice in the run keeps its last sheet
+    return list({(r["catalog"], r["field"]): r for r in rows}.values())
+
+
 def load_csv(path: Path) -> list[RegisterRow]:
     """`register-load csv <file>`: columns catalog,field,value,source (a plant's own register)."""
     with path.open(encoding="utf-8-sig", newline="") as fh:
@@ -201,35 +231,55 @@ def with_register_values(fields: Sequence[FieldRow], register_rows: Sequence[Reg
     return out
 
 
-def compare_run(store: Store, run_id: str) -> tuple[int, int]:
+def compare_run(store: Store, run_id: str, source: str | None = None) -> tuple[int, int]:
     """`backlog register-compare <run_id>` (TRD §2.6): re-run rules 1-4 on stored results, code only ($0).
 
     Replaces each done sheet's unresolved register flags and register values; resolved flags are kept, and a
-    field whose register flag was already resolved gets no new one. Returns (sheets compared, flags made).
+    field whose register flag was already resolved gets no new one.
+
+    With `source` (revisions, Phase 4 U4: `run:full-42060e7`), only that register counts, and only its own
+    flags are replaced (found by "register (<source>) says" in the detail): flags and register values from
+    the other registers (dev, plant, sealed) are left exactly as they are. Without it, every register but
+    the `run:` ones (store.register_rows), and their flags are left alone. Returns (sheets, flags made).
     """
+    mark = f"register ({source}) says" if source is not None else None  # = _compare_source's detail
+    runs = None if source is not None else f"register ({RUN_SOURCE_PREFIX}"  # a plain compare keeps those
     sheets, made = 0, 0
     for sheet in store.sheets(run_id, status="done"):
         catalog = sheet["catalog_extracted"] or catalog_key(sheet["catalog_file"])
-        rows = store.register_rows(catalog)
+        if source is None:
+            rows = store.register_rows(catalog)
+        else:
+            rows = [r for r in store.register_rows(catalog, with_runs=True) if r["source"] == source]
         if not rows:  # no register for this sheet: clear stale values and register flags, read no PDF
-            store.set_register_values(sheet["id"], {})
-            store.replace_code_flags(sheet["id"], [], types=REGISTER_FLAG_TYPES)
+            if source is None:
+                store.set_register_values(sheet["id"], {})
+            store.replace_code_flags(
+                sheet["id"], [], types=REGISTER_FLAG_TYPES, detail_has=mark, detail_lacks=runs
+            )
             sheets += 1
             continue
         fields = store.field_rows(sheet["id"])
         pages = intake.page_texts(intake.packet_text(Path(sheet["path"])))
-        resolved = {
-            r[0]
-            for r in store.conn.execute(
-                "SELECT field FROM flags WHERE sheet_id = ? AND source = 'code'"
-                " AND status NOT IN ('open', 'info')"
-                f" AND type IN ({', '.join('?' for _ in REGISTER_FLAG_TYPES)})",
-                (sheet["id"], *REGISTER_FLAG_TYPES),
-            )
-        }
+        resolved_sql = (
+            "SELECT field FROM flags WHERE sheet_id = ? AND source = 'code'"
+            " AND status NOT IN ('open', 'info')"
+            f" AND type IN ({', '.join('?' for _ in REGISTER_FLAG_TYPES)})"
+        )
+        args: list[Any] = [sheet["id"], *REGISTER_FLAG_TYPES]
+        if mark is not None:  # a flag resolved against another register doesn't hide this one's
+            resolved_sql += " AND instr(detail, ?) > 0"
+            args.append(mark)
+        if runs is not None:
+            resolved_sql += " AND instr(detail, ?) = 0"
+            args.append(runs)
+        resolved = {r[0] for r in store.conn.execute(resolved_sql, args)}
         flags = [f for f in compare(fields, rows, pages) if f["field"] not in resolved]
-        carried = with_register_values(fields, rows)
-        store.set_register_values(sheet["id"], {f["field"]: f["register_value"] for f in carried})
-        store.replace_code_flags(sheet["id"], flags, types=REGISTER_FLAG_TYPES)
+        if source is None:  # Sheet detail's register values stay those of the plant's registers
+            carried = with_register_values(fields, rows)
+            store.set_register_values(sheet["id"], {f["field"]: f["register_value"] for f in carried})
+        store.replace_code_flags(
+            sheet["id"], flags, types=REGISTER_FLAG_TYPES, detail_has=mark, detail_lacks=runs
+        )
         sheets, made = sheets + 1, made + len(flags)
     return sheets, made

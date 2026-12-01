@@ -219,24 +219,33 @@ def xvendor_seal_command() -> None:
 
 @app.command("register-load")
 def register_load_command(
-    source: str | None = typer.Argument(None, help="dev, or csv (then FILE)."),
-    file: Path | None = typer.Argument(None, help="The CSV (catalog,field,value,source)."),
+    source: str | None = typer.Argument(None, help="dev, csv (then FILE) or run (then RUN_ID)."),
+    target: str | None = typer.Argument(
+        None, help="The CSV (catalog,field,value,source), or the run whose accepted values load."
+    ),
     sealed: bool = typer.Option(
         False, "--sealed", help="The 200 sealed keys; refused without eval/sealed.lock."
     ),
 ) -> None:
-    """Load register rows: dev keys, a plant CSV, or (after the seal lock) the sealed keys. $0."""
+    """Load register rows: dev keys, a plant CSV, a run's accepted values, or (after the seal lock) the
+    sealed keys. $0."""
     which = "sealed" if sealed else (source or "")
     _run_command(
-        "register-load", lambda: commands.register_load(config.get_settings(), which, file, typer.echo)
+        "register-load", lambda: commands.register_load(config.get_settings(), which, target, typer.echo)
     )
 
 
 @app.command("register-compare")
-def register_compare_command(run_id: str = typer.Argument(...)) -> None:
+def register_compare_command(
+    run_id: str = typer.Argument(...),
+    source: str | None = typer.Option(
+        None, "--source", help="Only this register source, e.g. run:full-42060e7 (revisions)."
+    ),
+) -> None:
     """Re-run the register compare on a run's stored results (code only). $0."""
     _run_command(
-        "register-compare", lambda: commands.register_compare(config.get_settings(), run_id, typer.echo)
+        "register-compare",
+        lambda: commands.register_compare(config.get_settings(), run_id, typer.echo, source),
     )
 
 

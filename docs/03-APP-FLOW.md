@@ -47,6 +47,7 @@ register-load --sealed: refuses unless eval/sealed.lock exists → loads the 200
 
 ## 4. Register (what a run may compare against)
 - Register rows come from vendor-database answer keys, loaded by `backlog register-load` (04-TRD §2.6).
+- **Revisions** (Phase 4 U4): `register-load run <old run>` makes the old run's accepted values a register (source `run:<id>`); `register-compare <new run> --source run:<id>` compares a new run of the same sheets against it. Unchanged fields make nothing (rule 1); a changed one is a register_mismatch card that reads "Before (approved <date>) → After (new sheet, page N)", the before row first.
 - Always available: the 26 dev keys. After the sealed lock: the 200 sealed keys. Nothing else exists (Baldor blocks scripted access; the 226 were saved by hand).
 - Matching: register `catalog` = the sheet's extracted `catalog_number` (normalised: upper-case, spaces removed). Corpus PDFs are named `<catalog>.pdf`, so a mismatch between file name and extracted catalog number is itself logged.
 - A sheet with no register row gets no register_mismatch flags (it is not an error).

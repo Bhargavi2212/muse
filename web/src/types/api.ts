@@ -845,6 +845,7 @@ export interface components {
             /** Pages */
             pages: number | null;
             register_note: components["schemas"]["RegisterNote"] | null;
+            revision?: components["schemas"]["Revision"] | null;
             /** Sheet Id */
             sheet_id: number;
             /**
@@ -933,6 +934,17 @@ export interface components {
             status: "open" | "accepted" | "other" | "edited" | "not_in_doc" | "info";
             /** Value After */
             value_after: string;
+        };
+        /**
+         * Revision
+         * @description A register_mismatch against an earlier run's accepted value (Phase 4 U4): the card reads
+         *     "Before (approved <date>) → After (new sheet, page N)".
+         */
+        Revision: {
+            /** Approved On */
+            approved_on: string | null;
+            /** Run Id */
+            run_id: string;
         };
         /** RunActionOut */
         RunActionOut: {

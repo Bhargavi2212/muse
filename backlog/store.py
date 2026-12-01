@@ -361,17 +361,31 @@ class Store:
         return record
 
     def replace_code_flags(
-        self, sheet_id: int, flags: Sequence[CodeFlag], *, types: Sequence[str] | None = None
+        self,
+        sheet_id: int,
+        flags: Sequence[CodeFlag],
+        *,
+        types: Sequence[str] | None = None,
+        detail_has: str | None = None,
+        detail_lacks: str | None = None,
     ) -> None:
         """Replace this sheet's unresolved code-made flags (only of `types`, if given); resolved ones stay.
 
         TRD §2.6 register-compare replaces the register flags and leaves e.g. normalise's motor-type flag.
+        `detail_has` / `detail_lacks` limit it to flags whose detail does / doesn't contain that text (one
+        register's flags, or every register's but the `run:` ones; Phase 4 U4).
         """
         sql = "DELETE FROM flags WHERE sheet_id = ? AND source = 'code' AND status IN ('open', 'info')"
         args: list[Any] = [sheet_id]
         if types is not None:
             sql += f" AND type IN ({', '.join('?' for _ in types)})"
             args += list(types)
+        if detail_has is not None:
+            sql += " AND instr(detail, ?) > 0"
+            args.append(detail_has)
+        if detail_lacks is not None:
+            sql += " AND instr(detail, ?) = 0"
+            args.append(detail_lacks)
         with self.tx() as c:
             c.execute(sql, args)
             for f in flags:
@@ -564,9 +578,13 @@ class Store:
                 )
         return len(rows)
 
-    def register_rows(self, catalog: str) -> list[RegisterRow]:
-        """Register rows for one (normalised) catalog, every source (03 §4)."""
-        sql = "SELECT catalog, field, value, source FROM register WHERE catalog = ? ORDER BY field, source"
+    def register_rows(self, catalog: str, *, with_runs: bool = False) -> list[RegisterRow]:
+        """Register rows for one (normalised) catalog, every source (03 §4). A run's accepted values (source
+        `run:<id>`, Phase 4 U4) only with `with_runs`: they are compared only when named (revisions), never
+        by a run, rederive or a plain register-compare."""
+        runs = "" if with_runs else " AND source NOT LIKE 'run:%'"
+        sql = f"SELECT catalog, field, value, source FROM register WHERE catalog = ?{runs}"
+        sql += " ORDER BY field, source"
         return [
             RegisterRow(catalog=r[0], field=r[1], value=r[2], source=r[3])
             for r in self.conn.execute(sql, (catalog,))

@@ -1139,6 +1139,16 @@
               }
             ]
           },
+          "revision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Revision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sheet_id": {
             "title": "Sheet Id",
             "type": "integer"
@@ -1375,6 +1385,33 @@
           "value_after"
         ],
         "title": "ResolveOut",
+        "type": "object"
+      },
+      "Revision": {
+        "additionalProperties": false,
+        "description": "A register_mismatch against an earlier run's accepted value (Phase 4 U4): the card reads\n\"Before (approved <date>) \u2192 After (new sheet, page N)\".",
+        "properties": {
+          "approved_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved On"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "approved_on"
+        ],
+        "title": "Revision",
         "type": "object"
       },
       "RunActionOut": {

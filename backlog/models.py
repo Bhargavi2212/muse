@@ -414,6 +414,14 @@ class RegisterNote(ApiModel):
     source: str
 
 
+class Revision(ApiModel):
+    """A register_mismatch against an earlier run's accepted value (Phase 4 U4): the card reads
+    "Before (approved <date>) → After (new sheet, page N)"."""
+
+    run_id: str
+    approved_on: str | None  # the date that run finished (YYYY-MM-DD)
+
+
 class EnclosureMeaning(ApiModel):
     """Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4."""
 
@@ -443,6 +451,7 @@ class QueueItem(ApiModel):
     register_note: RegisterNote | None
     meanings: list[EnclosureMeaning]
     checks: list[CheckOut]
+    revision: Revision | None = None
 
 
 class AppliedPattern(ApiModel):

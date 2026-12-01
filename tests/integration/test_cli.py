@@ -223,6 +223,16 @@ def test_register_load_and_compare(ws: config.Settings, tmp_path: Path) -> None:
     compared = _cli("register-compare", "full-abc1234")
     assert compared.exit_code == 0 and "5 sheets compared" in compared.output
     assert _cli("register-compare", "nope").exit_code == 2
+    # revisions (Phase 4 U4): the run's accepted values become a register; compared alone, the same sheets
+    # match themselves, so nothing is flagged (dev and plant rows ignored)
+    assert _cli("register-load", "run").exit_code == 2
+    assert (
+        _cli("register-compare", "full-abc1234", "--source", "run:full-abc1234").exit_code == 2
+    )  # not loaded
+    from_run = _cli("register-load", "run", "full-abc1234")
+    assert from_run.exit_code == 0 and "register rows loaded (run)" in from_run.output
+    again = _cli("register-compare", "full-abc1234", "--source", "run:full-abc1234")
+    assert again.exit_code == 0 and "against run:full-abc1234, 0 register flags" in again.output
 
 
 # --- the frozen-file check (plan Q3), in a throwaway git repo -----------------------------------------------
