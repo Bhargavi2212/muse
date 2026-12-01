@@ -1,0 +1,168 @@
+{
+  "code": "SUB_XP1004",
+  "layout": "teco",
+  "brand": "TECO",
+  "url": "http://buy.tecowestinghouse.com/EcommerceFiles/submittals/SUB_XP1004.pdf",
+  "pages": 37,
+  "fields": {
+    "catalog_number": {
+      "value": "XP1004",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        3,
+        24,
+        34,
+        35
+      ]
+    },
+    "rated_power_hp": {
+      "value": "100",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        15
+      ]
+    },
+    "voltage_v": {
+      "value": "230 ; 460",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        3,
+        7,
+        16,
+        17,
+        18,
+        20,
+        21,
+        36,
+        37
+      ]
+    },
+    "frequency_hz": {
+      "value": "60",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        5,
+        16,
+        18,
+        21,
+        23,
+        24,
+        35
+      ]
+    },
+    "full_load_current_a": {
+      "value": "218.00 ; 109.00",
+      "not_printed": false,
+      "label_pages": [
+        18,
+        21
+      ]
+    },
+    "rated_speed_rpm": {
+      "value": "1775",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        13,
+        14,
+        17,
+        20,
+        21,
+        24,
+        26,
+        28,
+        29,
+        35,
+        37
+      ]
+    },
+    "number_of_poles": {
+      "value": "4",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        21
+      ]
+    },
+    "frame": {
+      "value": "405T",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        16,
+        17,
+        25
+      ]
+    },
+    "enclosure": {
+      "value": "EXPLOSION PROOF",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        12,
+        18
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "95.4",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": [
+        7,
+        8,
+        17,
+        18,
+        22,
+        23,
+        30,
+        36
+      ]
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "power_factor_pct": {
+      "value": "90",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "phase": {
+      "value": "3-PHASE",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        3,
+        4,
+        17,
+        18,
+        20,
+        21,
+        36,
+        37
+      ]
+    },
+    "nema_design_code": {
+      "value": "B",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        8,
+        13
+      ]
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+ "code": "SUB_NP0104",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "NP0104",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on page 2 performance data sheet; same on pages 1 and 3"
+  },
+  "rated_power_hp": {
+   "value": "10",
+   "not_printed": false,
+   "page": 2,
+   "note": "nameplate OUTPUT HP"
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed as '230/460' in nameplate VOLTAGE column"
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "24.60 ; 12.30",
+   "not_printed": false,
+   "page": 2,
+   "note": "CURRENTS / FULL LOAD at 230 V and 460 V columns; 208 V full-load current also printed but 208 V is not a nameplate rated voltage"
+  },
+  "rated_speed_rpm": {
+   "value": "1765",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM; page 1 outline shows 1800 (synchronous)"
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "215T",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "91.7",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. % (MIN. % 90.2 also printed)"
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "83",
+   "not_printed": false,
+   "page": 2,
+   "note": "full-load (F.L.) power factor %"
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed in sheet title '3-PHASE INDUCTION MOTOR'"
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}

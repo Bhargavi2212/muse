@@ -1,0 +1,97 @@
+{
+ "code": "SUB_XP1004",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "XP1004",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on page 2 performance data sheet; same on pages 1 and 3"
+  },
+  "rated_power_hp": {
+   "value": "100",
+   "not_printed": false,
+   "page": 2,
+   "note": "nameplate OUTPUT HP; kW printed 74.6 on page 2 vs 75 on page 1 (not an hp conflict)"
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed as '230/460' in nameplate VOLTAGE column"
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "218.00 ; 109.00",
+   "not_printed": false,
+   "page": 2,
+   "note": "CURRENTS / FULL LOAD at 230 V and 460 V columns; 208 V full-load current also printed but 208 V is not a nameplate rated voltage"
+  },
+  "rated_speed_rpm": {
+   "value": "1775",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM; page 1 outline shows 1800 (synchronous)"
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "405T",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "EXPLOSION PROOF",
+   "not_printed": false,
+   "page": 2,
+   "note": "page 2 ENCLOSURE field prints words 'EXPLOSION PROOF' (no abbreviation); page 1 outline says 'Totally Enclosed Fan-Cooled Type' plus explosion-proof note"
+  },
+  "efficiency_full_load_pct": {
+   "value": "95.4",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. % (MIN. % 94.5 also printed)"
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "90",
+   "not_printed": false,
+   "page": 2,
+   "note": "full-load (F.L.) power factor %"
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed in sheet title '3-PHASE INDUCTION MOTOR'"
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}

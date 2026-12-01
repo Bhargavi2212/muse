@@ -1,0 +1,126 @@
+{
+  "code": "SUB_DJPP1_54",
+  "layout": "teco",
+  "brand": "TECO",
+  "url": "https://buy.tecowestinghouse.com/EcommerceFiles/submittals/SUB_DJPP1_54.pdf",
+  "pages": 12,
+  "fields": {
+    "catalog_number": {
+      "value": "DJPP1/54",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        3
+      ]
+    },
+    "rated_power_hp": {
+      "value": "1.5",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        6,
+        7,
+        11,
+        12
+      ]
+    },
+    "voltage_v": {
+      "value": "230 ; 460",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        3,
+        7,
+        12
+      ]
+    },
+    "frequency_hz": {
+      "value": "60",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "full_load_current_a": {
+      "value": "4.03 ; 2.02",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "rated_speed_rpm": {
+      "value": "1750",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        6,
+        7
+      ]
+    },
+    "number_of_poles": {
+      "value": "4",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        12
+      ]
+    },
+    "frame": {
+      "value": "145T",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        6,
+        7
+      ]
+    },
+    "enclosure": {
+      "value": "ODP",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "86.5",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "power_factor_pct": {
+      "value": "80.5",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "phase": {
+      "value": "3-PHASE",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        4,
+        7,
+        10
+      ]
+    },
+    "nema_design_code": {
+      "value": "B",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        5,
+        6
+      ]
+    }
+  }
+}

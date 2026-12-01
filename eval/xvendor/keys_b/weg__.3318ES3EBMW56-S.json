@@ -1,0 +1,97 @@
+{
+ "code": ".3318ES3EBMW56-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": ".3318ES3EBMW56-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on data sheet"
+  },
+  "rated_power_hp": {
+   "value": "0.33 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"0.33 HP (0.25 kW)\""
+  },
+  "voltage_v": {
+   "value": "208 ; 230 ; 460 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"208-230/460 V\"; split into each rated voltage. Notes: \"USABLE @208V SF 1.00\"."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "1.46 ; 1.32 ; 0.659 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"1.46-1.32/0.659 A\"; same order as voltage_v."
+  },
+  "rated_speed_rpm": {
+   "value": "1730 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "W56",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as Cooling method \"IC411 - TEFC\""
+  },
+  "efficiency_full_load_pct": {
+   "value": "68.0 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on data sheet."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": "Data sheet note: \"USABLE @208V SF 1.00\". Curve pages show the Service factor field blank."
+  },
+  "power_factor_pct": {
+   "value": "0.70",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Power Factor row; printed as per-unit decimal"
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "from title \"Three Phase Induction Motor - Squirrel Cage\""
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No Design line on data sheet or any page; no nameplate in packet"
+  }
+ }
+}

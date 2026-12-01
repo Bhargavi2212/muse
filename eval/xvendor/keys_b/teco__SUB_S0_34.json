@@ -1,0 +1,97 @@
+{
+ "code": "SUB_S0_34",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "S0/34",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on page 2 performance data sheet; same on pages 1 and 3; printed 'S0/34' (character after S appears to be zero; filename SUB_S0_34)"
+  },
+  "rated_power_hp": {
+   "value": "1/3",
+   "not_printed": false,
+   "page": 2,
+   "note": "nameplate OUTPUT HP"
+  },
+  "voltage_v": {
+   "value": "115 ; 230",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed as '115/230' in nameplate VOLTAGE column"
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "8.5 ; 4.25",
+   "not_printed": false,
+   "page": 2,
+   "note": "CURRENTS / FULL LOAD at 115 V and 230 V columns"
+  },
+  "rated_speed_rpm": {
+   "value": "1770",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM; page 1 outline shows 1800 (synchronous); 1770 rpm full-load on page 2; page 1 shows Syn. Speed 1800"
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "56",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "51",
+   "not_printed": false,
+   "page": 2,
+   "note": "single FULL LOAD % column (no min/nom split)"
+  },
+  "insulation_class": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "47",
+   "not_printed": false,
+   "page": 2,
+   "note": "full-load (F.L.) power factor %"
+  },
+  "phase": {
+   "value": "1",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed as 'SINGLE PHASE MOTOR' (page 2 title) / 'SINGLE-PHASE INDUCTION MOTOR' (page 1); value given as 1"
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "no NEMA DESIGN field on this single-phase sheet"
+  }
+ }
+}

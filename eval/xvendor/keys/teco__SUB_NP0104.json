@@ -1,0 +1,135 @@
+{
+  "code": "SUB_NP0104",
+  "layout": "teco",
+  "brand": "TECO",
+  "url": "https://buy.tecowestinghouse.com/EcommerceFiles/submittals/SUB_NP0104.pdf",
+  "pages": 12,
+  "fields": {
+    "catalog_number": {
+      "value": "NP0104",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3
+      ]
+    },
+    "rated_power_hp": {
+      "value": "10",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        6,
+        7,
+        11,
+        12
+      ]
+    },
+    "voltage_v": {
+      "value": "230 ; 460",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        7,
+        12
+      ]
+    },
+    "frequency_hz": {
+      "value": "60",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "full_load_current_a": {
+      "value": "24.60 ; 12.30",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "rated_speed_rpm": {
+      "value": "1765",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        6,
+        7
+      ]
+    },
+    "number_of_poles": {
+      "value": "4",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        12
+      ]
+    },
+    "frame": {
+      "value": "215T",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        6,
+        7
+      ]
+    },
+    "enclosure": {
+      "value": "TEFC",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "91.7",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": []
+    },
+    "power_factor_pct": {
+      "value": "83",
+      "not_printed": false,
+      "label_pages": [
+        2
+      ]
+    },
+    "phase": {
+      "value": "3-PHASE",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        7,
+        10
+      ]
+    },
+    "nema_design_code": {
+      "value": "B",
+      "not_printed": false,
+      "label_pages": [
+        2,
+        5,
+        6
+      ]
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+ "code": "APM-FEP09AMK-AD",
+ "layout": "ad_template",
+ "brand": "LS Electric",
+ "fields": {
+  "catalog_number": {
+   "value": "APM-FEP09AMK-AD",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "rated_power_hp": {
+   "value": "900W",
+   "not_printed": false,
+   "page": 1,
+   "note": "power printed only in watts (Power Rating); no hp value printed"
+  },
+  "voltage_v": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "voltage not printed (only 'Voltage Type AC')"
+  },
+  "frequency_hz": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "3.47A",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Amperage Rating' of servo motor; taken as rated current; no rated voltage printed"
+  },
+  "rated_speed_rpm": {
+   "value": "3000rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated Speed row (Maximum Speed 5000rpm also printed)"
+  },
+  "number_of_poles": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "frame": {
+   "value": "130mm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Motor Frame given as flange size"
+  },
+  "enclosure": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "only IP rating printed, no enclosure abbreviation"
+  },
+  "efficiency_full_load_pct": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "insulation_class": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Number of Input Phases' row (servo)"
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  }
+ }
+}

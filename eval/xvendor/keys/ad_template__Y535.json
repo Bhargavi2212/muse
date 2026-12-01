@@ -1,0 +1,106 @@
+{
+  "code": "Y535",
+  "layout": "ad_template",
+  "brand": "Marathon",
+  "url": "https://cdn.automationdirect.com/static/specs/cutsheet/Y535_cutsheet.pdf",
+  "pages": 1,
+  "fields": {
+    "catalog_number": {
+      "value": "Y535",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "rated_power_hp": {
+      "value": "1hp",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "voltage_v": {
+      "value": "230 ; 460 VAC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frequency_hz": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "full_load_current_a": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "rated_speed_rpm": {
+      "value": "1750rpm",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "number_of_poles": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "frame": {
+      "value": "NEMA 56C",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "enclosure": {
+      "value": "TENV",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "84",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "service_factor": {
+      "value": "1.0",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "power_factor_pct": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "phase": {
+      "value": "3",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "nema_design_code": {
+      "value": "A",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    }
+  }
+}

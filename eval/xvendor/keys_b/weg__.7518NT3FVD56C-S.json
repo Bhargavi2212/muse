@@ -1,0 +1,97 @@
+{
+ "code": ".7518NT3FVD56C-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": ".7518NT3FVD56C-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on data sheet; matches MODEL on nameplate"
+  },
+  "rated_power_hp": {
+   "value": "0.75 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"0.75 HP (0.550 kW)\""
+  },
+  "voltage_v": {
+   "value": "230 ; 460 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"230/460 V\"; split into each rated voltage."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "2.61 ; 1.30 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"2.61/1.30 A\"; same order as voltage_v."
+  },
+  "rated_speed_rpm": {
+   "value": "1770 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "56CZ",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TENV",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as Cooling method \"IC410 - TENV\"; nameplate ENCL TENV"
+  },
+  "efficiency_full_load_pct": {
+   "value": "81.5 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on data sheet; nameplate p8 shows 81.5%."
+  },
+  "insulation_class": {
+   "value": "H",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.00",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "0.65",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Power Factor row; printed as per-unit decimal; nameplate PF 0.65"
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "from title \"Three Phase Induction Motor - Squirrel Cage\"; nameplate p8 prints PH 3"
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No Design line on data sheet; nameplate (p8) DES field is blank"
+  }
+ }
+}

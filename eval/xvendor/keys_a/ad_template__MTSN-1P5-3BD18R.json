@@ -1,0 +1,97 @@
+{
+ "code": "MTSN-1P5-3BD18R",
+ "layout": "ad_template",
+ "brand": "IronHorse",
+ "fields": {
+  "catalog_number": {
+   "value": "MTSN-1P5-3BD18R",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "rated_power_hp": {
+   "value": "1-1/2hp",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "voltage_v": {
+   "value": "208-230 ; 460 VAC",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed '208-230/460 VAC'."
+  },
+  "frequency_hz": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "Hz not printed on AD cut sheet."
+  },
+  "full_load_current_a": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No full-load amps printed on AD cut sheet."
+  },
+  "rated_speed_rpm": {
+   "value": "1755rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Nameplate RPM'; synchronous speed 1800rpm also printed."
+  },
+  "number_of_poles": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "Poles not printed (not computed from speed)."
+  },
+  "frame": {
+   "value": "NEMA 56C",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Motor Frame' row."
+  },
+  "enclosure": {
+   "value": "TENV",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Enclosure Type' row."
+  },
+  "efficiency_full_load_pct": {
+   "value": "86.5",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as 'Efficiency' in spec table, no % sign and no load point stated; taken as full-load nominal."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed 'Class F'."
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "Power factor not printed."
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 1,
+   "note": "'Number of Phases' row."
+  },
+  "nema_design_code": {
+   "value": "Design B",
+   "not_printed": false,
+   "page": 1,
+   "note": "'NEMA Design' row."
+  }
+ }
+}

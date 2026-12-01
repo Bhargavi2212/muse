@@ -1,0 +1,97 @@
+{
+ "code": "SUB_S0_34",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "S0/34",
+   "not_printed": false,
+   "page": 2,
+   "note": "Printed 'S0/34' (character after S appears to be zero; job code SUB_S0_34)."
+  },
+  "rated_power_hp": {
+   "value": "1/3",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate OUTPUT HP; KW 0.25."
+  },
+  "voltage_v": {
+   "value": "115 ; 230",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate VOLTAGE printed as '115/230'."
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "8.5 ; 4.25",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full-load amps at 115 V and 230 V."
+  },
+  "rated_speed_rpm": {
+   "value": "1770",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM; p1 shows Syn. Speed 1800."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "56",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "51",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD % (single value, no MIN/NOM split)."
+  },
+  "insulation_class": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "47",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full load (F.L.) power factor %."
+  },
+  "phase": {
+   "value": "SINGLE PHASE",
+   "not_printed": false,
+   "page": 2,
+   "note": "Sheet title 'SINGLE PHASE MOTOR'; p1 'SINGLE-PHASE INDUCTION MOTOR'. Pages 4-37 are a generic three-phase O&M manual."
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No NEMA DESIGN column on this single-phase sheet."
+  }
+ }
+}

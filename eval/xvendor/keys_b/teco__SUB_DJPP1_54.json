@@ -1,0 +1,97 @@
+{
+ "code": "SUB_DJPP1_54",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "DJPP1/54",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on page 2 performance data sheet; same on pages 1 and 3"
+  },
+  "rated_power_hp": {
+   "value": "1.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "nameplate OUTPUT HP"
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed as '230/460' in nameplate VOLTAGE column"
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "4.03 ; 2.02",
+   "not_printed": false,
+   "page": 2,
+   "note": "CURRENTS / FULL LOAD at 230 V and 460 V columns; 208 V (and 200 V) full-load currents also printed but 208/200 V are not the rated voltages"
+  },
+  "rated_speed_rpm": {
+   "value": "1750",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM; page 1 outline shows 1800 (synchronous)"
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "145T",
+   "not_printed": false,
+   "page": 2,
+   "note": "page 2 nameplate table says 145T; page 1 outline drawing title block says FRAME NO. 145JP (contradiction) - used page 2 nameplate value"
+  },
+  "enclosure": {
+   "value": "ODP",
+   "not_printed": false,
+   "page": 2,
+   "note": "page 1 also says 'Open Protected Drip-Proof'"
+  },
+  "efficiency_full_load_pct": {
+   "value": "86.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. % (MIN. % 84.0 also printed)"
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "80.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "full-load (F.L.) power factor %"
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 2,
+   "note": "printed in sheet title '3-PHASE INDUCTION MOTOR'"
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}

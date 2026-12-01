@@ -1,0 +1,146 @@
+{
+  "code": ".7536ES3E56CFL-S",
+  "layout": "weg",
+  "brand": "WEG",
+  "url": "https://cdn.automationdirect.com/static/manuals/wegmotors/inserts/7536es3e56cfls.pdf",
+  "pages": 7,
+  "fields": {
+    "catalog_number": {
+      "value": ".7536ES3E56CFL-S",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "rated_power_hp": {
+      "value": "0.75 HP",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "voltage_v": {
+      "value": "208 V ; 230 V ; 460 V",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frequency_hz": {
+      "value": "60 Hz",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "full_load_current_a": {
+      "value": "2.50 A ; 2.26 A ; 1.13 A",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "rated_speed_rpm": {
+      "value": "3475 rpm",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "number_of_poles": {
+      "value": "2",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frame": {
+      "value": "56C",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "enclosure": {
+      "value": "TEFC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "72.0 %",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "power_factor_pct": {
+      "value": "0.85",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "phase": {
+      "value": "Three Phase",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "nema_design_code": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": [
+        1
+      ]
+    }
+  }
+}

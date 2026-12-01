@@ -1,0 +1,97 @@
+{
+ "code": ".7536ES3E56CFL-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": ".7536ES3E56CFL-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on page 1; also MODEL on nameplate image."
+  },
+  "rated_power_hp": {
+   "value": "0.75 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '0.75 HP (0.550 kW)'. Nameplate image p7 agrees."
+  },
+  "voltage_v": {
+   "value": "208 V ; 230 V ; 460 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '208-230/460 V' (hyphen = range rating, currents given at each end)."
+  },
+  "full_load_current_a": {
+   "value": "2.50 A ; 2.26 A ; 1.13 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '2.50-2.26/1.13 A', same order as voltage."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": "Data sheet rates 60 Hz only. Nameplate image (p7) also prints an 'ALTERNATE RATING' at 50 Hz (190-220/380-415V, IEC); not included as primary rated value."
+  },
+  "rated_speed_rpm": {
+   "value": "3475 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated (full-load) speed."
+  },
+  "number_of_poles": {
+   "value": "2",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "56C",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as Cooling method 'IC411 - TEFC'; nameplate ENCL same."
+  },
+  "efficiency_full_load_pct": {
+   "value": "72.0 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on page 1 ; nameplate shows same nominal/avg FL efficiency."
+  },
+  "power_factor_pct": {
+   "value": "0.85",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as a fraction (100% column of Power Factor row), not a percentage."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "Title 'Three Phase Induction Motor - Squirrel Cage'; nameplate PH 3."
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No Design line on data sheet; nameplate image (p7) DES field is '-'."
+  }
+ }
+}

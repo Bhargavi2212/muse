@@ -1,0 +1,106 @@
+{
+  "code": "MTRP-001-3BD36",
+  "layout": "ad_template",
+  "brand": "IronHorse",
+  "url": "https://cdn.automationdirect.com/static/specs/cutsheet/MTRP-001-3BD36_cutsheet.pdf",
+  "pages": 1,
+  "fields": {
+    "catalog_number": {
+      "value": "MTRP-001-3BD36",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "rated_power_hp": {
+      "value": "1hp",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "voltage_v": {
+      "value": "208-230 ; 460 VAC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frequency_hz": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "full_load_current_a": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "rated_speed_rpm": {
+      "value": "3500rpm",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "number_of_poles": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "frame": {
+      "value": "NEMA 56C/HC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "enclosure": {
+      "value": "TEFC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "77",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "power_factor_pct": {
+      "value": "",
+      "not_printed": true,
+      "label_pages": []
+    },
+    "phase": {
+      "value": "3",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "nema_design_code": {
+      "value": "B",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    }
+  }
+}

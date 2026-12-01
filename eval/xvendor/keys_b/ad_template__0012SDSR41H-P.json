@@ -1,0 +1,97 @@
+{
+ "code": "0012SDSR41H-P",
+ "layout": "ad_template",
+ "brand": "Toshiba",
+ "fields": {
+  "catalog_number": {
+   "value": "0012SDSR41H-P",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "rated_power_hp": {
+   "value": "1hp",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "voltage_v": {
+   "value": "230 VAC ; 460 VAC",
+   "not_printed": false,
+   "page": 1,
+   "note": "two rated voltages printed as '230/460 VAC'"
+  },
+  "frequency_hz": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "no frequency printed on the cut sheet"
+  },
+  "full_load_current_a": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "no full-load amps printed"
+  },
+  "rated_speed_rpm": {
+   "value": "3480rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Nameplate RPM row; Synchronous Speed row is separate"
+  },
+  "number_of_poles": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "frame": {
+   "value": "NEMA 56",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "77",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as 'Efficiency' with no load point or % sign; taken as nameplate full-load efficiency"
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed 'Class F'"
+  },
+  "service_factor": {
+   "value": "1.25",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 1,
+   "note": "Number of Phases row"
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed 'Design B'"
+  }
+ }
+}

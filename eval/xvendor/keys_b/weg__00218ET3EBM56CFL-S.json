@@ -1,0 +1,97 @@
+{
+ "code": "00218ET3EBM56CFL-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": "00218ET3EBM56CFL-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on data sheet"
+  },
+  "rated_power_hp": {
+   "value": "2",
+   "not_printed": false,
+   "page": 1,
+   "note": "Output [HP] row prints 2 for all three rating columns (60 Hz, 50 Hz, 50 Hz); unit only in row header"
+  },
+  "voltage_v": {
+   "value": "230 ; 460 ; 190 ; 220 ; 380 ; 415",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated voltage [V] row: 60 Hz col \"230/460\", 50 Hz col \"190-220/380\", 50 Hz col \"415\"; all rated columns listed per rule 2. Brake info p2 lists 208-230/460//190/380 V (brake coil, not motor rating)."
+  },
+  "frequency_hz": {
+   "value": "60 ; 50",
+   "not_printed": false,
+   "page": 1,
+   "note": "Frequency [Hz] row: 60, 50, 50 (three rating columns)"
+  },
+  "full_load_current_a": {
+   "value": "5.44 ; 2.72 ; 6.50 ; 5.61 ; 3.25 ; 3.07",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated current [A] row: \"5.44/2.72\" (60 Hz), \"6.50-5.61/3.25\" (50 Hz), \"3.07\" (50 Hz 415 V); same order as voltage_v"
+  },
+  "rated_speed_rpm": {
+   "value": "1745 ; 1415 ; 1435",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated speed [RPM] row: 1745 (60 Hz), 1415 (50 Hz 190-220/380 V), 1435 (50 Hz 415 V)"
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 1,
+   "note": "Poles row: 4 in all columns"
+  },
+  "frame": {
+   "value": "56C",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as Cooling method \"IC411 - TEFC\""
+  },
+  "efficiency_full_load_pct": {
+   "value": "86.5 ; 82.6 ; 84.0",
+   "not_printed": false,
+   "page": 1,
+   "note": "Efficiency (%) 100% row per column (60 Hz ; 50 Hz 190-220/380 ; 50 Hz 415)"
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": "AMBIGUOUS: Service factor cell is BLANK for the 60 Hz 230/460 V column (also blank on 60 Hz curve pages 3,6,9,15); 1.15 printed only for the two 50 Hz columns. Notes: \"USABLE @208V 6.02A SF 1.00 SFA 6.02A\". No nameplate image in this packet."
+  },
+  "power_factor_pct": {
+   "value": "0.80 ; 0.85 ; 0.81",
+   "not_printed": false,
+   "page": 1,
+   "note": "Power Factor 100% row printed as per-unit decimals (60 Hz ; 50 Hz ; 50 Hz 415)"
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "from title \"Three Phase Induction Motor - Squirrel Cage\""
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 1,
+   "note": "\"Design : B\" on data sheet"
+  }
+ }
+}

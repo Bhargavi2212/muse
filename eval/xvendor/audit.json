@@ -1,0 +1,483 @@
+{
+  "what": "Third-agent audit of 5 sheets drawn with seed 20261201 from the sheets keyers A and B agreed on. The auditor (fresh context, PDFs + keys_a only, instructed to find errors) checked every field against the page-1 data sheet, the curve pages and the nameplate image. It reported 0 errors. The policy rules in KEYING_RULES.md (60 Hz only, NEMA design letter, phase as printed, PF as printed decimal) were not counted as errors.",
+  "seed": 20261201,
+  "errors": [],
+  "sheets": [
+    {
+      "code": ".5018NT3FVD56C-S",
+      "fields_checked": [
+        {
+          "field": "catalog_number",
+          "key_value": ".5018NT3FVD56C-S",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_power_hp",
+          "key_value": "0.5 HP",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "voltage_v",
+          "key_value": "230 V ; 460 V",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frequency_hz",
+          "key_value": "60 Hz",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "full_load_current_a",
+          "key_value": "1.97 A ; 0.986 A",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_speed_rpm",
+          "key_value": "1775 rpm",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "number_of_poles",
+          "key_value": "4",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frame",
+          "key_value": "56CZ",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "enclosure",
+          "key_value": "TENV",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "efficiency_full_load_pct",
+          "key_value": "78.5 %",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "insulation_class",
+          "key_value": "H",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "service_factor",
+          "key_value": "1.00",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "power_factor_pct",
+          "key_value": "0.60",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "phase",
+          "key_value": "Three Phase",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "nema_design_code",
+          "key_value": "",
+          "not_printed": true,
+          "auditor": "matches PDF"
+        }
+      ]
+    },
+    {
+      "code": ".5036ES1BW56C-S",
+      "fields_checked": [
+        {
+          "field": "catalog_number",
+          "key_value": ".5036ES1BW56C-S",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_power_hp",
+          "key_value": "0.5 HP",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "voltage_v",
+          "key_value": "115 V ; 208 V ; 230 V",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frequency_hz",
+          "key_value": "60 Hz",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "full_load_current_a",
+          "key_value": "7.00 A ; 3.87 A ; 3.50 A",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_speed_rpm",
+          "key_value": "3500 rpm",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "number_of_poles",
+          "key_value": "2",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frame",
+          "key_value": "W56C",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "enclosure",
+          "key_value": "TEFC",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "efficiency_full_load_pct",
+          "key_value": "60.0 %",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "insulation_class",
+          "key_value": "F",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "service_factor",
+          "key_value": "1.15",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "power_factor_pct",
+          "key_value": "0.76",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "phase",
+          "key_value": "Single Phase",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "nema_design_code",
+          "key_value": "N",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        }
+      ]
+    },
+    {
+      "code": ".7518ES3EBMW56-S",
+      "fields_checked": [
+        {
+          "field": "catalog_number",
+          "key_value": ".7518ES3EBMW56-S",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_power_hp",
+          "key_value": "0.75 HP",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "voltage_v",
+          "key_value": "208 V ; 230 V ; 460 V",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frequency_hz",
+          "key_value": "60 Hz",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "full_load_current_a",
+          "key_value": "2.70 A ; 2.44 A ; 1.22 A",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_speed_rpm",
+          "key_value": "1730 rpm",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "number_of_poles",
+          "key_value": "4",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frame",
+          "key_value": "W56",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "enclosure",
+          "key_value": "TEFC",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "efficiency_full_load_pct",
+          "key_value": "75.5 %",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "insulation_class",
+          "key_value": "F",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "service_factor",
+          "key_value": "1.15",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "power_factor_pct",
+          "key_value": "0.75",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "phase",
+          "key_value": "Three Phase",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "nema_design_code",
+          "key_value": "",
+          "not_printed": true,
+          "auditor": "matches PDF"
+        }
+      ]
+    },
+    {
+      "code": ".7536ES1B56C-S",
+      "fields_checked": [
+        {
+          "field": "catalog_number",
+          "key_value": ".7536ES1B56C-S",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_power_hp",
+          "key_value": "0.75 HP",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "voltage_v",
+          "key_value": "115 V ; 208 V ; 230 V",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frequency_hz",
+          "key_value": "60 Hz",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "full_load_current_a",
+          "key_value": "8.00 A ; 4.42 A ; 4.00 A",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_speed_rpm",
+          "key_value": "3500 rpm",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "number_of_poles",
+          "key_value": "2",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frame",
+          "key_value": "56C",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "enclosure",
+          "key_value": "TEFC",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "efficiency_full_load_pct",
+          "key_value": "66.0 %",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "insulation_class",
+          "key_value": "F",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "service_factor",
+          "key_value": "1.15",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "power_factor_pct",
+          "key_value": "0.91",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "phase",
+          "key_value": "Single Phase",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "nema_design_code",
+          "key_value": "N",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        }
+      ]
+    },
+    {
+      "code": ".7536ES3E56CFL-S",
+      "fields_checked": [
+        {
+          "field": "catalog_number",
+          "key_value": ".7536ES3E56CFL-S",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_power_hp",
+          "key_value": "0.75 HP",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "voltage_v",
+          "key_value": "208 V ; 230 V ; 460 V",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frequency_hz",
+          "key_value": "60 Hz",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "full_load_current_a",
+          "key_value": "2.50 A ; 2.26 A ; 1.13 A",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "rated_speed_rpm",
+          "key_value": "3475 rpm",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "number_of_poles",
+          "key_value": "2",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "frame",
+          "key_value": "56C",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "enclosure",
+          "key_value": "TEFC",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "efficiency_full_load_pct",
+          "key_value": "72.0 %",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "insulation_class",
+          "key_value": "F",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "service_factor",
+          "key_value": "1.15",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "power_factor_pct",
+          "key_value": "0.85",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "phase",
+          "key_value": "Three Phase",
+          "not_printed": false,
+          "auditor": "matches PDF"
+        },
+        {
+          "field": "nema_design_code",
+          "key_value": "",
+          "not_printed": true,
+          "auditor": "matches PDF"
+        }
+      ]
+    }
+  ],
+  "fields_checked_total": 75
+}

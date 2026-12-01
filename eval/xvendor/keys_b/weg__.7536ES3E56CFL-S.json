@@ -1,0 +1,97 @@
+{
+ "code": ".7536ES3E56CFL-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": ".7536ES3E56CFL-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on data sheet; matches MODEL on nameplate"
+  },
+  "rated_power_hp": {
+   "value": "0.75 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"0.75 HP (0.550 kW)\""
+  },
+  "voltage_v": {
+   "value": "208 ; 230 ; 460 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"208-230/460 V\"; split into each rated voltage. Notes: \"USABLE @208V SF 1.00\". Nameplate (p7, image) also prints an ALTERNATE RATING: 0.75HP 50Hz 190-220/380-415V SF1.00 2.52-2.26/1.26-1.20A 2825RPM EFF 73.0%; key gives the primary 60 Hz rating only (page 1 data sheet lists 60 Hz only)."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": "Nameplate (p7, image) also prints an ALTERNATE RATING: 0.75HP 50Hz 190-220/380-415V SF1.00 2.52-2.26/1.26-1.20A 2825RPM EFF 73.0%; key gives the primary 60 Hz rating only (page 1 data sheet lists 60 Hz only)."
+  },
+  "full_load_current_a": {
+   "value": "2.50 ; 2.26 ; 1.13 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed \"2.50-2.26/1.13 A\"; same order as voltage_v. Nameplate (p7, image) also prints an ALTERNATE RATING: 0.75HP 50Hz 190-220/380-415V SF1.00 2.52-2.26/1.26-1.20A 2825RPM EFF 73.0%; key gives the primary 60 Hz rating only (page 1 data sheet lists 60 Hz only)."
+  },
+  "rated_speed_rpm": {
+   "value": "3475 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Nameplate (p7, image) also prints an ALTERNATE RATING: 0.75HP 50Hz 190-220/380-415V SF1.00 2.52-2.26/1.26-1.20A 2825RPM EFF 73.0%; key gives the primary 60 Hz rating only (page 1 data sheet lists 60 Hz only)."
+  },
+  "number_of_poles": {
+   "value": "2",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "56C",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as Cooling method \"IC411 - TEFC\"; nameplate ENCL TEFC"
+  },
+  "efficiency_full_load_pct": {
+   "value": "72.0 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on data sheet; nameplate p7 shows 72.0%. Nameplate (p7, image) also prints an ALTERNATE RATING: 0.75HP 50Hz 190-220/380-415V SF1.00 2.52-2.26/1.26-1.20A 2825RPM EFF 73.0%; key gives the primary 60 Hz rating only (page 1 data sheet lists 60 Hz only)."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": "Data sheet note: \"USABLE @208V SF 1.00\". Curve pages show the Service factor field blank."
+  },
+  "power_factor_pct": {
+   "value": "0.85",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Power Factor row; printed as per-unit decimal; nameplate PF 0.85"
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "from title \"Three Phase Induction Motor - Squirrel Cage\"; nameplate p7 prints PH 3"
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No Design line on data sheet; nameplate (p7) DES field is \"-\""
+  }
+ }
+}

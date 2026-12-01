@@ -1,0 +1,122 @@
+{
+  "code": ".5018ES1BW56C-S",
+  "layout": "weg",
+  "brand": "WEG",
+  "url": "https://cdn.automationdirect.com/static/manuals/wegmotors/inserts/5018es1bw56cs.pdf",
+  "pages": 4,
+  "fields": {
+    "catalog_number": {
+      "value": ".5018ES1BW56C-S",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "rated_power_hp": {
+      "value": "0.5 HP",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "voltage_v": {
+      "value": "115 V ; 208 V ; 230 V",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frequency_hz": {
+      "value": "60 Hz",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "full_load_current_a": {
+      "value": "8.00 A ; 4.42 A ; 4.00 A",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "rated_speed_rpm": {
+      "value": "1730 rpm",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "number_of_poles": {
+      "value": "4",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "frame": {
+      "value": "W56C",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "enclosure": {
+      "value": "TEFC",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "efficiency_full_load_pct": {
+      "value": "64.0 %",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "insulation_class": {
+      "value": "F",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "service_factor": {
+      "value": "1.15",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "power_factor_pct": {
+      "value": "0.63",
+      "not_printed": false,
+      "label_pages": [
+        1
+      ]
+    },
+    "phase": {
+      "value": "Single Phase",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    },
+    "nema_design_code": {
+      "value": "N",
+      "not_printed": false,
+      "label_pages": [
+        1,
+        2
+      ]
+    }
+  }
+}

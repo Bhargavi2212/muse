@@ -1,0 +1,97 @@
+{
+ "code": "Y366",
+ "layout": "ad_template",
+ "brand": "Marathon",
+ "fields": {
+  "catalog_number": {
+   "value": "Y366",
+   "not_printed": false,
+   "page": 1,
+   "note": "AutomationDirect part number (sheet title); sheet also prints 'Manufacturer Part Number 145THTR5329'"
+  },
+  "rated_power_hp": {
+   "value": "1-1/2hp",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "voltage_v": {
+   "value": "230 VAC ; 460 VAC",
+   "not_printed": false,
+   "page": 1,
+   "note": "two rated voltages printed as '230/460 VAC'"
+  },
+  "frequency_hz": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "no frequency printed on the cut sheet"
+  },
+  "full_load_current_a": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "no full-load amps printed"
+  },
+  "rated_speed_rpm": {
+   "value": "1755rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Nameplate RPM row; Synchronous Speed row is separate"
+  },
+  "number_of_poles": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "frame": {
+   "value": "NEMA 145TC",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TENV",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "85.5",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed as 'Efficiency' with no load point or % sign; taken as nameplate full-load efficiency"
+  },
+  "insulation_class": {
+   "value": "H",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed 'Class H'"
+  },
+  "service_factor": {
+   "value": "1.0",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": ""
+  },
+  "phase": {
+   "value": "3",
+   "not_printed": false,
+   "page": 1,
+   "note": "Number of Phases row"
+  },
+  "nema_design_code": {
+   "value": "A",
+   "not_printed": false,
+   "page": 1,
+   "note": "printed 'Design A'"
+  }
+ }
+}

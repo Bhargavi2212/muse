@@ -1,0 +1,97 @@
+{
+ "code": ".5018NT3FVD56C-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": ".5018NT3FVD56C-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on page 1; also MODEL on nameplate image."
+  },
+  "rated_power_hp": {
+   "value": "0.5 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '0.5 HP (0.37 kW)'. Nameplate image p8 agrees."
+  },
+  "voltage_v": {
+   "value": "230 V ; 460 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '230/460 V' (hyphen = range rating, currents given at each end)."
+  },
+  "full_load_current_a": {
+   "value": "1.97 A ; 0.986 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '1.97/0.986 A', same order as voltage."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "rated_speed_rpm": {
+   "value": "1775 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated (full-load) speed."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "56CZ",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TENV",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as Cooling method 'IC410 - TENV'; nameplate ENCL same."
+  },
+  "efficiency_full_load_pct": {
+   "value": "78.5 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on page 1 ; nameplate shows same nominal/avg FL efficiency."
+  },
+  "power_factor_pct": {
+   "value": "0.60",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as a fraction (100% column of Power Factor row), not a percentage."
+  },
+  "insulation_class": {
+   "value": "H",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.00",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "phase": {
+   "value": "Three Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "Title 'Three Phase Induction Motor - Squirrel Cage'; nameplate PH 3."
+  },
+  "nema_design_code": {
+   "value": "",
+   "not_printed": true,
+   "page": null,
+   "note": "No Design line on data sheet; nameplate image (p8) DES field is blank."
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "code": "SUB_NP0054",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "NP0054",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on performance data sheet (also on p1/p3)."
+  },
+  "rated_power_hp": {
+   "value": "5",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate OUTPUT HP; KW 3.7."
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate VOLTAGE printed as '230/460'."
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate HZ 60; VFD service table also lists 3~60 / 6~60 / 60~120 Hz ranges."
+  },
+  "full_load_current_a": {
+   "value": "12.24 ; 6.12",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full-load amps at 230 V and 460 V; table also lists 13.53 @208 V."
+  },
+  "rated_speed_rpm": {
+   "value": "1745",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM (p1 outline drawing shows synchronous 1800/1200 r/min)."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "184T",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "efficiency_full_load_pct": {
+   "value": "89.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. %; MIN. % = 87.5."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "85.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full load (F.L.) power factor %."
+  },
+  "phase": {
+   "value": "3-PHASE",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}

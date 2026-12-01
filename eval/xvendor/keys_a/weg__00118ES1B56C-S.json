@@ -1,0 +1,97 @@
+{
+ "code": "00118ES1B56C-S",
+ "layout": "weg",
+ "brand": "WEG",
+ "fields": {
+  "catalog_number": {
+   "value": "00118ES1B56C-S",
+   "not_printed": false,
+   "page": 1,
+   "note": "Catalog # on page 1; also MODEL on nameplate image."
+  },
+  "rated_power_hp": {
+   "value": "1 HP",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '1 HP (0.75 kW)'. Nameplate image p4 agrees."
+  },
+  "voltage_v": {
+   "value": "115 V ; 208 V ; 230 V",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '115/208-230 V' (hyphen = range rating, currents given at each end)."
+  },
+  "full_load_current_a": {
+   "value": "13.6 A ; 7.52 A ; 6.80 A",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as '13.6/7.52-6.80 A', same order as voltage."
+  },
+  "frequency_hz": {
+   "value": "60 Hz",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "rated_speed_rpm": {
+   "value": "1745 rpm",
+   "not_printed": false,
+   "page": 1,
+   "note": "Rated (full-load) speed."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "frame": {
+   "value": "56C",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "TEFC",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as Cooling method 'IC411 - TEFC'; nameplate ENCL same."
+  },
+  "efficiency_full_load_pct": {
+   "value": "71.0 %",
+   "not_printed": false,
+   "page": 1,
+   "note": "100% column of Efficiency (%) row on page 1 ; nameplate shows same nominal/avg FL efficiency."
+  },
+  "power_factor_pct": {
+   "value": "0.68",
+   "not_printed": false,
+   "page": 1,
+   "note": "Printed as a fraction (100% column of Power Factor row), not a percentage."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 1,
+   "note": ""
+  },
+  "phase": {
+   "value": "Single Phase",
+   "not_printed": false,
+   "page": 1,
+   "note": "Title 'Single Phase Induction Motor - Squirrel Cage'; nameplate PH 1."
+  },
+  "nema_design_code": {
+   "value": "L",
+   "not_printed": false,
+   "page": 1,
+   "note": "Design line on page 1; nameplate DES same."
+  }
+ }
+}

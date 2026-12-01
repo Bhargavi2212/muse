@@ -1,0 +1,97 @@
+{
+ "code": "SUB_DJPP1_54",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "DJPP1/54",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on performance data sheet (also on p1/p3)."
+  },
+  "rated_power_hp": {
+   "value": "1.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate HP 1.5; KW 1.12 on p2 (p1 drawing shows kW 1)."
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate VOLTAGE printed as '230/460'."
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "4.03 ; 2.02",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full-load amps at 230 V and 460 V; table also lists 4.63 @200 V and 4.46 @208 V."
+  },
+  "rated_speed_rpm": {
+   "value": "1750",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM (p1 outline drawing shows synchronous 1800/1200 r/min)."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "145T",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate FRAME SIZE 145T on p2; p1 outline drawing shows FRAME NO. 145JP (contradiction)."
+  },
+  "enclosure": {
+   "value": "ODP",
+   "not_printed": false,
+   "page": 2,
+   "note": "p1 drawing says 'Open Protected Drip-Proof Squirrel Cage Rotor'."
+  },
+  "efficiency_full_load_pct": {
+   "value": "86.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. %; MIN. % = 84.0."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "80.5",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full load (F.L.) power factor %."
+  },
+  "phase": {
+   "value": "3-PHASE",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}

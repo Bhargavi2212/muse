@@ -1,0 +1,97 @@
+{
+ "code": "SUB_XP1004",
+ "layout": "teco",
+ "brand": "TECO",
+ "fields": {
+  "catalog_number": {
+   "value": "XP1004",
+   "not_printed": false,
+   "page": 2,
+   "note": "CATALOG# on performance data sheet (also on p1/p3)."
+  },
+  "rated_power_hp": {
+   "value": "100",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate HP 100; KW 74.6 on p2 (p1 drawing shows KW 75)."
+  },
+  "voltage_v": {
+   "value": "230 ; 460",
+   "not_printed": false,
+   "page": 2,
+   "note": "Nameplate VOLTAGE printed as '230/460'."
+  },
+  "frequency_hz": {
+   "value": "60",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "full_load_current_a": {
+   "value": "218.00 ; 109.00",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full-load amps at 230 V and 460 V; table also lists 241.06 @208 V."
+  },
+  "rated_speed_rpm": {
+   "value": "1775",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD RPM (p1 outline drawing shows synchronous 1800/1200 r/min)."
+  },
+  "number_of_poles": {
+   "value": "4",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "frame": {
+   "value": "405T",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "enclosure": {
+   "value": "EXPLOSION PROOF",
+   "not_printed": false,
+   "page": 2,
+   "note": "ENCLOSURE on p2 printed in words 'EXPLOSION PROOF' (no abbreviation). p1 drawing says 'Totally Enclosed Fan-Cooled Type' with note Explosion-Proof Class I Group D, Class II Group E,F,G."
+  },
+  "efficiency_full_load_pct": {
+   "value": "95.4",
+   "not_printed": false,
+   "page": 2,
+   "note": "FULL LOAD NOM. %; MIN. % = 94.5."
+  },
+  "insulation_class": {
+   "value": "F",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "service_factor": {
+   "value": "1.15",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "power_factor_pct": {
+   "value": "90",
+   "not_printed": false,
+   "page": 2,
+   "note": "Full load (F.L.) power factor %."
+  },
+  "phase": {
+   "value": "3-PHASE",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  },
+  "nema_design_code": {
+   "value": "B",
+   "not_printed": false,
+   "page": 2,
+   "note": ""
+  }
+ }
+}
