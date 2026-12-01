@@ -2,7 +2,7 @@
 
 `backlog xvendor-templates` writes one key file per keyed sheet of eval/xvendor/manifest.csv into
 eval/xvendor/keys/: the 15 fields with **empty** values, plus for each field the pages whose text shows one of
-its labels (a code search of the packet text Ember will see; no Ember, no values). Bhargavi fills each value
+its labels (a code search of the packet text Ember will see; no Ember, no values). Each value is filled
 exactly as printed ("v1 ; v2" when the sheet prints several, as the Baldor keys are read by `score.load_key`),
 or sets `not_printed: true`.
 
@@ -22,19 +22,64 @@ from typing import Any
 
 from backlog import config, intake, score
 from backlog.errors import ConfigError
+from backlog.models import MatchResult
 
 MANIFEST = Path("eval") / "xvendor" / "manifest.csv"
 KEYS_DIR = Path("eval") / "xvendor" / "keys"
 SEALS = Path("eval") / "xvendor" / "SEALS.md"
 log = logging.getLogger(__name__)
-# Fixed before the run and written into SEALS.md (proposed Nov 30; Bhargavi confirms before sealing):
+# Fixed before the run and written into SEALS.md (Bhargavi, Nov 30):
 SCORING_RULES = (
-    "(1) values are keyed exactly as printed, several as 'v1 ; v2'; the strict scorer compares them "
-    "(score.match). (2) Percent fields (efficiency, power factor): a key value of 1 or less is a fraction "
-    "and is read x100, as Ember's own value is, so a printed PF '0.80' is 80 %. (3) A field marked "
-    "not_printed is scored: Ember must leave it blank; a value there counts as wrong (as a '-' Baldor key "
-    "value does)."
+    "(1) Percent fields (efficiency, power factor): a key value of 1 or less is a fraction and is read "
+    "x100, as Ember's own value is (a printed PF '0.80' is 80 %); a decimal comma ('0,80') is a decimal "
+    "point. (2) A field marked not_printed is scored: Ember must leave it blank; any value there is wrong "
+    "(as a '-' Baldor key value). (3) Phase in words matches its digit: 'Three Phase' / '3-PHASE' = 3, "
+    "'Single Phase' / 'SINGLE PHASE' = 1. (4) NEMA design 'Design B' = 'B' (also 'NEMA Design B', "
+    "'Design Code B', 'B (NEMA)'). "
+    "Otherwise the Phase 0 strict scorer (score.match), unchanged."
 )
+
+
+def normalise_value(field: str, value: str, *, key: bool) -> str:
+    """Rules 1, 3, 4 (Bhargavi, Nov 30) before score.match. Rule 1 (fractions x100) is for the key only:
+    score.match already scales Ember's own value, so scaling it here too would count it twice."""
+    v = value
+    if field in score.PERCENT_FIELDS and key:  # rule 1
+        v = re.sub(
+            r"(\d),(\d{1,2})(?!\d)", r"\1.\2", v
+        )  # a decimal comma ("0,80", "95,4") is a decimal point
+        # value numbers only: not the parts of a fraction such as "1/2 load"
+        v = re.sub(r"(?<![\d./])(\d*\.\d+|\d+)(?![\d.]*/\d)", lambda m: _pct(m.group(1)), v)
+    if field == "phase":  # rule 3
+        v = re.sub(r"(?i)\b(?:single|one)(?:[\s-]*phases?)?\b", "1", v)
+        v = re.sub(r"(?i)\bthree(?:[\s-]*phases?)?\b", "3", v)
+        v = re.sub(r"(?i)\b([13])[\s-]*(?:phases?|ph)\b", r"\1", v)
+    if (
+        field == "nema_design_code"
+    ):  # rule 4: "Design B", "NEMA Design B", "Design Code B", "NEMA B", "B (NEMA)"
+        v = re.sub(r"(?i)\(\s*nema\s*\)", "", v)
+        v = re.sub(r"(?i)\b(?:nema\s+)?(?:design(?:\s+code)?|nema)\b\s*:?\s*", "", v)
+    return v.strip()
+
+
+def _pct(number: str) -> str:
+    x = float(number)
+    return f"{x * 100:g}" if x <= 1 else number
+
+
+def truth_of(entry: dict[str, Any], field: str) -> str:
+    """The value a key field is scored against: '-' when not printed (rule 2), else the normalised value."""
+    if entry.get("not_printed") is True:
+        return "-"
+    return normalise_value(field, str(entry.get("value", "")), key=True)
+
+
+def match(field: str, entry: dict[str, Any], pred: str, *, key_voltage: str = "") -> MatchResult | None:
+    """One cross-vendor field: the rules, then the strict scorer, which (as for Baldor) only requires the
+    currents at the key's rated voltages: pass the key's voltage_v as `key_voltage`."""
+    truth = truth_of(entry, field)
+    return score.match(field, truth, normalise_value(field, pred, key=False), key_voltage=key_voltage)
+
 
 # Labels that name each field on the three layouts (AD cut sheet, WEG data sheet, TECO submittal) and the
 # IronHorse data sheet; only used to point Bhargavi at pages, never to fill a value.
@@ -179,7 +224,9 @@ def seal(settings: config.Settings) -> tuple[str, int]:
     manifest_sha = hashlib.sha256((repo / MANIFEST).read_bytes()).hexdigest()
     (repo / SEALS).write_text(
         "# Cross-vendor keys: seal\n\n"
-        "Hand-written by Bhargavi from the vendor PDFs; sealed by `backlog xvendor-seal` and committed and "
+        "Written independently by two Claude agents (not Ember; fresh context, PDFs only, blind to each "
+        "other); every disagreement settled by Bhargavi against the PDF; 5 agreed sheets hand-checked. "
+        "Sealed by `backlog xvendor-seal` and committed and "
         "pushed **before** the cross-vendor run (CLAUDE.md §2.4/§2.5). `backlog eval-xvendor` verifies these "
         "hashes and scores once.\n\n"
         f"**SHA-256 of all {len(files)} key files concatenated in file-name order:** `{digest}`\n\n"

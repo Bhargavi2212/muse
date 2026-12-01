@@ -115,3 +115,57 @@ def test_trial_ids_carry_the_corpus_unless_baldor() -> None:
     baldor = Selection(corpus="baldor", refs=[], missing=[], check_motor=False, trial="")
     assert commands.run_id_for(baldor, "abc1234", 20, None) == "trial-abc1234-20"
     assert commands.run_id_for(baldor, "abc1234", None, Path("x")) == "folder-abc1234-x"
+
+
+def test_cross_vendor_scoring_rules_through_the_strict_scorer() -> None:
+    from backlog.evals import eval_xvendor as xv
+
+    def ok(field: str, key: str, pred: str, not_printed: bool = False) -> object:
+        return xv.match(field, {"value": key, "not_printed": not_printed}, pred)
+
+    # rule 1: a printed fraction is read x100, as Ember's value is
+    assert ok("power_factor_pct", "0.80", "80") == "ok"
+    assert ok("power_factor_pct", "0.80", "0.80") == "ok"
+    assert ok("efficiency_full_load_pct", "89.5", "89.5") == "ok"
+    assert ok("power_factor_pct", "0.80", "70") == "wrong"
+    # rule 2: not printed is scored: blank is right, any value is wrong
+    assert ok("nema_design_code", "", "", not_printed=True) == "ok"
+    assert ok("nema_design_code", "", "B", not_printed=True) == "wrong"
+    # rule 3: phase in words = its digit, either side
+    assert ok("phase", "SINGLE PHASE", "1") == "ok"
+    assert ok("phase", "3", "Three Phase") == "ok"
+    assert ok("phase", "3-PHASE", "3") == "ok"
+    assert ok("phase", "Single Phase", "3") == "wrong"
+    # rule 4: NEMA design 'Design B' = 'B'
+    assert ok("nema_design_code", "Design B", "B") == "ok"
+    assert ok("nema_design_code", "B", "Design B") == "ok"
+    assert ok("nema_design_code", "Design B", "C") == "wrong"
+    # nothing else changes: the strict scorer as before
+    assert ok("frame", "56C", "56C") == "ok" and ok("frame", "56C", "56") == "wrong"
+
+
+def test_scoring_rules_review_cases() -> None:
+    from backlog.evals import eval_xvendor as xv
+
+    def m(field: str, key: str, pred: str, volts: str = "") -> object:
+        return xv.match(field, {"value": key, "not_printed": False}, pred, key_voltage=volts)
+
+    # currents: only those at the rated voltages are required, as for Baldor
+    assert m("full_load_current_a", "1.4 @ 460V ; 2.8 @ 230V", "1.4", "460") == "ok"
+    # Ember's value is scaled once only: a tiny wrong value stays wrong
+    assert m("power_factor_pct", "0.85", "0.0085") == "wrong"
+    assert m("efficiency_full_load_pct", "89.5", "0.00895") == "wrong"
+    # no leading zero, decimal comma
+    assert m("power_factor_pct", ".85", "85") == "ok"
+    assert m("power_factor_pct", "0,8", "80") == "ok"
+    assert m("efficiency_full_load_pct", "95,4", "95.4") == "ok"
+    # fractions such as "1/2 load" are not percent values
+    assert xv.normalise_value("efficiency_full_load_pct", "0.85 (1/2 load 0.80)", key=True).startswith(
+        "85 (1/2"
+    )
+    # more NEMA design and phase spellings
+    for key in ("DESIGN B (NEMA)", "NEMA B", "Design Code B", "NEMA Design: B"):
+        assert m("nema_design_code", key, "B") == "ok", key
+    assert m("nema_design_code", "B", "Design Code B") == "ok"
+    assert m("phase", "Three", "3") == "ok" and m("phase", "Single", "1") == "ok"
+    assert m("phase", "Three Phase", "Three Phases") == "ok"
