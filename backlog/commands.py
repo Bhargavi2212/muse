@@ -10,24 +10,28 @@ import asyncio
 import csv
 import json
 import random
+import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from backlog import (
+    agent,
     config,
     corpus,
     ember,
+    explain_prompt,
     exports,
     intake,
+    queue_view,
     register,
     replay,
     run_control,
     runner,
     sheet_info,
 )
-from backlog.errors import BudgetStop, ConfigError, DirtyTree
+from backlog.errors import BudgetStop, ConfigError, DirtyTree, EmberError, EmberHang, SchemaError
 from backlog.evals import eval_xvendor
 from backlog.events import Bus
 from backlog.logging_setup import setup_logging
@@ -638,3 +642,109 @@ def xvendor_seal(settings: config.Settings, echo: Echo) -> int:
     echo(f"sealed {n} keys: SHA-256 {digest}")
     echo("commit and push eval/xvendor/keys/ and eval/xvendor/SEALS.md before the cross-vendor run")
     return 0
+
+
+# --- F12: Ember explains each register mismatch (TRD §2.7, Phase 4 U9) --------------------------------------
+EXPLAIN_STOP_USD = 0.25  # hard stop for one explain-mismatches command (Phase 4 plan U9)
+EST_USD_PER_EXPLAIN = (
+    0.002  # one call, the whole packet in, two sentences out; rounded up (plan: 62 ≈ $0.10-0.15)
+)
+REGISTER_IN_DETAIL = re.compile(r"register \((.+?)\) says")  # register._compare_source's detail
+
+
+def explain_mismatches(
+    settings: config.Settings, run_id: str, *, yes: bool, echo: Echo, confirm: Confirm
+) -> int:
+    """`backlog explain-mismatches --run RUN_ID`: one Ember call per register_mismatch flag of the run with
+    no explanation yet (not the info ones: register_partial / enclosure_naming agree with the register).
+    COSTS MONEY: prints the count and estimate, asks unless --yes, stops before a call that could pass $0.25
+    for this command. Refused if any flag was explained with another prompt text.
+    Exit 0 = all explained; 3 = stopped at the $0.25 or the $8.00 limit; 4 = a hang ended it, or some flags
+    failed (each is retried by the next command)."""
+    tag = explain_prompt.explain_version_tag()
+    store = open_store(settings)
+    try:
+        if store.run(run_id) is None:
+            raise ConfigError(f"no run {run_id} in the store")
+        flags = store.rows(
+            "SELECT f.id, f.field, f.chosen_value, f.chosen_page, f.other_value, f.detail, f.explain_version,"
+            " s.path FROM flags f JOIN sheets s ON s.id = f.sheet_id WHERE s.run_id = ?"
+            " AND f.type = 'register_mismatch' AND f.status != 'info' ORDER BY f.id",
+            run_id,
+        )
+        other = sorted({f["explain_version"] for f in flags if f["explain_version"] not in (None, tag)})
+        if other:
+            raise ConfigError(
+                f"{run_id} has explanations from {', '.join(other)}, not {tag}: a changed prompt can't resume"
+            )
+        todo = [f for f in flags if f["explain_version"] is None]
+        est = len(todo) * EST_USD_PER_EXPLAIN
+        left = config.BUDGET_STOP_USD - ember.Ledger(settings.ledger_path).spent
+        echo(
+            f"explain {run_id} | {explain_prompt.EXPLAIN_VERSION} sha256 {explain_prompt.explain_sha()[:12]}"
+            f" | register mismatches {len(flags)} | explained already {len(flags) - len(todo)}"
+            f" | to explain {len(todo)}"
+        )
+        echo(
+            f"estimate ${est:.4f} ({len(todo)} x ${EST_USD_PER_EXPLAIN}) | stop for this command"
+            f" ${EXPLAIN_STOP_USD:.2f} | budget left before the $8.00 stop ${left:.4f}"
+        )
+        if not todo:
+            echo("nothing to explain")
+            return 0
+        if min(est, EXPLAIN_STOP_USD) > left:
+            raise BudgetStop(f"estimate ${est:.4f} is above the ${left:.4f} left")
+        if not yes and not confirm("Explain these mismatches? It costs money."):
+            echo("not started")
+            return 0
+        setup_logging(log_dir=settings.logs_dir, run_id=run_id)
+        done, failed, spent, stop = asyncio.run(_explain_all(store, run_id, todo, echo))
+    finally:
+        store.close()
+    left_over = len(todo) - done - failed
+    echo(f"{run_id}: {done} explained, {failed} failed, {left_over} not tried | ${spent:.4f} spent")
+    if stop is not None:
+        return stop
+    return EmberError.exit_code if failed else 0
+
+
+async def _explain_all(
+    store: Store, run_id: str, todo: list[dict[str, Any]], echo: Echo
+) -> tuple[int, int, float, int | None]:
+    """(explained, failed, spent, exit code if it stopped early)."""
+    done, failed, stop = 0, 0, None
+    async with ember.session(run_id=run_id) as s:
+        for f in todo:
+            spent = sum(s.by_sheet.values())
+            found = REGISTER_IN_DETAIL.search(f["detail"] or "")
+            source = queue_view.source_label(store.conn, found.group(1)) if found else "register"
+            try:
+                result = await agent.explain_mismatch(
+                    run_id=run_id,
+                    flag_id=f["id"],
+                    field=f["field"],
+                    sheet_value=f["chosen_value"],
+                    sheet_page=f["chosen_page"],
+                    register_value=f["other_value"],
+                    register_source=source,
+                    pdf=Path(f["path"]),
+                    max_usd=EXPLAIN_STOP_USD - spent,
+                )
+            except BudgetStop as exc:  # the $0.25 for this command, or the project's $8.00 (ember.call)
+                echo(f"stopped before flag {f['id']}: {exc}")
+                stop = BudgetStop.exit_code
+                break
+            except EmberHang as exc:  # two timeouts in a row: the API is down; don't wait out every flag
+                failed += 1
+                echo(f"stopped at flag {f['id']}: {exc}")
+                stop = EmberHang.exit_code
+                break
+            except (EmberError, SchemaError, OSError) as exc:  # this flag only (OSError: its PDF is gone)
+                failed += 1
+                echo(f"flag {f['id']}: not explained ({exc})")
+                continue
+            store.set_explanation(f["id"], result)
+            done += 1
+            check = "verified" if result["verified"] else "unverified"
+            echo(f"flag {f['id']} {f['field']}: {result['reason']} (page {result['page']}, {check})")
+        return done, failed, sum(s.by_sheet.values()), stop

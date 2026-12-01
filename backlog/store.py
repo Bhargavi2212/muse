@@ -23,6 +23,7 @@ from backlog.intake import _norm_catalog as catalog_key  # 03 §4: one catalog r
 from backlog.models import (
     ApiCallRow,
     CodeFlag,
+    ExplainResult,
     FieldRow,
     Flag,
     FlagSource,
@@ -38,6 +39,7 @@ from backlog.queries import undo_problem
 from backlog.score import FIELDS
 from backlog.store_schema import (
     AUDIT_TABLE,
+    EXPLAIN_COLUMNS,
     FILTER_CAUSES,
     FLAGS_TABLE,
     SCHEMA,
@@ -134,6 +136,7 @@ class Store:
             _check_columns(conn, path)  # before the schema script: an old table would break its indexes
             _migrate_flag_causes(conn, path)
             _migrate_audit_undo(conn, path)
+            _migrate_flag_explain(conn, path)
             add_sheet_info_columns(conn, path)
             conn.executescript(SCHEMA)
             if ledger is not None and ledger.is_file() and not store.api_calls_count():
@@ -522,6 +525,14 @@ class Store:
                 _refresh_states(c, sheet_id)
         return len(rows)
 
+    def set_explanation(self, flag_id: int, result: ExplainResult) -> None:
+        """Store one F12 explanation on its register_mismatch flag (TRD §2.7, Phase 4 U9)."""
+        values = {"explain_reason": result["reason"], "explain_text": result["text"],
+                  "explain_page": result["page"], "explain_verified": int(result["verified"]),
+                  "explain_version": result["version"]}  # fmt: skip
+        with self.tx() as c:
+            _update(c, "flags", values, "id = ? AND type = 'register_mismatch'", flag_id)
+
     # --- money ----------------------------------------------------------------------------------------------
     def add_api_call(self, row: ApiCallRow, *, sheet_id: int | None = None) -> None:
         """One api_calls row with the same cost as its ledger line (05 §3), added to the run's spent_usd."""
@@ -729,7 +740,8 @@ def _migrate_flag_causes(conn: sqlite3.Connection, path: Path) -> None:
                 "DROP TABLE IF EXISTS flags_new"
             )  # a failed earlier try's leftover (DDL autocommits)
             conn.execute(FLAGS_TABLE.replace("CREATE TABLE IF NOT EXISTS flags", "CREATE TABLE flags_new"))
-            conn.execute("INSERT INTO flags_new SELECT * FROM flags")
+            cols = ", ".join(r[1] for r in conn.execute("PRAGMA table_info(flags)"))  # an older flags table
+            conn.execute(f"INSERT INTO flags_new ({cols}) SELECT {cols} FROM flags")
             conn.execute("DROP TABLE flags")
             conn.execute("ALTER TABLE flags_new RENAME TO flags")
     finally:
@@ -808,6 +820,20 @@ def _migrate_audit_undo(conn: sqlite3.Connection, path: Path) -> None:
     finally:
         conn.execute("PRAGMA foreign_keys = ON")
     log.info("audit table migrated for undo + bulk_id; backup %s", backup, extra={"event": "migration"})
+
+
+def _migrate_flag_explain(conn: sqlite3.Connection, path: Path) -> None:
+    """A flags table made before Phase 4 U9 gets the five explain_* columns (05), once: a backup of the whole
+    store first, then ALTER TABLE ADD COLUMN for each one missing (rows, ids and every other column kept)."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(flags)")}
+    if not have or set(EXPLAIN_COLUMNS) <= have:  # each ALTER commits alone: a half-done one is finished
+        return
+    backup = backup_store(conn, path, "flag-explain")
+    with conn:
+        for name, kind in EXPLAIN_COLUMNS.items():
+            if name not in have:
+                conn.execute(f"ALTER TABLE flags ADD COLUMN {name} {kind}")
+    log.info("flags table gets the explain columns; backup %s", backup, extra={"event": "migration"})
 
 
 def _check_columns(conn: sqlite3.Connection, path: Path) -> None:

@@ -28,7 +28,9 @@ flags(id PK, sheet_id FK, field,
             not_applicable|rounding|formatting|partial|unit_kw|wrong_branch],
       detail, chosen_value, chosen_page, other_value, other_page, source[ember|code],
       status[open|accepted|other|edited|not_in_doc|info],
-      resolved_at, value_before, value_after)
+      resolved_at, value_before, value_after,
+      explain_reason[sheet_revision|register_entry_error|different_rating_printed|unit_or_format|unclear],
+      explain_text, explain_page, explain_verified, explain_version)   -- F12 (Phase 4 U9, TRD §2.7): register_mismatch only, NULL until `explain-mismatches`; explain_verified = the cited page prints the sheet value; explain_version = `explain-v1:<sha12>` (a run explained with another can't resume); an older store gets the columns on open (backup first)
 
 tool_calls(id PK, sheet_id FK, turn, tool, args JSON, result JSON, note, ms)
 

@@ -189,3 +189,25 @@ def test_events_file_lines_the_stream_skips_are_skipped(recorded: config.Setting
     _export(recorded, ["AAA1"], tmp_path / "r")
     lines = (tmp_path / "r" / "events.jsonl").read_text("utf-8").splitlines()
     assert all(json.loads(ln)["type"] != "sheet_done" or json.loads(ln)["row"].get("id") for ln in lines)
+
+
+def test_replay_carries_stored_explanations(recorded: config.Settings, tmp_path: Path) -> None:
+    """F12 (Phase 4 U9): the replay shows the stored explanation; nothing in it can call Ember."""
+    store = Store.open(recorded.store_path)
+    bbb2 = store.conn.execute("SELECT id FROM sheets WHERE catalog_file = 'BBB2'").fetchone()[0]
+    store.conn.execute(
+        "INSERT INTO flags (sheet_id, field, type, cause, detail, chosen_value, chosen_page, other_value,"
+        " other_page, source, status, explain_reason, explain_text, explain_page, explain_verified,"
+        " explain_version) VALUES (?, 'frame', 'register_mismatch', 'other', 'd', '215T', 1, '213T', 0,"
+        " 'code', 'open', 'register_entry_error', 'Page 1 prints 215T twice.', 1, 0, 'explain-v1:x')",
+        (bbb2,),
+    )
+    store.conn.commit()
+    store.close()
+    out = tmp_path / "replay"
+    _export(recorded, ["AAA1"], out)
+    queue = QueueOut.model_validate_json((out / "queue.json").read_text("utf-8"))
+    explained = [i.explanation for g in queue.groups for c in g.causes for i in c.items if i.explanation]
+    assert [(e.reason, e.text, e.page, e.verified) for e in explained] == [
+        ("register_entry_error", "Page 1 prints 215T twice.", 1, False)
+    ]

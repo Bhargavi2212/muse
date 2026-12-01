@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { QueueItem } from '../data/types';
 import * as f from '../test/fixtures';
-import { FlagCard, revisionLine } from './FlagCard';
+import { FlagCard, explanationLine, revisionLine } from './FlagCard';
 
 const mismatch: QueueItem = {
   ...f.queue.groups[0]!.causes[0]!.items[0]!,
@@ -40,5 +40,29 @@ describe('FlagCard revisions (Phase 4 U4)', () => {
     render(<FlagCard item={plain} />);
     expect(screen.getByText('your register')).toBeInTheDocument();
     expect(screen.queryByText(/^Before/)).not.toBeInTheDocument();
+  });
+});
+
+describe('FlagCard explanations (F12, Phase 4 U9)', () => {
+  const explained: QueueItem = {
+    ...mismatch,
+    explanation: { reason: 'sheet_revision', text: 'Page 2 prints 1.15.', page: 2, verified: true },
+  };
+
+  it('shows the stored text with its page, and the likely reason', () => {
+    render(<FlagCard item={explained} />);
+    expect(screen.getByText(/Why they differ: Page 2 prints 1\.15\. \(page 2\)/)).toBeInTheDocument();
+    expect(screen.getByText('Ember, likely sheet revision')).toBeInTheDocument();
+  });
+
+  it('says unverified when the page does not print the value', () => {
+    const unverified = { ...explained, explanation: { ...explained.explanation!, verified: false } };
+    expect(explanationLine(unverified)).toBe('Why they differ: Page 2 prints 1.15. (unverified)');
+  });
+
+  it('shows nothing before explain-mismatches has run', () => {
+    expect(explanationLine(mismatch)).toBeNull();
+    render(<FlagCard item={mismatch} />);
+    expect(screen.queryByText(/Why they differ/)).not.toBeInTheDocument();
   });
 });

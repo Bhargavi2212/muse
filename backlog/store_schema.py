@@ -23,6 +23,15 @@ CAUSES = (
     "perf_header_enclosure printed_zero nameplate_vs_spec sync_speed enclosure_naming register_partial other "
     + FILTER_CAUSES
 )
+# Phase 4 U9 (F12, TRD §2.7): Ember's explanation of a register_mismatch, stored on the flag (05)
+EXPLAIN_COLUMNS = {
+    "explain_reason": "TEXT",
+    "explain_text": "TEXT",
+    "explain_page": "INTEGER",
+    "explain_verified": "INTEGER",
+    "explain_version": "TEXT",
+}
+EXPLAIN_COLUMNS_SQL = "".join(f", {name} {kind}" for name, kind in EXPLAIN_COLUMNS.items())
 FLAGS_TABLE = f"""CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY,
   sheet_id INTEGER NOT NULL REFERENCES sheets(id), field TEXT NOT NULL,
   {_enum("type", "contradiction register_mismatch check_fail judgement image_read expected_variation")},
@@ -30,7 +39,7 @@ FLAGS_TABLE = f"""CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY,
   detail TEXT NOT NULL, chosen_value TEXT NOT NULL, chosen_page INTEGER NOT NULL, other_value TEXT NOT NULL,
   other_page INTEGER NOT NULL, {_enum("source", "ember code")},
   {_enum("status", "open accepted other edited not_in_doc info")},
-  resolved_at TEXT, value_before TEXT, value_after TEXT);"""
+  resolved_at TEXT, value_before TEXT, value_after TEXT{EXPLAIN_COLUMNS_SQL});"""
 # Phase 4 U3: a pattern action writes one row per flag with one bulk_id; undoing it writes `undo` rows (05).
 AUDIT_TABLE = f"""CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts TEXT NOT NULL,
   flag_id INTEGER NOT NULL REFERENCES flags(id), {_enum("action", "accept other edit not_in_doc undo")},

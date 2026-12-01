@@ -594,6 +594,21 @@ export interface components {
             without_text: number;
         };
         /**
+         * Explanation
+         * @description F12 (TRD §2.7): Ember's stored reason a register_mismatch differs. `verified` = the cited page exists
+         *     and prints the sheet's value; otherwise the card says "unverified".
+         */
+        Explanation: {
+            /** Page */
+            page: number;
+            /** Reason */
+            reason: string;
+            /** Text */
+            text: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /**
          * FeedRow
          * @description A Live run row (spec §2): SheetRow + the table's six values + the agent trail.
          */
@@ -830,6 +845,7 @@ export interface components {
             description: string | null;
             /** Details */
             details: string[];
+            explanation?: components["schemas"]["Explanation"] | null;
             /** Field */
             field: string;
             /** Flag Ids */

@@ -372,6 +372,36 @@
         "title": "EstimateOut",
         "type": "object"
       },
+      "Explanation": {
+        "additionalProperties": false,
+        "description": "F12 (TRD \u00a72.7): Ember's stored reason a register_mismatch differs. `verified` = the cited page exists\nand prints the sheet's value; otherwise the card says \"unverified\".",
+        "properties": {
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason",
+          "text",
+          "page",
+          "verified"
+        ],
+        "title": "Explanation",
+        "type": "object"
+      },
       "FeedRow": {
         "additionalProperties": false,
         "description": "A Live run row (spec \u00a72): SheetRow + the table's six values + the agent trail.",
@@ -1084,6 +1114,16 @@
             },
             "title": "Details",
             "type": "array"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Explanation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "field": {
             "title": "Field",

@@ -26,6 +26,7 @@ LAYERS: dict[str, int] = {
     "intake": 1,
     "corpus": 1,
     "prompt": 1,
+    "explain_prompt": 1,
     # L2 I/O
     "ember": 2,
     "store": 2,

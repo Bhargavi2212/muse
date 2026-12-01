@@ -19,7 +19,7 @@ Architecture, the Ember agent contract, normalisation and register rules, API, r
 | CLI | `backlog` (Typer) | Runs, evals, exports without the UI |
 
 ### 1.2 Repo layout
-The full tree, layer rules (who may import whom), public function signatures, web app structure and conventions are in **07-ENGINEERING-STANDARDS** §1–§8 (one source; not repeated here). CLI commands: `run | status | register-load | register-compare | backfill-sheet-info | export | eval-dev | eval-sealed | eval-xvendor | baseline | flag-sample | replay-export | serve`.
+The full tree, layer rules (who may import whom), public function signatures, web app structure and conventions are in **07-ENGINEERING-STANDARDS** §1–§8 (one source; not repeated here). CLI commands: `run | status | register-load | register-compare | explain-mismatches | backfill-sheet-info | export | eval-dev | eval-sealed | eval-xvendor | baseline | flag-sample | replay-export | serve`.
 
 ### 1.3 Paths outside the repo (never committed; set in `.env`, defaults shown)
 | Name | Default | What |
@@ -94,7 +94,53 @@ A finding that touches two fields is two flags. Empty list only if every check p
 agent-v3 = edits 1-5 (measured Nov 28, eval/dev_a09ce02.md); agent-v4 = edits 1-6. Steps 1 and 3 are unchanged. Re-measured on the 26 dev sheets before freezing (06 Phase 1); the frozen commit is tagged `agent-v3`.
 
 ### 2.7 Register-mismatch explanation (F12, "explain-v1"; Phase 4 U9)
-A separate prompt with its own version label `explain-v1` and the SHA-256 of its text recorded in GATES when frozen; §2.4 (agent-v4.1) stays frozen and unchanged. One call per `register_mismatch` flag only, through `ember.py` (effort minimal, strict json_schema): input = the sheet's value with its page text, the register value and its source; output = {likely_reason: sheet_revision | register_entry_error | different_rating_printed | unit_or_format | unclear, explanation (≤ 2 sentences), page}. Code checks the page exists and contains the sheet value; otherwise the explanation is stored as unverified. Exact text: added with U9.
+A separate prompt with its own version label `explain-v1` and the SHA-256 of its text recorded in GATES when frozen; §2.4 (agent-v4.1) stays frozen and unchanged. One call per `register_mismatch` flag only, through `ember.py` (effort minimal, strict json_schema): input = the sheet's value with its page text, the register value and its source; output = {likely_reason: sheet_revision | register_entry_error | different_rating_printed | unit_or_format | unclear, explanation (≤ 2 sentences), page}. Code checks the page exists and contains the sheet value (the §7 page check, `score.page_check`); otherwise the explanation is stored as unverified, and a blank sheet value is never verified.
+- Code: `backlog/explain_prompt.py` (L1; not prompt.py, which is a frozen file: changing it would refuse every agent run), `agent.explain_mismatch` (L3), `backlog explain-mismatches --run <run_id> [--yes]` (L5). Input: the field, the sheet value and its page, the register value and its source as shown (`run:<id>` → "approved in run <id> on <date>"), then the packet text as the agent saw it (`=== PAGE N ===`). `max_output_tokens` 1000, `prompt_cache_key` `backlog-explain-v1`, `purpose` register_explain in the ledger (the run's `spent_usd` is unchanged: the ledger is the cost record).
+- The command explains every register_mismatch of the run not yet explained, any status but `info` (register_partial and enclosure_naming agree with the register: no call; R2: 62 explained, 54 info); prints the count, the estimate ($0.002 a call) and the budget, asks unless `--yes`; refuses if any flag holds another `explain_version`; stops before a call whose worst case would pass $0.25 for the command. A failed call (API error, bad JSON, a reason outside the enum, a missing PDF) leaves that flag unexplained and goes on; two timeouts in a row (a hang) end the command. Exit 0 = all explained, 3 = stopped at $0.25 or at the project's $8.00, 4 = a hang or failed flags (the next command retries them).
+- Version `explain-v1:17caf3036f47` (SHA-256 of the instructions + schema: `17caf3036f479652c2ec1b119ef244fb7dd47375759cb1a86551e59618f4230a`).
+- Instructions, exactly:
+
+```
+A motor datasheet and a plant's parts register disagree on one rated value. You get the field, the value the sheet prints and the page it was read from, the register's value and where the register value comes from, and the sheet's text page by page ('=== PAGE N ==='). Say why they most likely differ, using only that text.
+likely_reason:
+- sheet_revision: the sheet reads like a different revision of the product data than the register (a changed rating or efficiency, a new design), and nothing on the sheet shows the register's value.
+- register_entry_error: the sheet is clear and consistent about its value, and the register's value looks mistyped or copied from another product.
+- different_rating_printed: the sheet also prints the register's value, but for another rating, condition or column (another voltage or frequency, a load-table row, a test value).
+- unit_or_format: both say the same thing in different units, rounding or notation.
+- unclear: the text doesn't show which.
+explanation: at most two short sentences, naming what on the sheet shows it. page: the page number (as given) that prints the sheet's value; 0 if none does. Never guess.
+```
+- Schema (strict, name `register_mismatch_explain_v1`):
+
+```
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "likely_reason",
+  "explanation",
+  "page"
+ ],
+ "properties": {
+  "likely_reason": {
+   "type": "string",
+   "enum": [
+    "sheet_revision",
+    "register_entry_error",
+    "different_rating_printed",
+    "unit_or_format",
+    "unclear"
+   ]
+  },
+  "explanation": {
+   "type": "string"
+  },
+  "page": {
+   "type": "integer"
+  }
+ }
+}
+```
 
 ### 2.5 Normalise and register compare
 - Units stored separately from values: HP (plus kW = HP × 0.7457), V, A, Hz, rpm, %. Multi-rating values keep their order ("230/460", "3.6/1.8"; "//" separates frequency groups).

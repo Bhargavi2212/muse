@@ -209,6 +209,16 @@ class Selection:
     trial: str
 
 
+class ExplainResult(TypedDict):
+    """One F12 explanation of a register_mismatch (TRD §2.7, Phase 4 U9), as stored on the flag."""
+
+    reason: str  # one of explain_prompt.EXPLAIN_REASONS
+    text: str
+    page: int
+    verified: bool  # the page exists and prints the sheet's value (score.page_check)
+    version: str  # explain_prompt.explain_version_tag()
+
+
 @dataclass(frozen=True)
 class SheetResult:
     """Everything one agent run on one sheet produced (07 §2.1 agent.run_sheet)."""
@@ -422,6 +432,16 @@ class Revision(ApiModel):
     approved_on: str | None  # the date that run finished (YYYY-MM-DD)
 
 
+class Explanation(ApiModel):
+    """F12 (TRD §2.7): Ember's stored reason a register_mismatch differs. `verified` = the cited page exists
+    and prints the sheet's value; otherwise the card says "unverified"."""
+
+    reason: str
+    text: str
+    page: int
+    verified: bool
+
+
 class EnclosureMeaning(ApiModel):
     """Code-derived meaning of an enclosure code (normalise: family + explosion-proof), plan D4."""
 
@@ -452,6 +472,7 @@ class QueueItem(ApiModel):
     meanings: list[EnclosureMeaning]
     checks: list[CheckOut]
     revision: Revision | None = None
+    explanation: Explanation | None = None
 
 
 class AppliedPattern(ApiModel):

@@ -48,6 +48,7 @@ datasheet-backlog/
 │  ├─ queue_view.py             the review queue as items grouped type → cause (L2; Phase 3 U2)
 │  ├─ tools.py                  the three tools + JSON definitions
 │  ├─ prompt.py                 builds agent-v4 text from research/phase0 + the 6 edits (TRD §2.4)
+│  ├─ explain_prompt.py         F12 prompt explain-v1 + its schema and hash (TRD §2.7; not in the frozen prompt.py)
 │  ├─ agent.py                  one sheet: request loop → SheetResult
 │  ├─ register.py               load + compare rules (TRD §2.5–2.6)
 │  ├─ runner.py                 async pool, pause/resume, events
@@ -77,7 +78,7 @@ datasheet-backlog/
 | Layer | Modules | May import | Never |
 |---|---|---|---|
 | L0 | config, errors, models, logging_setup | stdlib, pydantic, python-dotenv (config only, to read `.env`) | anything in backlog above L0 |
-| L1 pure | physics, score, normalise, intake, corpus, prompt, flag_filters, sheet_info, pages | L0 | network, DB, ember |
+| L1 pure | physics, score, normalise, intake, corpus, prompt, explain_prompt, flag_filters, sheet_info, pages | L0 | network, DB, ember |
 | L2 I/O | ember, store, store_schema, queries, queue_view, events | L0–L1 | agent, runner, api |
 | L3 | tools, agent | L0–L2 | store (agent returns a SheetResult; the runner stores it) |
 | L4 | register, runner, exports, evals, baseline, computer, replay | L0–L3 | api, cli |

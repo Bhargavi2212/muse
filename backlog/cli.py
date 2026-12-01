@@ -235,6 +235,22 @@ def register_load_command(
     )
 
 
+@app.command("explain-mismatches")
+def explain_mismatches_command(
+    run: str = typer.Option(..., "--run", help="The run whose register mismatches Ember explains."),
+    yes: bool = typer.Option(False, "--yes", help="Don't ask before starting."),
+) -> None:
+    """F12: one Ember call per register mismatch (explain-v1). COSTS MONEY: prints the estimate, asks first
+    (unless --yes), stops at $0.25 for the command."""
+    settings = config.get_settings()
+
+    def go() -> int:
+        commands.require_clean(settings.repo_root)  # the explanations tie to a commit (CLAUDE.md §5)
+        return commands.explain_mismatches(settings, run, yes=yes, echo=typer.echo, confirm=typer.confirm)
+
+    _run_command("explain-mismatches", go)
+
+
 @app.command("register-compare")
 def register_compare_command(
     run_id: str = typer.Argument(...),

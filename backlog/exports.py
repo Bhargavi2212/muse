@@ -268,7 +268,8 @@ def report_md(store: Store, run_id: str, sheets: Sequence[dict[str, Any]]) -> st
         *(f"| {k} | {v} |" for k, v in sorted(s["by_status"].items())),
         "",
         "## Cost",
-        f"- spent ${s['spent_usd']:.4f} (every API call of this run, hangs included)",
+        f"- spent ${s['spent_usd']:.4f} (every agent call of this run, hangs included; F12 explain calls are"
+        " in the ledger only, purpose register_explain)",
         f"- per done sheet ${s['per_sheet_usd']:.5f}",
         f"- cached input {s['cached_share']:.1%}",
         "",

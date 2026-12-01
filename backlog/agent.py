@@ -20,10 +20,11 @@ from typing import Literal, cast
 
 import jsonschema
 
-from backlog import config, ember, intake, pages
+from backlog import config, ember, explain_prompt, intake, pages
 from backlog.errors import BudgetStop, ConfigError, EmberError, SchemaError
-from backlog.models import AgentFinal, SheetResult, ToolCall, Usage
+from backlog.models import AgentFinal, ExplainResult, SheetResult, ToolCall, Usage
 from backlog.prompt import build_instructions
+from backlog.score import page_check
 from backlog.tools import FIELDS, TOOLS, run_tool
 
 log = logging.getLogger(__name__)
@@ -304,3 +305,86 @@ async def run_sheet(
         extra={"sheet_id": sheet_id, "event": "sheet_done"},
     )
     return result
+
+
+# --- F12: why a register mismatch (TRD §2.7 explain-v1, Phase 4 U9) ----------------------------------------
+EXPLAIN_MAX_OUTPUT_TOKENS = 1000  # two sentences + an enum (ember.worst_case_cost still assumes 8000)
+EXPLAIN_CACHE_KEY = "backlog-explain-v1"
+
+
+def explain_request_body(user_text: str) -> JsonObject:
+    """One call, no tools, effort minimal, strict json_schema (TRD §2.7)."""
+    return {
+        "model": config.MODEL,
+        "instructions": explain_prompt.EXPLAIN_INSTRUCTIONS,
+        "store": False,
+        "reasoning": {"effort": "minimal"},
+        "max_output_tokens": EXPLAIN_MAX_OUTPUT_TOKENS,
+        "prompt_cache_key": EXPLAIN_CACHE_KEY,
+        "text": {"format": {"type": "json_schema", "name": explain_prompt.EXPLAIN_SCHEMA_NAME,
+                            "schema": explain_prompt.EXPLAIN_SCHEMA, "strict": True}},
+        "input": [{"role": "user", "content": [{"type": "input_text", "text": user_text}]}],
+    }  # fmt: skip
+
+
+def parse_explanation(text: str, *, sheet_value: str, page_texts: list[str]) -> ExplainResult:
+    """Ember's answer → ExplainResult, or SchemaError. Verified only if the cited page exists and prints the
+    sheet's value (score.page_check, the TRD §7 rule); a blank sheet value can't be verified."""
+    try:
+        data = json.loads(text)
+        jsonschema.validate(data, explain_prompt.EXPLAIN_SCHEMA)
+    except json.JSONDecodeError as exc:
+        raise SchemaError(f"explanation is not JSON ({exc.msg})") from exc
+    except jsonschema.ValidationError as exc:
+        raise SchemaError(f"explanation fails schema explain-v1: {exc.message}") from exc
+    page = int(data["page"])
+    verified = page_check(sheet_value, page, page_texts, from_image=False) is True
+    return ExplainResult(
+        reason=str(data["likely_reason"]),
+        text=str(data["explanation"]).strip(),
+        page=page,
+        verified=verified,
+        version=explain_prompt.explain_version_tag(),
+    )
+
+
+async def explain_mismatch(
+    *,
+    run_id: str,
+    flag_id: int,
+    field: str,
+    sheet_value: str,
+    sheet_page: int,
+    register_value: str,
+    register_source: str,
+    pdf: Path,
+    max_usd: float,
+) -> ExplainResult:
+    """One Ember call (through ember.call: budget check before, ledger line after) for one register_mismatch
+    flag. BudgetStop, ConfigError and EmberError propagate: the command decides what stops."""
+    with pages.PDFIUM_LOCK:
+        packet = intake.packet_text(pdf)
+    user_text = explain_prompt.explain_input(
+        field=field,
+        sheet_value=sheet_value,
+        sheet_page=sheet_page,
+        register_value=register_value,
+        register_source=register_source,
+        packet=packet,
+    )
+    payload = explain_request_body(user_text)
+    if ember.worst_case_cost(payload) > max_usd:  # the command's own stop ($0.25, TRD §2.7), before the call
+        raise BudgetStop(
+            f"the next call could cost ${ember.worst_case_cost(payload):.4f}; ${max_usd:.4f} left"
+        )
+    body = await ember.call(
+        payload,
+        purpose="register_explain",
+        run_id=run_id,
+        sheet_id=f"flag-{flag_id}",
+        turn=0,
+        sheet_sha=intake.sha256(pdf),
+    )
+    return parse_explanation(
+        _message_text(_items(body)), sheet_value=sheet_value, page_texts=intake.page_texts(packet)
+    )

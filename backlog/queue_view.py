@@ -16,6 +16,7 @@ from backlog.models import (
     AppliedPattern,
     CheckOut,
     EnclosureMeaning,
+    Explanation,
     QueueCause,
     QueueGroup,
     QueueItem,
@@ -157,6 +158,21 @@ def _item(conn: sqlite3.Connection, flags: list[sqlite3.Row]) -> QueueItem:
         meanings=meanings,
         checks=recorded_checks(conn, first["sheet_id"]) if first["type"] == "check_fail" else [],
         revision=_revision(conn, first) if first["type"] == "register_mismatch" else None,
+        explanation=_explanation(first),
+    )
+
+
+def _explanation(flag: sqlite3.Row) -> Explanation | None:
+    """F12's stored explanation (register_mismatch flags only; None until explain-mismatches has run)."""
+    # a read-only store not yet migrated has no explain columns (`in` on a Row tests values: keys() it is)
+    has_columns = "explain_text" in flag.keys()  # noqa: SIM118
+    if flag["type"] != "register_mismatch" or not has_columns or not flag["explain_text"]:
+        return None
+    return Explanation(
+        reason=flag["explain_reason"],
+        text=flag["explain_text"],
+        page=flag["explain_page"] or 0,
+        verified=bool(flag["explain_verified"]),
     )
 
 

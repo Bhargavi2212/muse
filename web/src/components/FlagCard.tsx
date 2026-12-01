@@ -53,6 +53,22 @@ export function revisionLine(item: QueueItem): string | null {
   return `Before (${approved}): ${item.other_value || '(blank)'} → After (${after}): ${item.chosen_value || '(blank)'}`;
 }
 
+const REASON_LABEL: Record<string, string> = {
+  sheet_revision: 'sheet revision',
+  register_entry_error: 'register entry error',
+  different_rating_printed: 'a different rating printed',
+  unit_or_format: 'unit or format',
+  unclear: 'unclear',
+};
+
+/** F12 (TRD §2.7): "Why they differ: … (page N)", or "(unverified)" when the page doesn't print the value. */
+export function explanationLine(item: QueueItem): string | null {
+  const e = item.explanation;
+  if (!e) return null;
+  const where = e.verified ? `(page ${e.page})` : '(unverified)';
+  return `Why they differ: ${e.text} ${where}`;
+}
+
 const RESULT_STYLE: Record<string, string> = {
   FAIL: 'text-queued',
   REVIEW: 'text-judgement',
@@ -111,6 +127,14 @@ export function FlagCard({ item }: { item: QueueItem }) {
           </tbody>
         </table>
       </div>
+      {item.explanation && (
+        <p className="m-0 mt-3 text-sm leading-[1.55]">
+          {explanationLine(item)}{' '}
+          <span className="text-muted">
+            Ember, likely {REASON_LABEL[item.explanation.reason] ?? item.explanation.reason}
+          </span>
+        </p>
+      )}
       <div className="mt-4">
         <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
           {isRegister ? 'Register compare' : "Ember's explanation"}
