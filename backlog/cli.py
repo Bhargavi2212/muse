@@ -328,6 +328,38 @@ def eval_xvendor_command(
     _run_command("eval-xvendor", go)
 
 
+@app.command("cost-summary")
+def cost_summary_command(
+    full_run: str = typer.Option("full-42060e7", "--full-run", help="The full run for $/sheet."),
+) -> None:
+    """eval/cost.md from the ledger: project total, per run, tokens by type, $/sheet and per 1,000. $0."""
+    from backlog.evals import cost_summary
+
+    settings = config.get_settings()
+
+    def go() -> int:
+        typer.echo(f"written {cost_summary.write(settings, full_run)}")
+        return 0
+
+    _run_command("cost-summary", go)
+
+
+@app.command("phase0-record")
+def phase0_record_command() -> None:
+    """eval/ablations.md + eval/physics_tests.md, copied from research/phase0 and GATES with their
+    SHA-256. $0."""
+    from backlog.evals import phase0_record
+
+    settings = config.get_settings()
+
+    def go() -> int:
+        for path in phase0_record.write(settings.repo_root):
+            typer.echo(f"written {path}")
+        return 0
+
+    _run_command("phase0-record", go)
+
+
 @app.command("evidence-export")
 def evidence_export_command() -> None:
     """Write web/public/replay/evidence.json (= GET /evidence) from the committed eval files. $0."""

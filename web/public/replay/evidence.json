@@ -1623,6 +1623,471 @@
    ]
   },
   {
+   "id": "cost",
+   "title": "Cost, from the ledger",
+   "items": [
+    {
+     "label": "Full run",
+     "value": "Full run `full-42060e7` (the agent's calls): $4.4158 for 3,433 sheets = $0.00129/sheet = $1.29 per 1,000 sheets; cached share of input tokens 54.5%.",
+     "sources": [
+      "eval/cost.md"
+     ]
+    },
+    {
+     "label": "Project",
+     "value": "Project total: $5.5411 (Phase 0 opening balance $0.1576 + $5.3835 over 8,444 Ember attempts, 44 of them assumed billed, of which 26 were HTTP 401 key errors that were probably never charged: the total is conservative). Hard stop $8.00.",
+     "sources": [
+      "eval/cost.md"
+     ]
+    },
+    {
+     "label": "Tokens",
+     "value": "Full-run tokens: input 45,946,516 (cached 25,063,072), output 4,454,453 (reasoning 1,445,872).",
+     "sources": [
+      "eval/cost.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Per run and purpose (agent sheets, F12 explanations)",
+     "columns": [
+      "run",
+      "purpose",
+      "attempts",
+      "assumed billed",
+      "$",
+      "input tokens",
+      "cached",
+      "cached share",
+      "output",
+      "reasoning"
+     ],
+     "rows": [
+      [
+       "full-42060e7",
+       "agent",
+       "7,130",
+       "0",
+       "$4.4158",
+       "45,946,516",
+       "25,063,072",
+       "54.5%",
+       "4,454,453",
+       "1,445,872"
+      ],
+      [
+       "trial-31d985e-100",
+       "agent",
+       "353",
+       "0",
+       "$0.3696",
+       "4,762,756",
+       "2,011,068",
+       "42.2%",
+       "172,778",
+       "45,516"
+      ],
+      [
+       "xvendor-6971416",
+       "agent",
+       "360",
+       "3",
+       "$0.2175",
+       "2,423,136",
+       "1,239,124",
+       "51.1%",
+       "176,239",
+       "63,015"
+      ],
+      [
+       "trial-d954298-100",
+       "agent",
+       "237",
+       "15",
+       "$0.1816",
+       "1,413,474",
+       "599,948",
+       "42.4%",
+       "135,767",
+       "43,746"
+      ],
+      [
+       "full-42060e7",
+       "register_explain",
+       "62",
+       "0",
+       "$0.0305",
+       "232,274",
+       "15,792",
+       "6.8%",
+       "17,590",
+       "12,351"
+      ],
+      [
+       "eval-dev-a09ce02",
+       "agent",
+       "53",
+       "0",
+       "$0.0294",
+       "273,450",
+       "153,468",
+       "56.1%",
+       "33,533",
+       "10,142"
+      ],
+      [
+       "eval-dev-ad862d3",
+       "agent",
+       "53",
+       "0",
+       "$0.0276",
+       "275,721",
+       "170,212",
+       "61.7%",
+       "32,803",
+       "9,457"
+      ],
+      [
+       "eval-dev-aaaee97",
+       "agent",
+       "26",
+       "26",
+       "$0.0260",
+       "0",
+       "0",
+       "-",
+       "0",
+       "0"
+      ],
+      [
+       "eval-dev-002c128",
+       "agent",
+       "53",
+       "0",
+       "$0.0238",
+       "275,774",
+       "215,464",
+       "78.1%",
+       "33,760",
+       "9,357"
+      ],
+      [
+       "eval-dev-c7ac409",
+       "agent",
+       "53",
+       "0",
+       "$0.0231",
+       "281,773",
+       "230,708",
+       "81.9%",
+       "34,184",
+       "10,069"
+      ],
+      [
+       "folder-0366aa5-revisions-14",
+       "agent",
+       "31",
+       "0",
+       "$0.0184",
+       "177,020",
+       "88,836",
+       "50.2%",
+       "18,529",
+       "5,830"
+      ],
+      [
+       "eval-dev-corpus-d954298",
+       "agent",
+       "28",
+       "0",
+       "$0.0179",
+       "180,334",
+       "97,144",
+       "53.9%",
+       "18,456",
+       "5,857"
+      ],
+      [
+       "folder-0366aa5-revisions-14",
+       "register_explain",
+       "5",
+       "0",
+       "$0.0021",
+       "13,934",
+       "1,348",
+       "9.7%",
+       "1,765",
+       "1,331"
+      ]
+     ],
+     "source": "eval/cost.md"
+    }
+   ]
+  },
+  {
+   "id": "physics",
+   "title": "Physics check tests (Phase 0, before any spend)",
+   "items": [
+    {
+     "label": "",
+     "value": "Physics check tested free before any spend: 0 false FAILs on 26 correct drafts (3 REVIEW = permanent-magnet motors at synchronous speed, correctly undecidable by code); planted-error catch rates: sync speed copied 23/23, 230/460 currents swapped 14/16, kW typed as HP 21/23, current x10 21/23, efficiency digit slip 10/23, PF/eff swapped 0/23 (not catchable by physics; do not claim).",
+     "sources": [
+      "eval/physics_tests.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Planted-error catch rates",
+     "columns": [
+      "planted error",
+      "caught"
+     ],
+     "rows": [
+      [
+       "sync speed copied",
+       "23/23"
+      ],
+      [
+       "230/460 currents swapped",
+       "14/16"
+      ],
+      [
+       "kW typed as HP",
+       "21/23"
+      ],
+      [
+       "current x10",
+       "21/23"
+      ],
+      [
+       "efficiency digit slip",
+       "10/23"
+      ],
+      [
+       "PF/eff swapped",
+       "0/23"
+      ]
+     ],
+     "source": "eval/physics_tests.md"
+    }
+   ]
+  },
+  {
+   "id": "ablations",
+   "title": "Phase 0 ablations: what Ember was given",
+   "items": [
+    {
+     "label": "",
+     "value": "Copied from `research/phase0/summary.md` (SHA-256 `a358f1343f38ef2e4f07822762e7aa67247a9db63748ea0be5afc744100aeafb`, lines 5-17); variant meanings from `research/phase0/run_phase0.py` (`cover_pages`, `pdf_variant`, `body`) and `research/phase0/agent_phase0.py`. Dev set, strict scorer, Phase 0, before the product was built. Not re-run.",
+     "sources": [
+      "eval/ablations.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Dev set, strict scorer",
+     "columns": [
+      "what Ember was given",
+      "variant",
+      "effort",
+      "calls",
+      "fields scored",
+      "correct",
+      "missing",
+      "wrong",
+      "accuracy",
+      "+name mapping",
+      "avg $/sheet",
+      "avg input tok",
+      "avg reasoning tok",
+      "avg s"
+     ],
+     "rows": [
+      [
+       "the agent (agent_phase0.py): packet text + physics check, search, page image tools",
+       "agent",
+       "minimal",
+       "26",
+       "381",
+       "369",
+       "0",
+       "6",
+       "96.9% (+2 doc≠DB, +4 extra-but-printed)",
+       "98.4%",
+       "0.00079",
+       "9247",
+       "346",
+       "4.7"
+      ],
+      [
+       "the agent with a revised prompt (agent_phase0.py variant agent2)",
+       "agent2",
+       "minimal",
+       "26",
+       "381",
+       "369",
+       "0",
+       "6",
+       "96.9% (+2 doc≠DB, +4 extra-but-printed)",
+       "98.4%",
+       "0.00076",
+       "8666",
+       "319",
+       "4.2"
+      ],
+      [
+       "the fewest pages (at most three) that mention every field, as PDF, v3 instructions",
+       "coverv3",
+       "minimal",
+       "26",
+       "381",
+       "368",
+       "2",
+       "6",
+       "96.6% (+3 doc≠DB, +2 extra-but-printed)",
+       "98.2%",
+       "0.00079",
+       "6150",
+       "273",
+       "9.1"
+      ],
+      [
+       "the whole PDF",
+       "full",
+       "minimal",
+       "5",
+       "74",
+       "72",
+       "0",
+       "0",
+       "97.3% (+1 doc≠DB, +1 extra-but-printed)",
+       "97.3%",
+       "0.00271",
+       "25934",
+       "176",
+       "5.6"
+      ],
+      [
+       "the first PDF page only",
+       "p1",
+       "low",
+       "5",
+       "74",
+       "34",
+       "40",
+       "0",
+       "45.9% (+0 doc≠DB, +0 extra-but-printed)",
+       "45.9%",
+       "0.00055",
+       "2939",
+       "415",
+       "4.7"
+      ],
+      [
+       "the first PDF page only",
+       "p1",
+       "minimal",
+       "26",
+       "381",
+       "170",
+       "196",
+       "10",
+       "44.6% (+3 doc≠DB, +2 extra-but-printed)",
+       "46.2%",
+       "0.00043",
+       "2940",
+       "185",
+       "4.7"
+      ],
+      [
+       "the first two PDF pages",
+       "p12",
+       "minimal",
+       "5",
+       "74",
+       "61",
+       "12",
+       "0",
+       "82.4% (+1 doc≠DB, +0 extra-but-printed)",
+       "82.4%",
+       "0.00077",
+       "5861",
+       "241",
+       "5.3"
+      ],
+      [
+       "the spec page code picked, as PDF",
+       "spec",
+       "minimal",
+       "26",
+       "381",
+       "305",
+       "52",
+       "7",
+       "80.1% (+15 doc≠DB, +2 extra-but-printed)",
+       "81.4%",
+       "0.00051",
+       "3265",
+       "251",
+       "13.6"
+      ],
+      [
+       "the two spec pages code picked, as PDF",
+       "spec2",
+       "minimal",
+       "26",
+       "381",
+       "347",
+       "14",
+       "6",
+       "91.1% (+10 doc≠DB, +4 extra-but-printed)",
+       "92.4%",
+       "0.00079",
+       "6150",
+       "258",
+       "21.6"
+      ],
+      [
+       "the two spec pages, v2 instructions",
+       "spec2v2",
+       "minimal",
+       "26",
+       "381",
+       "352",
+       "14",
+       "6",
+       "92.4% (+5 doc≠DB, +4 extra-but-printed)",
+       "93.7%",
+       "0.00077",
+       "6256",
+       "263",
+       "11.3"
+      ],
+      [
+       "the text layer only (no PDF), v3 instructions",
+       "textv3",
+       "minimal",
+       "26",
+       "381",
+       "367",
+       "2",
+       "6",
+       "96.3% (+2 doc≠DB, +4 extra-but-printed)",
+       "97.9%",
+       "0.00044",
+       "2547",
+       "309",
+       "2.6"
+      ]
+     ],
+     "source": "eval/ablations.md"
+    }
+   ]
+  },
+  {
    "id": "limits",
    "title": "Honest limits",
    "items": [
@@ -1719,6 +2184,10 @@
    "sha256": "4725ba84f42cf63624ae3eeff6e1fbac34dad73e3d9bdbf9446750e10d83a86f"
   },
   {
+   "path": "eval/ablations.md",
+   "sha256": "dfee5e3f879f0371a59a6da423d1366041a2a68c71f67fe4987c51abdeac48ab"
+  },
+  {
    "path": "eval/baseline/CCPX18346T.json",
    "sha256": "64326a7207adb8ec0808c1a8acf051d0c5913b265e10546c881c31d1fb25f043"
   },
@@ -1735,6 +2204,10 @@
    "sha256": "3450ededc80eef59e877465c51f525d8f01ad220988c8f7075bac6dccab3623f"
   },
   {
+   "path": "eval/cost.md",
+   "sha256": "8710268ca2a54e6e39badf75e8bd245c499f727ebbbc2517553375e6704b79e2"
+  },
+  {
    "path": "eval/dev_variance_agent-v4.md",
    "sha256": "9f7e2483707f21fcabfd5322f51c3c908b10f43045286391bf87f6207077cea0"
   },
@@ -1745,6 +2218,10 @@
   {
    "path": "eval/flag_precision.md",
    "sha256": "3a6db1774c3818c7181b7c3ba690c46f0793c1d5818da302dd95292c77469f93"
+  },
+  {
+   "path": "eval/physics_tests.md",
+   "sha256": "23d66dc1aa9dab7477db3e3b5355c21924ba03ee9fb17131ff2c12850aa79905"
   },
   {
    "path": "eval/sealed_results.md",

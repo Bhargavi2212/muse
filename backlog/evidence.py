@@ -26,6 +26,9 @@ BASELINE = "eval/baseline_results.md"
 BASELINE_XV = "eval/baseline_xvendor_results.md"
 XV = "eval/xvendor_results.md"
 XV_CONTRA = "eval/xvendor_contradictions.md"
+COST = "eval/cost.md"
+PHYSICS = "eval/physics_tests.md"
+ABLATIONS = "eval/ablations.md"
 SIDE_BY_SIDE = ("eval/baseline/CCPX18346T.json", "eval/baseline/xvendor/weg__00218ET3E56CFL-S.json")
 QUEUED = ("contradiction", "check_fail", "register_mismatch")
 
@@ -269,6 +272,43 @@ def _xvendor(r: _Reader) -> EvidenceSection:
     )
 
 
+def _physics(r: _Reader) -> EvidenceSection:
+    return EvidenceSection(
+        id="physics",
+        title="Physics check tests (Phase 0, before any spend)",
+        items=[_item("", r.find(PHYSICS, r"^> (.*)$")[1], PHYSICS)],
+        tables=[r.table(PHYSICS, "## Planted-error catch rates", "Planted-error catch rates")],
+    )
+
+
+def _ablations(r: _Reader) -> EvidenceSection:
+    return EvidenceSection(
+        id="ablations",
+        title="Phase 0 ablations: what Ember was given",
+        items=[_item("", r.find(ABLATIONS, r"^Copied from .*$")[0], ABLATIONS)],
+        tables=[
+            r.table(
+                ABLATIONS,
+                "# Phase 0 ablations: what Ember was given, and how well it read the dev set",
+                "Dev set, strict scorer",
+            )
+        ],
+    )
+
+
+def _cost(r: _Reader) -> EvidenceSection:
+    return EvidenceSection(
+        id="cost",
+        title="Cost, from the ledger",
+        items=[
+            _item("Full run", r.line(COST, "**Full run "), COST),
+            _item("Project", r.line(COST, "**Project total:"), COST),
+            _item("Tokens", r.line(COST, "Full-run tokens:"), COST),
+        ],
+        tables=[r.table(COST, "## Per run", "Per run and purpose (agent sheets, F12 explanations)")],
+    )
+
+
 def _limits(r: _Reader) -> EvidenceSection:
     xv_c = r.find(XV_CONTRA, r"Ember flagged (\d) of the (\d) contradictions")
     frac = r.find(XV_CONTRA, r"In this run, (\d+) of the (\d+)\s+queued `check_fail` flags")
@@ -362,6 +402,9 @@ def build(repo: Path) -> EvidenceOut:
         _revisions(r),
         _baseline(r),
         _xvendor(r),
+        _cost(r),
+        _physics(r),
+        _ablations(r),
         _limits(r),
     ]
 
