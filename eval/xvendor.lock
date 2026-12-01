@@ -1,0 +1,10 @@
+{
+ "run_id": "xvendor-6971416",
+ "commit": "6971416",
+ "prompt_version": "agent-v4.1",
+ "seal_commit": "697141605bc7b344bb2e413d32a603dde1ffab27",
+ "keys_sha256": "10ee3bc69f3202724f287ad76601bda2994cb29063775d5a60ffafba9ed7fb8a",
+ "manifest_sha256": "4909a1bfdcc3e5e614a75dcca1f9bd2b95f9d8be896f5a6205e11dda4e42cef2",
+ "results_sha256": "07e8070fd9cc6e2083550bfe3a54741a826c051550fe5baf0ea4d6858c6c165f",
+ "scored_at": "2026-12-01T12:51:16+00:00"
+}
