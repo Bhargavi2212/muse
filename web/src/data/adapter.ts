@@ -3,6 +3,7 @@
 import type {
   BudgetOut,
   CorpusOut,
+  EvidenceOut,
   EstimateIn,
   EstimateOut,
   MaximoRowOut,
@@ -63,6 +64,8 @@ export interface DataAdapter {
   getQueue(runId: string, filter?: QueueFilter): Promise<QueueOut>;
   getBudget(): Promise<BudgetOut>;
   getCorpora(): Promise<CorpusOut[]>;
+  /** Evidence (02 §4.6): committed eval numbers with their source files. Replay: evidence.json. */
+  getEvidence(): Promise<EvidenceOut>;
   /** Register sources in the store, with row counts (Start screen). */
   getRegister(): Promise<RegisterSourceOut[]>;
   /** The first rows of the run's maximo.csv for one motor (Export preview); null: replay doesn't hold it. */

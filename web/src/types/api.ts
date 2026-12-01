@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evidence
+         * @description Every number with its source file (a missing or changed source is an error, not a blank).
+         */
+        get: operations["get_evidence_evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exports/{run_id}/{kind}": {
         parameters: {
             query?: never;
@@ -592,6 +612,68 @@ export interface components {
             with_text: number;
             /** Without Text */
             without_text: number;
+        };
+        /**
+         * EvidenceItem
+         * @description One line of Evidence: its text and the committed files every number in it comes from.
+         */
+        EvidenceItem: {
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Sources */
+            sources: string[];
+            /** Value */
+            value: string;
+        };
+        /**
+         * EvidenceOut
+         * @description Everything the Evidence screen shows, read from committed files only; `sources` hashes each one.
+         */
+        EvidenceOut: {
+            /** Repo Url */
+            repo_url: string;
+            /** Sections */
+            sections: components["schemas"]["EvidenceSection"][];
+            /** Sources */
+            sources: components["schemas"]["EvidenceSource"][];
+        };
+        /** EvidenceSection */
+        EvidenceSection: {
+            /** Id */
+            id: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["EvidenceItem"][];
+            /**
+             * Tables
+             * @default []
+             */
+            tables: components["schemas"]["EvidenceTable"][];
+            /** Title */
+            title: string;
+        };
+        /** EvidenceSource */
+        EvidenceSource: {
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** EvidenceTable */
+        EvidenceTable: {
+            /** Caption */
+            caption: string;
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: string[][];
+            /** Source */
+            source: string;
         };
         /**
          * Explanation
@@ -1209,6 +1291,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorpusOut"][];
+                };
+            };
+        };
+    };
+    get_evidence_evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"];
                 };
             };
         };

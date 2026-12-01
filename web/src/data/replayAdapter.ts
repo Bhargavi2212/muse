@@ -4,6 +4,7 @@ import type { DataAdapter, ExportKind, QueueFilter, SourceLines, StreamOptions }
 import { ReadOnlyError } from './adapter';
 import type {
   BudgetOut,
+  EvidenceOut,
   FeedRow,
   MaximoRowOut,
   QueueOut,
@@ -104,6 +105,7 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     },
     getBudget: async () => (await run()).replay.budget,
     getCorpora: async () => [],
+    getEvidence: () => fetchJson<EvidenceOut>('evidence.json'),
     getRegister: async () => [],
     async maximoPreview(_runId, catalog) {
       // maximo_preview.json (U11): one motor's rows from the recorded run's maximo.csv; any other motor, or

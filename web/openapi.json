@@ -372,6 +372,157 @@
         "title": "EstimateOut",
         "type": "object"
       },
+      "EvidenceItem": {
+        "additionalProperties": false,
+        "description": "One line of Evidence: its text and the committed files every number in it comes from.",
+        "properties": {
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "sources"
+        ],
+        "title": "EvidenceItem",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "additionalProperties": false,
+        "description": "Everything the Evidence screen shows, read from committed files only; `sources` hashes each one.",
+        "properties": {
+          "repo_url": {
+            "title": "Repo Url",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repo_url",
+          "sections",
+          "sources"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "EvidenceSection": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "tables": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "EvidenceSection",
+        "type": "object"
+      },
+      "EvidenceSource": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "title": "EvidenceSource",
+        "type": "object"
+      },
+      "EvidenceTable": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caption",
+          "columns",
+          "rows",
+          "source"
+        ],
+        "title": "EvidenceTable",
+        "type": "object"
+      },
       "Explanation": {
         "additionalProperties": false,
         "description": "F12 (TRD \u00a72.7): Ember's stored reason a register_mismatch differs. `verified` = the cited page exists\nand prints the sheet's value; otherwise the card says \"unverified\".",
@@ -2208,6 +2359,25 @@
           }
         },
         "summary": "Corpora"
+      }
+    },
+    "/evidence": {
+      "get": {
+        "description": "Every number with its source file (a missing or changed source is an error, not a blank).",
+        "operationId": "get_evidence_evidence_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Evidence"
       }
     },
     "/exports/{run_id}/{kind}": {

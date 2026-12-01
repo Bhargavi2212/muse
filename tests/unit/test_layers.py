@@ -47,6 +47,7 @@ LAYERS: dict[str, int] = {
     "baseline": 4,
     "computer": 4,
     "replay": 4,
+    "evidence": 4,  # Phase 4 U8: reads committed eval files
     # L5
     "api": 5,
     "cli": 5,

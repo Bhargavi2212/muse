@@ -6,6 +6,7 @@ import { FINAL_STATUSES } from './types';
 import type {
   BudgetOut,
   CorpusOut,
+  EvidenceOut,
   EstimateIn,
   EstimateOut,
   MaximoRowOut,
@@ -105,6 +106,7 @@ export const liveAdapter: DataAdapter = {
     request<QueueOut>(`/queue${query({ run: runId, ...filter })}`),
   getBudget: () => request<BudgetOut>('/budget'),
   getCorpora: () => request<CorpusOut[]>('/corpora'),
+  getEvidence: () => request<EvidenceOut>('/evidence'),
   getRegister: () => request<RegisterSourceOut[]>('/register'),
   maximoPreview: (runId, catalog) =>
     request<MaximoRowOut[]>(`/runs/${encodeURIComponent(runId)}/maximo-preview${query({ catalog })}`),

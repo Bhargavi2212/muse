@@ -647,3 +647,39 @@ class RegisterLoadOut(ApiModel):
     source: str
     rows: int
     catalogs: int
+
+
+# --- Evidence (Phase 4 U8; 02 §4.6, TRD §3 GET /evidence) ---------------------------------------------------
+class EvidenceItem(ApiModel):
+    """One line of Evidence: its text and the committed files every number in it comes from."""
+
+    label: str = ""
+    value: str
+    sources: list[str]
+
+
+class EvidenceTable(ApiModel):
+    caption: str
+    columns: list[str]
+    rows: list[list[str]]
+    source: str
+
+
+class EvidenceSection(ApiModel):
+    id: str
+    title: str
+    items: list[EvidenceItem] = []
+    tables: list[EvidenceTable] = []
+
+
+class EvidenceSource(ApiModel):
+    path: str
+    sha256: str
+
+
+class EvidenceOut(ApiModel):
+    """Everything the Evidence screen shows, read from committed files only; `sources` hashes each one."""
+
+    repo_url: str
+    sections: list[EvidenceSection]
+    sources: list[EvidenceSource]

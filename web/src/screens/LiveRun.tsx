@@ -227,7 +227,7 @@ function Banners(props: {
   );
 }
 
-/** 02 §4.2: when the run finishes, its summary with links to the queue and the export. */
+/** 02 §4.2: when the run finishes, its summary with links to the queue, the export and Evidence (02 §4.6). */
 function RunSummary({ run }: { run: RunOut }) {
   const open = new Map<string, number>();
   for (const f of run.flags) if (f.status === 'open') open.set(f.type, (open.get(f.type) ?? 0) + f.n);
@@ -247,6 +247,7 @@ function RunSummary({ run }: { run: RunOut }) {
       <span className="ml-auto flex gap-3">
         <Link to={`/queue?run=${encodeURIComponent(run.id)}`}>Review queue</Link>
         <Link to={`/export?run=${encodeURIComponent(run.id)}`}>Export</Link>
+        <Link to="/evidence">Evidence</Link>
       </span>
     </section>
   );

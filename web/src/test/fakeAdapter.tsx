@@ -27,6 +27,7 @@ export function fakeAdapter(
     getQueue: async () => f.queue,
     getBudget: async () => f.budget,
     getCorpora: async () => [],
+    getEvidence: never,
     getRegister: async () => [],
     maximoPreview: async () => [],
     streamEvents(_runId, onEvent, opts = {}) {

@@ -1,0 +1,1766 @@
+{
+ "repo_url": "https://github.com/Bhargavi2212/muse",
+ "sections": [
+  {
+   "id": "sealed",
+   "title": "Sealed eval: 200 Baldor motors held out, scored once",
+   "items": [
+    {
+     "label": "Strict accuracy",
+     "value": "96.1%: 2707 of 2817 fields correct on 200 sealed motors (missing 1, wrong 36); run full-42060e7, prompt agent-v4.1",
+     "sources": [
+      "eval/sealed_results.md"
+     ]
+    },
+    {
+     "label": "Answer-file hashes (fixed before any run)",
+     "value": "https://github.com/Bhargavi2212/muse/blob/main/eval/SEALS.md",
+     "sources": [
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "label": "Seal commit (keys hashed before any run)",
+     "value": "https://github.com/Bhargavi2212/muse/commit/40c9059",
+     "sources": [
+      "CLAUDE.md"
+     ]
+    },
+    {
+     "label": "Error sheets in the sealed set",
+     "value": "Error sheets (0, scored all-missing)",
+     "sources": [
+      "eval/sealed_results.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Per field (strict scorer)",
+     "columns": [
+      "field",
+      "correct",
+      "scored",
+      "accuracy"
+     ],
+     "rows": [
+      [
+       "catalog_number",
+       "185",
+       "185",
+       "100.0%"
+      ],
+      [
+       "rated_power_hp",
+       "180",
+       "184",
+       "97.8%"
+      ],
+      [
+       "voltage_v",
+       "177",
+       "184",
+       "96.2%"
+      ],
+      [
+       "frequency_hz",
+       "181",
+       "184",
+       "98.4%"
+      ],
+      [
+       "full_load_current_a",
+       "169",
+       "184",
+       "91.8%"
+      ],
+      [
+       "rated_speed_rpm",
+       "167",
+       "184",
+       "90.8%"
+      ],
+      [
+       "number_of_poles",
+       "185",
+       "185",
+       "100.0%"
+      ],
+      [
+       "frame",
+       "194",
+       "200",
+       "97.0%"
+      ],
+      [
+       "enclosure",
+       "167",
+       "200",
+       "83.5%"
+      ],
+      [
+       "efficiency_full_load_pct",
+       "171",
+       "180",
+       "95.0%"
+      ],
+      [
+       "insulation_class",
+       "199",
+       "200",
+       "99.5%"
+      ],
+      [
+       "service_factor",
+       "198",
+       "199",
+       "99.5%"
+      ],
+      [
+       "power_factor_pct",
+       "169",
+       "179",
+       "94.4%"
+      ],
+      [
+       "phase",
+       "185",
+       "185",
+       "100.0%"
+      ],
+      [
+       "nema_design_code",
+       "180",
+       "184",
+       "97.8%"
+      ]
+     ],
+     "source": "eval/sealed_results.md"
+    }
+   ]
+  },
+  {
+   "id": "dev",
+   "title": "Dev set: 26 sheets, 3 runs of the same code (tuning set, not held out)",
+   "items": [
+    {
+     "label": "",
+     "value": "¹ Seen and reported, but typed expected_variation (info, not queued).",
+     "sources": [
+      "eval/dev_variance_agent-v4.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "² Not flagged in any agent-v4 run (agent-v3 queued it once, run a09ce02). Recorded as a known limit; no agent-v5 (Bhargavi, Nov 28).",
+     "sources": [
+      "eval/dev_variance_agent-v4.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Accuracy and cost per run",
+     "columns": [
+      "run",
+      "commit",
+      "strict accuracy",
+      "+name mapping",
+      "avg $/sheet",
+      "max $/sheet",
+      "cached input",
+      "page check",
+      "run spend"
+     ],
+     "rows": [
+      [
+       "1",
+       "ad862d3",
+       "96.9% (369/381)",
+       "98.4%",
+       "0.00106",
+       "0.00203",
+       "61.7%",
+       "97.9%",
+       "$0.0276"
+      ],
+      [
+       "2",
+       "002c128",
+       "96.9% (369/381)",
+       "98.4%",
+       "0.00091",
+       "0.00128",
+       "78.1%",
+       "98.4%",
+       "$0.0238"
+      ],
+      [
+       "3",
+       "c7ac409",
+       "96.9% (369/381)",
+       "98.4%",
+       "0.00089",
+       "0.00223",
+       "81.9%",
+       "97.7%",
+       "$0.0231"
+      ],
+      [
+       "all",
+       "",
+       "96.9%",
+       "98.4%",
+       "0.00096 (78 sheets)",
+       "0.00223",
+       "",
+       "",
+       "$0.0745"
+      ]
+     ],
+     "source": "eval/dev_variance_agent-v4.md"
+    },
+    {
+     "caption": "Real contradictions, per run",
+     "columns": [
+      "sheet",
+      "field",
+      "kind",
+      "run 1",
+      "run 2",
+      "run 3",
+      "queued"
+     ],
+     "rows": [
+      [
+       "AFM3529",
+       "enclosure",
+       "expected (perf_header_enclosure)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "CCPX18346T",
+       "enclosure",
+       "expected (perf_header_enclosure)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "CESSWDM3546-5",
+       "enclosure",
+       "expected (perf_header_enclosure)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "ECTM3774T-G-AO",
+       "enclosure",
+       "expected (perf_header_enclosure)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "EJMM4107T-G",
+       "insulation_class",
+       "expected (nameplate_vs_spec)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "CTM1763T",
+       "efficiency_full_load_pct",
+       "expected (printed_zero)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "CTM1763T",
+       "power_factor_pct",
+       "expected (printed_zero)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "M1711T",
+       "efficiency_full_load_pct",
+       "expected (printed_zero)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "M1711T",
+       "power_factor_pct",
+       "expected (printed_zero)",
+       "✓",
+       "✓",
+       "✓",
+       "3/3"
+      ],
+      [
+       "9 expected",
+       "",
+       "",
+       "9/9",
+       "9/9",
+       "9/9",
+       "27/27"
+      ],
+      [
+       "CESSWDM3546-5",
+       "power_factor_pct",
+       "real extra: nameplate PF 70 (p4) vs 67 (spec p3, performance p5)",
+       "✓",
+       "info¹",
+       "✓",
+       "2/3"
+      ],
+      [
+       "CESSWDM3546-5",
+       "rated_speed_rpm",
+       "real extra: nameplate 1775 (p4) vs spec 1770 (p3)",
+       "info¹",
+       "info¹",
+       "✓",
+       "1/3"
+      ],
+      [
+       "ECS101M0H1DC4",
+       "full_load_current_a",
+       "real extra: 1.2 A @ 460 V (spec p2) vs Amps 1.05 (p5)",
+       "info¹",
+       "✓",
+       "✓",
+       "2/3"
+      ],
+      [
+       "ECS101M0H1DC4",
+       "service_factor",
+       "real extra: 1.15 (spec p3) vs S.F. 1.00 (p5)",
+       "info¹",
+       "✓",
+       "✓",
+       "2/3"
+      ],
+      [
+       "CXT31004T-5",
+       "frame",
+       "real extra: 405TC (p1-4) vs 405TSC (p5-7)",
+       "–",
+       "–",
+       "–",
+       "0/3 (known limit²)"
+      ]
+     ],
+     "source": "eval/dev_variance_agent-v4.md"
+    }
+   ]
+  },
+  {
+   "id": "flags",
+   "title": "Flags in the full run (full-42060e7, 3,433 sheets)",
+   "items": [
+    {
+     "label": "Queued for review",
+     "value": "1,777 flags; info only: 6,548",
+     "sources": [
+      "web/public/replay/run.json"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "By type (queued = open for review; info = shown, not queued)",
+     "columns": [
+      "type",
+      "queued",
+      "info"
+     ],
+     "rows": [
+      [
+       "check_fail",
+       "199",
+       "29"
+      ],
+      [
+       "contradiction",
+       "1516",
+       "46"
+      ],
+      [
+       "register_mismatch",
+       "62",
+       "54"
+      ],
+      [
+       "expected_variation",
+       "0",
+       "6103"
+      ],
+      [
+       "image_read",
+       "0",
+       "121"
+      ],
+      [
+       "judgement",
+       "0",
+       "195"
+      ]
+     ],
+     "source": "web/public/replay/run.json"
+    }
+   ]
+  },
+  {
+   "id": "precision",
+   "title": "Flag precision: 30 flags drawn at random from the full run's queue",
+   "items": [
+    {
+     "label": "Real",
+     "value": "Precision (real): 23 of 30 marked flags are real (77%; Wilson 95% interval 59% to 88%)",
+     "sources": [
+      "eval/flag_precision.md"
+     ]
+    },
+    {
+     "label": "Worth review",
+     "value": "Worth review: 11 of 30 marked flags are worth a planner's review (37%; Wilson 95% interval 22% to 54%)",
+     "sources": [
+      "eval/flag_precision.md"
+     ]
+    },
+    {
+     "label": "Human check",
+     "value": "Bhargavi's own check of rows 5, 6, 7, 8, 29 (seed 20261201): not done yet.",
+     "sources": [
+      "eval/flag_precision.md"
+     ]
+    },
+    {
+     "label": "How marked",
+     "value": "Flags marked independently by two Claude agents against the PDFs; 6 disagreements settled by Bhargavi.",
+     "sources": [
+      "eval/flag_precision.md"
+     ]
+    },
+    {
+     "label": "Finding (not a rule change)",
+     "value": "Both markers judged printed_zero placeholders (a \"0\" printed where a value is missing) and \"OPEN\" enclosure headers not worth review. Measured on the whole queue of `full-42060e7`: 194 printed_zero flags and 128 enclosure flags with OPEN on one side; 322 of 1777 queued flags (18%) together. Not all OPEN flags are harmless: 30 set OPEN against a closed enclosure (TEFC, TENV, XPFC), which is a real difference. No flag rule was changed; any demotion is Bhargavi's later decision and would be disclosed as made after this sample.",
+     "sources": [
+      "eval/flag_precision.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Per type · cause",
+     "columns": [
+      "type · cause",
+      "marked",
+      "real",
+      "precision",
+      "worth review",
+      "rate"
+     ],
+     "rows": [
+      [
+       "check_fail · other",
+       "3",
+       "2",
+       "67% (too few to read alone)",
+       "1",
+       "33% (too few to read alone)"
+      ],
+      [
+       "contradiction · nameplate_vs_spec",
+       "11",
+       "11",
+       "100%",
+       "6",
+       "55%"
+      ],
+      [
+       "contradiction · other",
+       "9",
+       "8",
+       "89% (too few to read alone)",
+       "3",
+       "33% (too few to read alone)"
+      ],
+      [
+       "contradiction · perf_header_enclosure",
+       "3",
+       "1",
+       "33% (too few to read alone)",
+       "0",
+       "0% (too few to read alone)"
+      ],
+      [
+       "contradiction · printed_zero",
+       "3",
+       "0",
+       "0% (too few to read alone)",
+       "0",
+       "0% (too few to read alone)"
+      ],
+      [
+       "register_mismatch · other",
+       "1",
+       "1",
+       "100% (too few to read alone)",
+       "1",
+       "100% (too few to read alone)"
+      ]
+     ],
+     "source": "eval/flag_precision.md"
+    },
+    {
+     "caption": "Per flag, with each marker's note and the vendor PDF",
+     "columns": [
+      "#",
+      "flag",
+      "sheet",
+      "type · cause",
+      "field",
+      "real",
+      "worth review",
+      "human check",
+      "note",
+      "PDF"
+     ],
+     "rows": [
+      [
+       "1",
+       "821",
+       "AOM3617T",
+       "check_fail · other",
+       "full_load_current_a",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p2 Current @ Voltage prints 4.400 A @ 230 V, 4.200 A @ 208 V, 2.200 A @ 460 V, so the 208 V current really is below the 230 V current. That matters for overload setting at 208 V. \\| B: p2 Current @ Voltage prints 4.200 A @ 208 V and 4.400 A @ 230 V (2.200 A @ 460 V); 208 V current is lower than 230 V current, so the check really fails as printed. Matters for overload setting on 208 V supply.",
+       "[PDF](https://www.baldor.com/api/products/AOM3617T/infopacket)"
+      ],
+      [
+       "2",
+       "1109",
+       "CDX1850",
+       "contradiction · other",
+       "enclosure",
+       "y",
+       "y",
+       "-",
+       "[settled by Bhargavi] A: XPFC on p1, p2 Enclosure, p4 nameplate ENCL, p5 and p6; the p7 drawing title block reads 'HOR X36DC 182-4CZ TEFC FACE MTD UL CLI-GP D,CLII GP F&G'. It is explosion-proof, so TEFC in the drawing could mislead hazardous-area use. \\| B: Spec p2, nameplate p4 and perf p5/p6 all say XPFC; p7 drawing title reads 'HOR X36DC 182-4CZ TEFC FACE MTD UL CLI-GP D,CLII GP F&G' with footer 'XPFC RG 182-184CZ XP D'. The drawing describes an explosion-proof fan-cooled (TEFC-construction) motor, so TEFC there is the cooling style, not a conflicting enclosure.",
+       "[PDF](https://www.baldor.com/api/products/CDX1850/infopacket)"
+      ],
+      [
+       "3",
+       "1340",
+       "CECP83771T-4",
+       "contradiction · other",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: p1 header prints 3475RPM; p3 Speed 3500 rpm and p5 nameplate R.P.M. 3500. 25 rpm header rounding. \\| B: Header p1/p2 prints 3475RPM; nameplate p5 R.P.M. 3500 and spec p3 Speed 3500 rpm. Real header vs nameplate difference, but only 25 rpm on a header string.",
+       "[PDF](https://www.baldor.com/api/products/CECP83771T-4/infopacket)"
+      ],
+      [
+       "4",
+       "1875",
+       "CESWDM3546-5",
+       "contradiction · other",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Header (p1, every page) and the p4 nameplate RPM print 1775; p3 Speed and p5 perf R.P.M. print 1770. Ember missed that the p4 nameplate itself says 1775 and cited spec Speed on p2 (it is on p3). 5 rpm, harmless. \\| B: Spec p3 Speed 1770 rpm and perf p5 R.P.M. 1770, but header and the nameplate on p4 both print 1775 (Ember missed that the p4 nameplate itself says 1775). 5 rpm, harmless.",
+       "[PDF](https://www.baldor.com/api/products/CESWDM3546-5/infopacket)"
+      ],
+      [
+       "5",
+       "1902",
+       "CEWDM23934T-5",
+       "contradiction · nameplate_vs_spec",
+       "nema_design_code",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p2 Design Code B; p4 nameplate DES A and p5 perf NEMA Design Code A. A design-letter conflict affects starting current and choosing a replacement. \\| B: Spec p2 Design Code B; nameplate p4 DES A and perf p5 NEMA Design Code A. Two of three sources say A, so Ember's kept value B is the minority; design code affects starting characteristics and replacement selection.",
+       "[PDF](https://www.baldor.com/api/products/CEWDM23934T-5/infopacket)"
+      ],
+      [
+       "6",
+       "2170",
+       "CHC264A",
+       "contradiction · printed_zero",
+       "efficiency_full_load_pct",
+       "n",
+       "n",
+       "-",
+       "[settled by Bhargavi] A: p5 Nameplate Data prints NEMA Nom. Eff. 0 and Power Factor 0 (p4 nameplate eff blank); p5 100% load Efficiency 66.5. The 0 is a placeholder on a 1-ph motor. \\| B: Perf p5 Nameplate Data prints 'NEMA Nom. Eff. 0' and 'Power Factor 0' as blank placeholders (nameplate p4 has those fields empty; single-phase motor); load table 100% eff 66.5. The 0 is not a real competing value.",
+       "[PDF](https://www.baldor.com/api/products/CHC264A/infopacket)"
+      ],
+      [
+       "7",
+       "2251",
+       "CJM3104",
+       "contradiction · nameplate_vs_spec",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: p2 header and p3 Speed 1730 rpm, p4 nameplate RPM 1730; p6 preliminary perf sheet R.P.M. 1725 (100% load speed 1731). 5 rpm. \\| B: Spec Speed 1730 rpm is on p3 (not p2) and nameplate p4 RPM 1730; perf p6 (Preliminary Data Sheet) R.P.M. 1725. Real 5 rpm difference, harmless.",
+       "[PDF](https://www.baldor.com/api/products/CJM3104/infopacket)"
+      ],
+      [
+       "8",
+       "2677",
+       "CXL050742A-50",
+       "contradiction · nameplate_vs_spec",
+       "efficiency_full_load_pct",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p2 Efficiency 72.0 % and p4 nameplate NEMA NOM. EFF 72; p5 perf Nameplate Data NEMA Nom. Eff. 70. The p5 record is for type 3528L, winding 35WGS318, not X3526L/35WGG414. A 2-point nominal-efficiency gap matters for efficiency compliance. \\| B: Nameplate p4 NEMA NOM. EFF 72 and spec p2 72.0 %; perf p5 NEMA Nom. Eff. 70. The perf page is for a different winding/type (35WGS318, 3528L vs elec spec 35WGG414, motor type X3526L), so the sheet's perf data may not match this motor.",
+       "[PDF](https://www.baldor.com/api/products/CXL050742A-50/infopacket)"
+      ],
+      [
+       "9",
+       "3119",
+       "ECP3580T-5",
+       "contradiction · other",
+       "number_of_poles",
+       "n",
+       "n",
+       "-",
+       "[A and B agree] A: No page prints 4 poles: p2 Poles 02, p3 Number of Poles 2, p5 nameplate RPM 3450. The '4' is Ember's inference from the p7 perf record, which is for a different motor (winding 35WGG004, type 3520M, 230/460 V, 1760 rpm). That wrong perf page is a real problem, but this flag isn't. \\| B: Spec p3/part detail p2 give 2 poles, nameplate p5 3450 rpm. Perf p7 does not print a pole count; it shows 1760 rpm, 230/460 V, winding 35WGG004/type 3520M, which is a different (4-pole, 230/460 V) motor than this 575 V catalog. '4 poles' is Ember's inference, not printed. The wrong perf page itself is worth noting separately.",
+       "[PDF](https://www.baldor.com/api/products/ECP3580T-5/infopacket)"
+      ],
+      [
+       "10",
+       "3186",
+       "ECP3663T",
+       "contradiction · other",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: p1 and every page header print 3505RPM; p3 Speed 3490 rpm and p6 nameplate RPM 3490. 15 rpm header difference. \\| B: Header p1-p10 prints 3505RPM; spec p3 Speed 3490 rpm and nameplate p6 RPM 3490. Header vs nameplate, 15 rpm, harmless.",
+       "[PDF](https://www.baldor.com/api/products/ECP3663T/infopacket)"
+      ],
+      [
+       "11",
+       "3621",
+       "ECS101M0H1DB4",
+       "contradiction · nameplate_vs_spec",
+       "service_factor",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p4 nameplate prints SF 1.5; Service Factor 1.15 is on p3, not p2 as Ember says; the p5 performance sheet prints S.F. 1.00. Three different service factors, which matters for overload setting. \\| B: Nameplate p4 SF 1.5; spec Service Factor 1.15 is on p3 (not p2). Perf p5 (different winding 35WGG965) shows S.F. 1.00. Service factor affects loading/overload decisions.",
+       "[PDF](https://www.baldor.com/api/products/ECS101M0H1DB4/infopacket)"
+      ],
+      [
+       "12",
+       "4582",
+       "EM2514T",
+       "contradiction · other",
+       "nema_design_code",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p2 Design Code A and p5 nameplate DES A; p7 perf Nameplate Data NEMA Design Code B. \\| B: Spec p2 Design Code A and nameplate p5 DES A; perf p7 NEMA Design Code B. Design code conflict printed on sheet.",
+       "[PDF](https://www.baldor.com/api/products/EM2514T/infopacket)"
+      ],
+      [
+       "13",
+       "4610",
+       "EM2536T-G",
+       "contradiction · nameplate_vs_spec",
+       "power_factor_pct",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Power Factor 79 is on p3, not p2 (it matches the p5 S.F.-column PF 79); p4 nameplate PF 77 and p5 Nameplate Data PF 77. A 2-point PF gap. \\| B: Spec Power Factor 79 is on p3 (not p2); nameplate p4 PF 77 and perf p5 PF 77 (100% load 77). 2-point PF difference, unlikely to change a decision.",
+       "[PDF](https://www.baldor.com/api/products/EM2536T-G/infopacket)"
+      ],
+      [
+       "14",
+       "4835",
+       "EM3154T-8",
+       "contradiction · perf_header_enclosure",
+       "enclosure",
+       "n",
+       "n",
+       "-",
+       "[A and B agree] A: p2 Enclosure OPSB, p4 nameplate ENCL OPSB; p6 preliminary perf header Enclosure: OPEN. OPEN is the generic class that OPSB belongs to, so this is not a real conflict. \\| B: Spec p2 and nameplate p4 Enclosure OPSB; perf p6 header Enclosure OPEN. OPSB is an open enclosure type, so the generic 'OPEN' on the perf header doesn't conflict with it.",
+       "[PDF](https://www.baldor.com/api/products/EM3154T-8/infopacket)"
+      ],
+      [
+       "15",
+       "4861",
+       "EM31156",
+       "check_fail · other",
+       "power_factor_pct",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Printed values: p2 3.000 A @ 230 V, 1.500 A @ 460 V, Efficiency 82.5 %; Power Factor 67 is on p3. sqrt3*230*3*0.67*0.825 = 661 W vs 746 W, ratio 1.13, just over the 1.12 limit. Near-threshold rounding. \\| B: PF 67 (spec p3, nameplate p4), eff 82.5 (p2, nameplate p4), 3.0/1.5 A at 230/460 V (p2): sqrt3*230*3*0.67*0.825 = 661 W vs 746 W, ratio 1.13, just over the 1.12 limit. Near-threshold rounding failure. (Perf p5 separately prints PF 1 at 75-150% load and Nom.Eff 0.)",
+       "[PDF](https://www.baldor.com/api/products/EM31156/infopacket)"
+      ],
+      [
+       "16",
+       "5777",
+       "FPM2535TS",
+       "contradiction · perf_header_enclosure",
+       "enclosure",
+       "n",
+       "n",
+       "-",
+       "[A and B agree] A: p2 Enclosure ODP, p5 nameplate ENCL ODP; p6 and p8 perf headers say Enclosure: OPEN. ODP is an open enclosure, so the generic header doesn't conflict. \\| B: Spec p2 and nameplate p5 ENCL ODP; perf pages p6 and p8 header Enclosure OPEN. ODP is an open enclosure, so OPEN is just the generic class, not a conflict.",
+       "[PDF](https://www.baldor.com/api/products/FPM2535TS/infopacket)"
+      ],
+      [
+       "17",
+       "5944",
+       "HBEM3554T",
+       "contradiction · nameplate_vs_spec",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Speed 1770 rpm is on p3 (p2 is only the header); p4 nameplate is blank; p5 perf R.P.M. 1760. The p5 record is for type 3526M, winding 35WGM493, vs 3524M/35WGL955 in the spec, so Ember kept 1760 from a mismatched record. 10 rpm. \\| B: Spec Speed 1770 rpm is on p3 (not p2); p4 nameplate page is blank (image only); perf p5 R.P.M. 1760. Ember's 'page 5 Nameplate Data' is the perf page. 10 rpm difference; note the perf page is for a different winding/type (35WGM493 / 3526M vs 35WGL955 / 3524M), FLA 4.4/2.2 vs spec 4.6/2.3.",
+       "[PDF](https://www.baldor.com/api/products/HBEM3554T/infopacket)"
+      ],
+      [
+       "18",
+       "6023",
+       "IDVSM4410T-4",
+       "check_fail · other",
+       "full_load_current_a",
+       "n",
+       "n",
+       "-",
+       "[A and B agree] A: p2 and p4 print 150 A at 60 Hz and 140 A at 90 Hz, both at 460 V (p5 confirms base and max speed). The currents differ by frequency, not voltage, so the check doesn't apply. \\| B: Both currents are at 460 V: 150 A base at 60 Hz and 140 A max at 90 Hz (nameplate p4, spec p2, perf p5). The current-vs-voltage check does not apply; 90 Hz is a legitimate VFD max rating.",
+       "[PDF](https://www.baldor.com/api/products/IDVSM4410T-4/infopacket)"
+      ],
+      [
+       "19",
+       "6422",
+       "L3509-50",
+       "contradiction · other",
+       "frame",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: p2 spec table prints 'Enclosure \\| 56' and 'Frame \\| TEFC' (swapped); p1 header ', 56', p5 nameplate FRAME 56, p7 perf Enclosure TEFC. TEFC is obviously not a frame, so the kept 56 is safe. \\| B: Spec p2 really prints 'Enclosure 56' and 'Frame TEFC' (labels swapped); header p1, nameplate p5 FRAME 56 and ENCL TEFC, perf p7 Enclosure TEFC. Sheet disagrees with itself, but the swap is obvious and Ember's kept value 56 matches the nameplate.",
+       "[PDF](https://www.baldor.com/api/products/L3509-50/infopacket)"
+      ],
+      [
+       "20",
+       "6544",
+       "M1022T",
+       "contradiction · printed_zero",
+       "efficiency_full_load_pct",
+       "n",
+       "n",
+       "-",
+       "[settled by Bhargavi] A: p8 low-speed perf prints NEMA Nom. Eff. 0 (also 0 on p6; p4 nameplate blank); p8 100% Efficiency 71.4. Placeholder zero. Ember kept only the low-speed value: high speed (p6) is 78.1. \\| B: Perf p6 and p8 Nameplate Data print 'NEMA Nom. Eff. 0 / Power Factor 0' as placeholders (nameplate p4 field blank). Not a real competing value. Note: 71.4 is the low-speed (0.89 HP) 100% efficiency on p8; high-speed (2 HP) p6 gives 78.1.",
+       "[PDF](https://www.baldor.com/api/products/M1022T/infopacket)"
+      ],
+      [
+       "21",
+       "6711",
+       "M1759T",
+       "contradiction · printed_zero",
+       "efficiency_full_load_pct",
+       "n",
+       "n",
+       "-",
+       "[settled by Bhargavi] A: p6 and p8 Nameplate Data print NEMA Nom. Eff. 0 (p4 nameplate blank); 100% load efficiency is 87 (7.5 HP, p6) and 82.8 (1.9 HP, p8). Placeholder zero; Ember gave both speeds. \\| B: Perf p6 and p8 print 'NEMA Nom. Eff. 0' placeholders (nameplate p4 field blank); load tables give 87 (7.5 HP, p6) and 82.8 (1.9 HP, p8). Placeholder zero, not a conflicting value.",
+       "[PDF](https://www.baldor.com/api/products/M1759T/infopacket)"
+      ],
+      [
+       "22",
+       "7068",
+       "SPM4407TS-4",
+       "contradiction · nameplate_vs_spec",
+       "full_load_current_a",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Nameplate AMPS 227 is on p5, not p4 (p4 only shows grease); p2 Current 224.000 A @ 460 V. A 1.3% gap. The p5 nameplate also differs elsewhere (PF 85 vs 87, class F vs H, code J vs H). \\| B: Nameplate AMPS 227 is printed on p5 (p4 holds only a grease plate); spec p2 Current 224.000 A @ 460 V and HV FLA 224.0. About 1.3% difference, unlikely to change overload settings. (Nameplate p5 also shows INSUL.CLASS F vs spec H, PF 85 vs 87.)",
+       "[PDF](https://www.baldor.com/api/products/SPM4407TS-4/infopacket)"
+      ],
+      [
+       "23",
+       "7077",
+       "SPM4407TR-4",
+       "contradiction · nameplate_vs_spec",
+       "insulation_class",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: Nameplate INSUL.CLASS F is on p5, not p4 (p4 is only a grease plate); p2 Insulation Class H. The insulation class matters for rewinds and inverter duty. The p5 nameplate also prints FRAME 449T vs p2 447T. \\| B: Nameplate INSUL.CLASS F is on p5 (p4 holds only a grease plate); spec p2 Insulation Class H. Insulation class matters for rewind/inverter-duty and thermal decisions.",
+       "[PDF](https://www.baldor.com/api/products/SPM4407TR-4/infopacket)"
+      ],
+      [
+       "24",
+       "7435",
+       "VEJMM3157T-5",
+       "contradiction · perf_header_enclosure",
+       "enclosure",
+       "y",
+       "n",
+       "-",
+       "[settled by Bhargavi] A: p1/p2 header and p2 Enclosure ODTF, p4 nameplate ENCL ODTF; p5 perf header Enclosure: OPSB. These are two different specific enclosures, which affects replacement matching. \\| B: Spec p2, header and nameplate p4 ENCL ODTF; perf p5 header Enclosure OPSB. Two different specific open-enclosure codes really printed; both open types, so limited practical impact.",
+       "[PDF](https://www.baldor.com/api/products/VEJMM3157T-5/infopacket)"
+      ],
+      [
+       "25",
+       "7610",
+       "VEM3554-5",
+       "contradiction · other",
+       "power_factor_pct",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: p3 Power Factor 74, p4 nameplate PF 74; p5 Nameplate Data PF 77 and 100% load PF 77. A 3-point PF gap. \\| B: Spec Power Factor 74 is on p3 and nameplate p4 PF 74; perf p5 Nameplate Data PF 77 and 100% load 77. 3-point PF difference, harmless.",
+       "[PDF](https://www.baldor.com/api/products/VEM3554-5/infopacket)"
+      ],
+      [
+       "26",
+       "7920",
+       "VFSWDM3542-E-G",
+       "contradiction · nameplate_vs_spec",
+       "power_factor_pct",
+       "y",
+       "y",
+       "-",
+       "[settled by Bhargavi] A: p5 perf Nameplate Data PF 65 (100% load PF 69); p3 Power Factor 70 and the real p4 nameplate P.F. 70. Ember's 'nameplate value kept' is wrong: it kept the perf-sheet 65 over the actual nameplate's 70. \\| B: Spec Power Factor 70 is on p3 (not p2) and the actual nameplate p4 P.F. 70; only perf p5 Nameplate Data says 65 (load table 100% = 69). Ember kept 65 calling it the nameplate value, but the real nameplate says 70, so the chosen value is the outlier.",
+       "[PDF](https://www.baldor.com/api/products/VFSWDM3542-E-G/infopacket)"
+      ],
+      [
+       "27",
+       "8075",
+       "VL3503-50",
+       "contradiction · nameplate_vs_spec",
+       "rated_speed_rpm",
+       "y",
+       "n",
+       "-",
+       "[A and B agree] A: Header 2895RPM, p3 Speed 2895 rpm, p4 nameplate 2895; p5 perf Nameplate Data R.P.M. 2850 (its own 100% load speed is 2897.9). Ember cited p2 for the spec speed; it is on p3. 45 rpm. \\| B: Spec Speed 2895 rpm is on p3; nameplate p4 R.P.M. 2895; perf p5 R.P.M. 2850 (but its 100% load speed is 2897.9). 45 rpm on a 2-pole single-phase motor, harmless.",
+       "[PDF](https://www.baldor.com/api/products/VL3503-50/infopacket)"
+      ],
+      [
+       "28",
+       "8452",
+       "VXT3074T-5",
+       "contradiction · nameplate_vs_spec",
+       "service_factor",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p3 Service Factor 1.15, p4 nameplate SER.F. 1.15; p5 perf Nameplate Data S.F. 1.25. The SF conflict matters for overload/SF-amps decisions. \\| B: Nameplate p4 SER.F. 1.15 and spec Service Factor 1.15 on p3 (not p2); perf p5 Service Factor (S.F.) 1.25 (S.F. Amps 8.9). Service factor conflict affects allowable loading.",
+       "[PDF](https://www.baldor.com/api/products/VXT3074T-5/infopacket)"
+      ],
+      [
+       "29",
+       "8875",
+       "ZDVSM4406T-4",
+       "contradiction · other",
+       "frame",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: p1 and every page header print 444T; p2 Frame 445T and p4 nameplate FRAME 445T. 444T vs 445T is a different foot-hole spacing, which matters for replacement and mounting. \\| B: Spec p2 Frame 445T and nameplate p4 FRAME 445T; header on every page (p1 onward) prints 444T. 444T vs 445T are different foot-hole spacings, which matters for a replacement motor.",
+       "[PDF](https://www.baldor.com/api/products/ZDVSM4406T-4/infopacket)"
+      ],
+      [
+       "30",
+       "9112",
+       "VEL11307A",
+       "register_mismatch · other",
+       "power_factor_pct",
+       "y",
+       "y",
+       "-",
+       "[A and B agree] A: The sheet prints PF 90 on p3 Power Factor (not p2), p4 nameplate PF 90 and p5 Nameplate Data PF 90 (100% load 85); the register says 96. The register value isn't on the sheet. \\| B: Sheet prints Power Factor 90 on spec p3, nameplate p4 and perf p5 (100% load 85); none shows 96, so the register value 96 is different from the sheet.",
+       "[PDF](https://www.baldor.com/api/products/VEL11307A/infopacket)"
+      ]
+     ],
+     "source": "eval/flag_precision.md"
+    }
+   ]
+  },
+  {
+   "id": "f12",
+   "title": "Why the sheet and the register differ (F12): Ember's reasons, partly checked",
+   "items": [
+    {
+     "label": "Checked",
+     "value": "the reason is right in 11 of 13 checked. Ember's reasons on the 62: register_entry_error 33, different_rating_printed 22, sheet_revision 3, unit_or_format 2, unclear 2. The other 49 explanations (23 register_entry_error, 22 different_rating_printed, 2 unit_or_format, 2 unclear) are unchecked.",
+     "sources": [
+      "eval/f12_check.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "The check",
+     "columns": [
+      "Ember's reason",
+      "checked",
+      "correct",
+      "wrong",
+      "can't tell"
+     ],
+     "rows": [
+      [
+       "register_entry_error",
+       "10 of 33",
+       "9",
+       "1",
+       "0"
+      ],
+      [
+       "sheet_revision",
+       "3 of 3",
+       "2 (one weakly)",
+       "1",
+       "0"
+      ],
+      [
+       "total",
+       "13 of 36",
+       "11",
+       "2",
+       "0"
+      ]
+     ],
+     "source": "eval/f12_check.md"
+    }
+   ]
+  },
+  {
+   "id": "revisions",
+   "title": "Revisions",
+   "items": [
+    {
+     "label": "",
+     "value": "14 sheets re-checked against last run's approved values; 2 are new document revisions, no rating changed; the one card is Ember reading the nameplate image differently, and its own explanation flags that it can't be verified.",
+     "sources": [
+      "docs/GATES.md"
+     ]
+    }
+   ],
+   "tables": []
+  },
+  {
+   "id": "baseline",
+   "title": "What a regex can and can't do (template parser vs the agent)",
+   "items": [
+    {
+     "label": "",
+     "value": "A regex can copy Baldor's own layout (95.8% vs 96.9% on dev); it can't check the sheet (0 contradictions, 0 image reads) or read another vendor's layout (9.7% vs 98.5% of printed fields on 50 cross-vendor sheets).",
+     "sources": [
+      "eval/baseline_results.md",
+      "eval/baseline_xvendor_results.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Baldor: dev and sealed, same keys and scorer",
+     "columns": [
+      "set",
+      "agent answers from",
+      "sheets",
+      "fields scored",
+      "reader",
+      "correct",
+      "missing",
+      "wrong",
+      "other",
+      "accuracy"
+     ],
+     "rows": [
+      [
+       "dev",
+       "`eval-dev-c7ac409` (agent-v4, one run)",
+       "26",
+       "381",
+       "baseline",
+       "365",
+       "3",
+       "6",
+       "7",
+       "95.8%"
+      ],
+      [
+       "dev",
+       "`eval-dev-c7ac409` (agent-v4, one run)",
+       "26",
+       "381",
+       "agent",
+       "369",
+       "0",
+       "6",
+       "6",
+       "96.9%"
+      ],
+      [
+       "sealed",
+       "`full-42060e7` (agent-v4.1, the run eval-sealed scored)",
+       "200",
+       "2817",
+       "baseline",
+       "2689",
+       "35",
+       "34",
+       "59",
+       "95.5%"
+      ],
+      [
+       "sealed",
+       "`full-42060e7` (agent-v4.1, the run eval-sealed scored)",
+       "200",
+       "2817",
+       "agent",
+       "2707",
+       "1",
+       "36",
+       "73",
+       "96.1%"
+      ]
+     ],
+     "source": "eval/baseline_results.md"
+    },
+    {
+     "caption": "What the template can't do",
+     "columns": [
+      "set",
+      "",
+      "baseline",
+      "agent"
+     ],
+     "rows": [
+      [
+       "dev",
+       "contradictions found",
+       "0",
+       "14"
+      ],
+      [
+       "dev",
+       "values read from page images",
+       "0",
+       "11"
+      ],
+      [
+       "dev",
+       "judgement calls recorded",
+       "0",
+       "3"
+      ],
+      [
+       "sealed",
+       "contradictions found",
+       "0",
+       "89"
+      ],
+      [
+       "sealed",
+       "values read from page images",
+       "0",
+       "9"
+      ],
+      [
+       "sealed",
+       "judgement calls recorded",
+       "0",
+       "11"
+      ]
+     ],
+     "source": "eval/baseline_results.md"
+    },
+    {
+     "caption": "Other vendors, same sealed keys and rules",
+     "columns": [
+      "layout",
+      "sheets",
+      "reader",
+      "printed fields correct",
+      "fields scored",
+      "correct",
+      "missing",
+      "wrong",
+      "extra",
+      "accuracy (all fields)",
+      "not printed (blank expected)"
+     ],
+     "rows": [
+      [
+       "AutomationDirect cut sheet (brands other than LS)",
+       "12",
+       "baseline",
+       "11/132 (8.3%)",
+       "180",
+       "59",
+       "108",
+       "12",
+       "1",
+       "32.8%",
+       "48/48"
+      ],
+      [
+       "AutomationDirect cut sheet (brands other than LS)",
+       "12",
+       "agent",
+       "131/132 (99.2%)",
+       "180",
+       "179",
+       "0",
+       "0",
+       "1",
+       "99.4%",
+       "48/48"
+      ],
+      [
+       "AutomationDirect cut sheet: LS Electric servo",
+       "3",
+       "baseline",
+       "0/18 (0.0%)",
+       "45",
+       "27",
+       "18",
+       "0",
+       "0",
+       "60.0%",
+       "27/27"
+      ],
+      [
+       "AutomationDirect cut sheet: LS Electric servo",
+       "3",
+       "agent",
+       "16/18 (88.9%)",
+       "45",
+       "43",
+       "2",
+       "0",
+       "0",
+       "95.6%",
+       "27/27"
+      ],
+      [
+       "WEG data sheet",
+       "27",
+       "baseline",
+       "53/394 (13.5%)",
+       "405",
+       "64",
+       "314",
+       "27",
+       "0",
+       "15.8%",
+       "11/11"
+      ],
+      [
+       "WEG data sheet",
+       "27",
+       "agent",
+       "388/394 (98.5%)",
+       "405",
+       "398",
+       "0",
+       "1",
+       "6",
+       "98.3%",
+       "10/11"
+      ],
+      [
+       "TECO submittal",
+       "8",
+       "baseline",
+       "0/119 (0.0%)",
+       "120",
+       "1",
+       "113",
+       "6",
+       "0",
+       "0.8%",
+       "1/1"
+      ],
+      [
+       "TECO submittal",
+       "8",
+       "agent",
+       "118/119 (99.2%)",
+       "120",
+       "119",
+       "0",
+       "1",
+       "0",
+       "99.2%",
+       "1/1"
+      ],
+      [
+       "all keyed sheets",
+       "50",
+       "baseline",
+       "64/663 (9.7%)",
+       "750",
+       "151",
+       "553",
+       "45",
+       "1",
+       "20.1%",
+       "87/87"
+      ],
+      [
+       "all keyed sheets",
+       "50",
+       "agent",
+       "653/663 (98.5%)",
+       "750",
+       "739",
+       "2",
+       "2",
+       "7",
+       "98.5%",
+       "86/87"
+      ]
+     ],
+     "source": "eval/baseline_xvendor_results.md"
+    },
+    {
+     "caption": "CCPX18346T, field by field",
+     "columns": [
+      "field",
+      "template parser",
+      "verdict",
+      "agent",
+      "verdict"
+     ],
+     "rows": [
+      [
+       "catalog_number",
+       "CCPX18346T",
+       "ok",
+       "CCPX18346T",
+       "ok"
+      ],
+      [
+       "rated_power_hp",
+       "2.000 HP @ 50 HZ / 3.000 HP @ 60 HZ",
+       "ok",
+       "3//2",
+       "ok"
+      ],
+      [
+       "voltage_v",
+       "230.0 V @ 60 HZ / 190.0 V @ 50 HZ / 460.0 V @ 60 HZ / 380.0 V @ 50 HZ",
+       "ok",
+       "230/460//190/380",
+       "ok"
+      ],
+      [
+       "frequency_hz",
+       "50.00 Hz / 60.00 Hz",
+       "ok",
+       "60//50",
+       "ok"
+      ],
+      [
+       "full_load_current_a",
+       "8.200 A @ 230.0 V / 7.000 A @ 190.0 V / 4.100 A @ 460.0 V / 3.500 A @ 380.0 V",
+       "ok",
+       "8.2/4.1//7/3.5",
+       "ok"
+      ],
+      [
+       "rated_speed_rpm",
+       "1755 rpm",
+       "ok",
+       "1755//1465",
+       "extra_in_doc"
+      ],
+      [
+       "number_of_poles",
+       "4",
+       "ok",
+       "4",
+       "ok"
+      ],
+      [
+       "frame",
+       "182TC",
+       "ok",
+       "182TC",
+       "ok"
+      ],
+      [
+       "enclosure",
+       "XPFC",
+       "wrong",
+       "XPFC",
+       "wrong"
+      ],
+      [
+       "efficiency_full_load_pct",
+       "89.5 %",
+       "ok",
+       "89.5",
+       "ok"
+      ],
+      [
+       "insulation_class",
+       "F",
+       "ok",
+       "F",
+       "ok"
+      ],
+      [
+       "service_factor",
+       "1.00",
+       "ok",
+       "1.00",
+       "ok"
+      ],
+      [
+       "power_factor_pct",
+       "77",
+       "ok",
+       "77",
+       "ok"
+      ],
+      [
+       "phase",
+       "3",
+       "ok",
+       "3",
+       "ok"
+      ],
+      [
+       "nema_design_code",
+       "B",
+       "ok",
+       "B",
+       "ok"
+      ]
+     ],
+     "source": "eval/baseline/CCPX18346T.json"
+    },
+    {
+     "caption": "00218ET3E56CFL-S, field by field",
+     "columns": [
+      "field",
+      "key",
+      "template parser",
+      "verdict",
+      "agent",
+      "verdict"
+     ],
+     "rows": [
+      [
+       "catalog_number",
+       "00218ET3E56CFL-S",
+       "(blank)",
+       "missing",
+       "00218ET3E56CFL-S",
+       "ok"
+      ],
+      [
+       "rated_power_hp",
+       "2 HP",
+       "(blank)",
+       "missing",
+       "2 HP",
+       "ok"
+      ],
+      [
+       "voltage_v",
+       "230 V ; 460 V",
+       "(blank)",
+       "missing",
+       "230/460 V",
+       "ok"
+      ],
+      [
+       "frequency_hz",
+       "60 Hz",
+       ": 60 Hz",
+       "ok",
+       "60 Hz",
+       "ok"
+      ],
+      [
+       "full_load_current_a",
+       "5.44 A ; 2.72 A",
+       "(blank)",
+       "missing",
+       "5.44/2.72 A",
+       "ok"
+      ],
+      [
+       "rated_speed_rpm",
+       "1745 rpm",
+       "(blank)",
+       "missing",
+       "1745 rpm",
+       "ok"
+      ],
+      [
+       "number_of_poles",
+       "4",
+       "(blank)",
+       "missing",
+       "4",
+       "ok"
+      ],
+      [
+       "frame",
+       "56C",
+       ": 56C",
+       "ok",
+       "56C",
+       "ok"
+      ],
+      [
+       "enclosure",
+       "TEFC",
+       "(blank)",
+       "missing",
+       "TEFC",
+       "ok"
+      ],
+      [
+       "efficiency_full_load_pct",
+       "86.5 %",
+       "(blank)",
+       "missing",
+       "86.5",
+       "ok"
+      ],
+      [
+       "insulation_class",
+       "F",
+       "(blank)",
+       "missing",
+       "F",
+       "ok"
+      ],
+      [
+       "service_factor",
+       "1.15",
+       "(blank)",
+       "missing",
+       "1.15",
+       "ok"
+      ],
+      [
+       "power_factor_pct",
+       "80",
+       "0.35",
+       "wrong",
+       "80",
+       "ok"
+      ],
+      [
+       "phase",
+       "3",
+       "(blank)",
+       "missing",
+       "3",
+       "ok"
+      ],
+      [
+       "nema_design_code",
+       "B",
+       "(blank)",
+       "missing",
+       "B",
+       "ok"
+      ]
+     ],
+     "source": "eval/baseline/xvendor/weg__00218ET3E56CFL-S.json"
+    }
+   ]
+  },
+  {
+   "id": "xvendor",
+   "title": "Other vendors: AutomationDirect, WEG, TECO",
+   "items": [
+    {
+     "label": "Accuracy",
+     "value": "739 of 750 fields (98.5%; printed fields 653/663 (98.5%)) on 50 sheets keyed by two independent agents",
+     "sources": [
+      "eval/xvendor_results.md"
+     ]
+    },
+    {
+     "label": "Contradictions",
+     "value": "Contradictions found by the keyers vs flagged by Ember: 0/4.",
+     "sources": [
+      "eval/xvendor_contradictions.md"
+     ]
+    },
+    {
+     "label": "TECO intake",
+     "value": "TECO submittals: 43 of 52 ran without error; every TECO error is an XP (explosion-proof) submittal (GATES Nov 30). Keyed sheets in error: none.",
+     "sources": [
+      "eval/xvendor_results.md"
+     ]
+    },
+    {
+     "label": "Keys",
+     "value": "Keys written independently by two Claude agents (not Ember; fresh context, PDFs only, no Ember output, blind to each other), both following KEYING_RULES.md; every difference between them was formatting (750/750 fields equal under the scoring rules; 729/750 with units ignored, 21 notation differences settled by rule; on WEG 00218ET3EBM56CFL-S keying rule (2) also cut 6 fields both keyers agreed on to the 60 Hz column; disagreements.md); 5 sheets the keyers agreed on under the scoring rules audited by a third agent, 0 errors (audit.json, 75 fields).",
+     "sources": [
+      "eval/xvendor_results.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Keyed sheets per layout",
+     "columns": [
+      "layout",
+      "sheets",
+      "fields scored",
+      "correct",
+      "missing",
+      "wrong",
+      "extra",
+      "accuracy",
+      "printed fields",
+      "not printed (blank expected)",
+      "cost/sheet",
+      "page-image calls",
+      "queued flags"
+     ],
+     "rows": [
+      [
+       "AutomationDirect cut sheet (brands other than LS)",
+       "12",
+       "180",
+       "179",
+       "0",
+       "0",
+       "1",
+       "99.4%",
+       "131/132 (99.2%)",
+       "48/48",
+       "$0.00079",
+       "0",
+       "0"
+      ],
+      [
+       "AutomationDirect cut sheet: LS Electric servo",
+       "3",
+       "45",
+       "43",
+       "2",
+       "0",
+       "0",
+       "95.6%",
+       "16/18 (88.9%)",
+       "27/27",
+       "$0.00055",
+       "0",
+       "0"
+      ],
+      [
+       "WEG data sheet",
+       "27",
+       "405",
+       "398",
+       "0",
+       "1",
+       "6",
+       "98.3%",
+       "388/394 (98.5%)",
+       "10/11",
+       "$0.00097",
+       "0",
+       "check_fail 5"
+      ],
+      [
+       "TECO submittal",
+       "8",
+       "120",
+       "119",
+       "0",
+       "1",
+       "0",
+       "99.2%",
+       "118/119 (99.2%)",
+       "1/1",
+       "$0.00248",
+       "4",
+       "check_fail 5"
+      ]
+     ],
+     "source": "eval/xvendor_results.md"
+    }
+   ]
+  },
+  {
+   "id": "limits",
+   "title": "Honest limits",
+   "items": [
+    {
+     "label": "",
+     "value": "On other vendors Ember read the values correctly but flagged 0 of 4 sheet contradictions the keyers found (each second value was only in a page image Ember didn't open).",
+     "sources": [
+      "eval/xvendor_contradictions.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "14 of the 24 queued check_fail flags on other vendors are 1/3 or 1/2 HP motors that our frozen physics check reads as 1 HP: false flags from the checker.",
+     "sources": [
+      "eval/xvendor_contradictions.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "One main vendor: the full run is Baldor only; the cross-vendor set is 50 keyed sheets.",
+     "sources": [
+      "eval/xvendor_results.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "The frozen intake read 43 of 52 TECO submittals; every failure is an explosion-proof (XP) submittal.",
+     "sources": [
+      "eval/xvendor_results.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "The physics check can't catch a power factor / efficiency swap (0/23 caught among Phase 0's planted errors).",
+     "sources": [
+      "docs/GATES.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "Small samples: 8 keyed TECO sheets; 14 DC motors in the sealed set (55 fields, 90.9%).",
+     "sources": [
+      "eval/xvendor_results.md",
+      "eval/sealed_results.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "The register the sheets are compared with is our own answer keys (26 dev motors, plus the 200 sealed motors after the sealed lock), not a customer's register.",
+     "sources": [
+      "docs/GATES.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "Ember's explanations can misstate the method: on CD1803R it said \"AC formula\" while the DC branch ran.",
+     "sources": [
+      "docs/GATES.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "The CXT31004T-5 frame difference (405TC vs 405TSC) was not flagged in any agent-v4 run.",
+     "sources": [
+      "eval/dev_variance_agent-v4.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "One full run: the sealed and full-run numbers come from full-42060e7 alone; run-to-run variance was measured on the dev set only (3 runs).",
+     "sources": [
+      "eval/sealed_results.md",
+      "eval/dev_variance_agent-v4.md"
+     ]
+    },
+    {
+     "label": "",
+     "value": "F12: the reason is right in 11 of 13 checked; The other 49 explanations (23 register_entry_error, 22 different_rating_printed, 2 unit_or_format, 2 unclear) are unchecked.",
+     "sources": [
+      "eval/f12_check.md"
+     ]
+    }
+   ],
+   "tables": []
+  }
+ ],
+ "sources": [
+  {
+   "path": "CLAUDE.md",
+   "sha256": "c8d4da65e458e69e600a0a0b92648f0d3deab7473046ddab686729f859d574bd"
+  },
+  {
+   "path": "docs/GATES.md",
+   "sha256": "4725ba84f42cf63624ae3eeff6e1fbac34dad73e3d9bdbf9446750e10d83a86f"
+  },
+  {
+   "path": "eval/baseline/CCPX18346T.json",
+   "sha256": "64326a7207adb8ec0808c1a8acf051d0c5913b265e10546c881c31d1fb25f043"
+  },
+  {
+   "path": "eval/baseline/xvendor/weg__00218ET3E56CFL-S.json",
+   "sha256": "86f4501a181ec037e6f5b92b0703b724d98c79c6bde8a5edab040c44b0183706"
+  },
+  {
+   "path": "eval/baseline_results.md",
+   "sha256": "ea9dfb43321ad8d1febd7c6f70eb6dca8d50859c8741dc585f3b22b0752496ff"
+  },
+  {
+   "path": "eval/baseline_xvendor_results.md",
+   "sha256": "3450ededc80eef59e877465c51f525d8f01ad220988c8f7075bac6dccab3623f"
+  },
+  {
+   "path": "eval/dev_variance_agent-v4.md",
+   "sha256": "9f7e2483707f21fcabfd5322f51c3c908b10f43045286391bf87f6207077cea0"
+  },
+  {
+   "path": "eval/f12_check.md",
+   "sha256": "47c3320a1bb6ae48dac6027fade93f91823d1a903387d60ee10c58ed8371f2ec"
+  },
+  {
+   "path": "eval/flag_precision.md",
+   "sha256": "3a6db1774c3818c7181b7c3ba690c46f0793c1d5818da302dd95292c77469f93"
+  },
+  {
+   "path": "eval/sealed_results.md",
+   "sha256": "74908db35f97cf7514e055b6062ae66a2f550c4b8534c79980d2aa5822faff60"
+  },
+  {
+   "path": "eval/xvendor_contradictions.md",
+   "sha256": "41be118700ddbafbea18b1abc7e17027d17e3824376f8b171d829713b71450bd"
+  },
+  {
+   "path": "eval/xvendor_results.md",
+   "sha256": "07e8070fd9cc6e2083550bfe3a54741a826c051550fe5baf0ea4d6858c6c165f"
+  },
+  {
+   "path": "web/public/replay/run.json",
+   "sha256": "c8bfce843e23a4d0016cb9624ab861729c2807738ba3555e0e4eaea00d0cb523"
+  }
+ ]
+}

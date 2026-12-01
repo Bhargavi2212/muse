@@ -1,8 +1,9 @@
-// 07 §7 routes: /start /run/:id /queue /sheet/:id /export (/evidence comes in Phase 4, no placeholder).
+// 07 §7 routes: /start /run/:id /queue /sheet/:id /export /evidence (Phase 4 U8).
 // Each screen is added here by the unit that builds it (Phase 3 U7-U10).
 import type { RouteObject } from 'react-router';
 
 import { App } from './App';
+import { Evidence } from './screens/Evidence';
 import { Export } from './screens/Export';
 import { LiveRun, RunRedirect } from './screens/LiveRun';
 import { NotFound } from './screens/NotFound';
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: 'queue', element: <ReviewQueue /> },
       { path: 'sheet/:sheetId', element: <SheetDetail /> },
       { path: 'export', element: <Export /> },
+      { path: 'evidence', element: <Evidence /> },
       { path: '*', element: <NotFound /> },
     ],
   },

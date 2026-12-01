@@ -328,6 +328,23 @@ def eval_xvendor_command(
     _run_command("eval-xvendor", go)
 
 
+@app.command("evidence-export")
+def evidence_export_command() -> None:
+    """Write web/public/replay/evidence.json (= GET /evidence) from the committed eval files. $0."""
+    from backlog import evidence
+
+    settings = config.get_settings()
+
+    def go() -> int:
+        out = settings.repo_root / "web" / "public" / "replay" / "evidence.json"
+        data = evidence.build(settings.repo_root)
+        out.write_text(data.model_dump_json(indent=1) + "\n", encoding="utf-8")
+        typer.echo(f"written {out} ({len(data.sections)} sections, {len(data.sources)} source files)")
+        return 0
+
+    _run_command("evidence-export", go)
+
+
 @app.command("baseline-xvendor")
 def baseline_xvendor_command(
     run: str = typer.Option(..., "--run", help="The cross-vendor run eval-xvendor scored."),
