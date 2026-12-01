@@ -1,0 +1,212 @@
+[
+ {
+  "n": 1,
+  "flag_id": 821,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p2 Current @ Voltage prints 4.200 A @ 208 V and 4.400 A @ 230 V (2.200 A @ 460 V); 208 V current is lower than 230 V current, so the check really fails as printed. Matters for overload setting on 208 V supply."
+ },
+ {
+  "n": 2,
+  "flag_id": 1109,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Spec p2, nameplate p4 and perf p5/p6 all say XPFC; p7 drawing title reads 'HOR X36DC 182-4CZ TEFC FACE MTD UL CLI-GP D,CLII GP F&G' with footer 'XPFC RG 182-184CZ XP D'. The drawing describes an explosion-proof fan-cooled (TEFC-construction) motor, so TEFC there is the cooling style, not a conflicting enclosure."
+ },
+ {
+  "n": 3,
+  "flag_id": 1340,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Header p1/p2 prints 3475RPM; nameplate p5 R.P.M. 3500 and spec p3 Speed 3500 rpm. Real header vs nameplate difference, but only 25 rpm on a header string."
+ },
+ {
+  "n": 4,
+  "flag_id": 1875,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec p3 Speed 1770 rpm and perf p5 R.P.M. 1770, but header and the nameplate on p4 both print 1775 (Ember missed that the p4 nameplate itself says 1775). 5 rpm, harmless."
+ },
+ {
+  "n": 5,
+  "flag_id": 1902,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Spec p2 Design Code B; nameplate p4 DES A and perf p5 NEMA Design Code A. Two of three sources say A, so Ember's kept value B is the minority; design code affects starting characteristics and replacement selection."
+ },
+ {
+  "n": 6,
+  "flag_id": 2170,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Perf p5 Nameplate Data prints 'NEMA Nom. Eff. 0' and 'Power Factor 0' as blank placeholders (nameplate p4 has those fields empty; single-phase motor); load table 100% eff 66.5. The 0 is not a real competing value."
+ },
+ {
+  "n": 7,
+  "flag_id": 2251,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec Speed 1730 rpm is on p3 (not p2) and nameplate p4 RPM 1730; perf p6 (Preliminary Data Sheet) R.P.M. 1725. Real 5 rpm difference, harmless."
+ },
+ {
+  "n": 8,
+  "flag_id": 2677,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Nameplate p4 NEMA NOM. EFF 72 and spec p2 72.0 %; perf p5 NEMA Nom. Eff. 70. The perf page is for a different winding/type (35WGS318, 3528L vs elec spec 35WGG414, motor type X3526L), so the sheet's perf data may not match this motor."
+ },
+ {
+  "n": 9,
+  "flag_id": 3119,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Spec p3/part detail p2 give 2 poles, nameplate p5 3450 rpm. Perf p7 does not print a pole count; it shows 1760 rpm, 230/460 V, winding 35WGG004/type 3520M, which is a different (4-pole, 230/460 V) motor than this 575 V catalog. '4 poles' is Ember's inference, not printed. The wrong perf page itself is worth noting separately."
+ },
+ {
+  "n": 10,
+  "flag_id": 3186,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Header p1-p10 prints 3505RPM; spec p3 Speed 3490 rpm and nameplate p6 RPM 3490. Header vs nameplate, 15 rpm, harmless."
+ },
+ {
+  "n": 11,
+  "flag_id": 3621,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Nameplate p4 SF 1.5; spec Service Factor 1.15 is on p3 (not p2). Perf p5 (different winding 35WGG965) shows S.F. 1.00. Service factor affects loading/overload decisions."
+ },
+ {
+  "n": 12,
+  "flag_id": 4582,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Spec p2 Design Code A and nameplate p5 DES A; perf p7 NEMA Design Code B. Design code conflict printed on sheet."
+ },
+ {
+  "n": 13,
+  "flag_id": 4610,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec Power Factor 79 is on p3 (not p2); nameplate p4 PF 77 and perf p5 PF 77 (100% load 77). 2-point PF difference, unlikely to change a decision."
+ },
+ {
+  "n": 14,
+  "flag_id": 4835,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Spec p2 and nameplate p4 Enclosure OPSB; perf p6 header Enclosure OPEN. OPSB is an open enclosure type, so the generic 'OPEN' on the perf header doesn't conflict with it."
+ },
+ {
+  "n": 15,
+  "flag_id": 4861,
+  "real": "y",
+  "worth_review": "n",
+  "note": "PF 67 (spec p3, nameplate p4), eff 82.5 (p2, nameplate p4), 3.0/1.5 A at 230/460 V (p2): sqrt3*230*3*0.67*0.825 = 661 W vs 746 W, ratio 1.13, just over the 1.12 limit. Near-threshold rounding failure. (Perf p5 separately prints PF 1 at 75-150% load and Nom.Eff 0.)"
+ },
+ {
+  "n": 16,
+  "flag_id": 5777,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Spec p2 and nameplate p5 ENCL ODP; perf pages p6 and p8 header Enclosure OPEN. ODP is an open enclosure, so OPEN is just the generic class, not a conflict."
+ },
+ {
+  "n": 17,
+  "flag_id": 5944,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec Speed 1770 rpm is on p3 (not p2); p4 nameplate page is blank (image only); perf p5 R.P.M. 1760. Ember's 'page 5 Nameplate Data' is the perf page. 10 rpm difference; note the perf page is for a different winding/type (35WGM493 / 3526M vs 35WGL955 / 3524M), FLA 4.4/2.2 vs spec 4.6/2.3."
+ },
+ {
+  "n": 18,
+  "flag_id": 6023,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Both currents are at 460 V: 150 A base at 60 Hz and 140 A max at 90 Hz (nameplate p4, spec p2, perf p5). The current-vs-voltage check does not apply; 90 Hz is a legitimate VFD max rating."
+ },
+ {
+  "n": 19,
+  "flag_id": 6422,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec p2 really prints 'Enclosure 56' and 'Frame TEFC' (labels swapped); header p1, nameplate p5 FRAME 56 and ENCL TEFC, perf p7 Enclosure TEFC. Sheet disagrees with itself, but the swap is obvious and Ember's kept value 56 matches the nameplate."
+ },
+ {
+  "n": 20,
+  "flag_id": 6544,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Perf p6 and p8 Nameplate Data print 'NEMA Nom. Eff. 0 / Power Factor 0' as placeholders (nameplate p4 field blank). Not a real competing value. Note: 71.4 is the low-speed (0.89 HP) 100% efficiency on p8; high-speed (2 HP) p6 gives 78.1."
+ },
+ {
+  "n": 21,
+  "flag_id": 6711,
+  "real": "n",
+  "worth_review": "n",
+  "note": "Perf p6 and p8 print 'NEMA Nom. Eff. 0' placeholders (nameplate p4 field blank); load tables give 87 (7.5 HP, p6) and 82.8 (1.9 HP, p8). Placeholder zero, not a conflicting value."
+ },
+ {
+  "n": 22,
+  "flag_id": 7068,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Nameplate AMPS 227 is printed on p5 (p4 holds only a grease plate); spec p2 Current 224.000 A @ 460 V and HV FLA 224.0. About 1.3% difference, unlikely to change overload settings. (Nameplate p5 also shows INSUL.CLASS F vs spec H, PF 85 vs 87.)"
+ },
+ {
+  "n": 23,
+  "flag_id": 7077,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Nameplate INSUL.CLASS F is on p5 (p4 holds only a grease plate); spec p2 Insulation Class H. Insulation class matters for rewind/inverter-duty and thermal decisions."
+ },
+ {
+  "n": 24,
+  "flag_id": 7435,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec p2, header and nameplate p4 ENCL ODTF; perf p5 header Enclosure OPSB. Two different specific open-enclosure codes really printed; both open types, so limited practical impact."
+ },
+ {
+  "n": 25,
+  "flag_id": 7610,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec Power Factor 74 is on p3 and nameplate p4 PF 74; perf p5 Nameplate Data PF 77 and 100% load 77. 3-point PF difference, harmless."
+ },
+ {
+  "n": 26,
+  "flag_id": 7920,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Spec Power Factor 70 is on p3 (not p2) and the actual nameplate p4 P.F. 70; only perf p5 Nameplate Data says 65 (load table 100% = 69). Ember kept 65 calling it the nameplate value, but the real nameplate says 70, so the chosen value is the outlier."
+ },
+ {
+  "n": 27,
+  "flag_id": 8075,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Spec Speed 2895 rpm is on p3; nameplate p4 R.P.M. 2895; perf p5 R.P.M. 2850 (but its 100% load speed is 2897.9). 45 rpm on a 2-pole single-phase motor, harmless."
+ },
+ {
+  "n": 28,
+  "flag_id": 8452,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Nameplate p4 SER.F. 1.15 and spec Service Factor 1.15 on p3 (not p2); perf p5 Service Factor (S.F.) 1.25 (S.F. Amps 8.9). Service factor conflict affects allowable loading."
+ },
+ {
+  "n": 29,
+  "flag_id": 8875,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Spec p2 Frame 445T and nameplate p4 FRAME 445T; header on every page (p1 onward) prints 444T. 444T vs 445T are different foot-hole spacings, which matters for a replacement motor."
+ },
+ {
+  "n": 30,
+  "flag_id": 9112,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Sheet prints Power Factor 90 on spec p3, nameplate p4 and perf p5 (100% load 85); none shows 96, so the register value 96 is different from the sheet."
+ }
+]

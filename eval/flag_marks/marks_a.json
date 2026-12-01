@@ -1,0 +1,212 @@
+[
+ {
+  "n": 1,
+  "flag_id": 821,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p2 Current @ Voltage prints 4.400 A @ 230 V, 4.200 A @ 208 V, 2.200 A @ 460 V, so the 208 V current really is below the 230 V current. That matters for overload setting at 208 V."
+ },
+ {
+  "n": 2,
+  "flag_id": 1109,
+  "real": "y",
+  "worth_review": "y",
+  "note": "XPFC on p1, p2 Enclosure, p4 nameplate ENCL, p5 and p6; the p7 drawing title block reads 'HOR X36DC 182-4CZ TEFC FACE MTD UL CLI-GP D,CLII GP F&G'. It is explosion-proof, so TEFC in the drawing could mislead hazardous-area use."
+ },
+ {
+  "n": 3,
+  "flag_id": 1340,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p1 header prints 3475RPM; p3 Speed 3500 rpm and p5 nameplate R.P.M. 3500. 25 rpm header rounding."
+ },
+ {
+  "n": 4,
+  "flag_id": 1875,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Header (p1, every page) and the p4 nameplate RPM print 1775; p3 Speed and p5 perf R.P.M. print 1770. Ember missed that the p4 nameplate itself says 1775 and cited spec Speed on p2 (it is on p3). 5 rpm, harmless."
+ },
+ {
+  "n": 5,
+  "flag_id": 1902,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p2 Design Code B; p4 nameplate DES A and p5 perf NEMA Design Code A. A design-letter conflict affects starting current and choosing a replacement."
+ },
+ {
+  "n": 6,
+  "flag_id": 2170,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p5 Nameplate Data prints NEMA Nom. Eff. 0 and Power Factor 0 (p4 nameplate eff blank); p5 100% load Efficiency 66.5. The 0 is a placeholder on a 1-ph motor."
+ },
+ {
+  "n": 7,
+  "flag_id": 2251,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p2 header and p3 Speed 1730 rpm, p4 nameplate RPM 1730; p6 preliminary perf sheet R.P.M. 1725 (100% load speed 1731). 5 rpm."
+ },
+ {
+  "n": 8,
+  "flag_id": 2677,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p2 Efficiency 72.0 % and p4 nameplate NEMA NOM. EFF 72; p5 perf Nameplate Data NEMA Nom. Eff. 70. The p5 record is for type 3528L, winding 35WGS318, not X3526L/35WGG414. A 2-point nominal-efficiency gap matters for efficiency compliance."
+ },
+ {
+  "n": 9,
+  "flag_id": 3119,
+  "real": "n",
+  "worth_review": "n",
+  "note": "No page prints 4 poles: p2 Poles 02, p3 Number of Poles 2, p5 nameplate RPM 3450. The '4' is Ember's inference from the p7 perf record, which is for a different motor (winding 35WGG004, type 3520M, 230/460 V, 1760 rpm). That wrong perf page is a real problem, but this flag isn't."
+ },
+ {
+  "n": 10,
+  "flag_id": 3186,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p1 and every page header print 3505RPM; p3 Speed 3490 rpm and p6 nameplate RPM 3490. 15 rpm header difference."
+ },
+ {
+  "n": 11,
+  "flag_id": 3621,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p4 nameplate prints SF 1.5; Service Factor 1.15 is on p3, not p2 as Ember says; the p5 performance sheet prints S.F. 1.00. Three different service factors, which matters for overload setting."
+ },
+ {
+  "n": 12,
+  "flag_id": 4582,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p2 Design Code A and p5 nameplate DES A; p7 perf Nameplate Data NEMA Design Code B."
+ },
+ {
+  "n": 13,
+  "flag_id": 4610,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Power Factor 79 is on p3, not p2 (it matches the p5 S.F.-column PF 79); p4 nameplate PF 77 and p5 Nameplate Data PF 77. A 2-point PF gap."
+ },
+ {
+  "n": 14,
+  "flag_id": 4835,
+  "real": "n",
+  "worth_review": "n",
+  "note": "p2 Enclosure OPSB, p4 nameplate ENCL OPSB; p6 preliminary perf header Enclosure: OPEN. OPEN is the generic class that OPSB belongs to, so this is not a real conflict."
+ },
+ {
+  "n": 15,
+  "flag_id": 4861,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Printed values: p2 3.000 A @ 230 V, 1.500 A @ 460 V, Efficiency 82.5 %; Power Factor 67 is on p3. sqrt3*230*3*0.67*0.825 = 661 W vs 746 W, ratio 1.13, just over the 1.12 limit. Near-threshold rounding."
+ },
+ {
+  "n": 16,
+  "flag_id": 5777,
+  "real": "n",
+  "worth_review": "n",
+  "note": "p2 Enclosure ODP, p5 nameplate ENCL ODP; p6 and p8 perf headers say Enclosure: OPEN. ODP is an open enclosure, so the generic header doesn't conflict."
+ },
+ {
+  "n": 17,
+  "flag_id": 5944,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Speed 1770 rpm is on p3 (p2 is only the header); p4 nameplate is blank; p5 perf R.P.M. 1760. The p5 record is for type 3526M, winding 35WGM493, vs 3524M/35WGL955 in the spec, so Ember kept 1760 from a mismatched record. 10 rpm."
+ },
+ {
+  "n": 18,
+  "flag_id": 6023,
+  "real": "n",
+  "worth_review": "n",
+  "note": "p2 and p4 print 150 A at 60 Hz and 140 A at 90 Hz, both at 460 V (p5 confirms base and max speed). The currents differ by frequency, not voltage, so the check doesn't apply."
+ },
+ {
+  "n": 19,
+  "flag_id": 6422,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p2 spec table prints 'Enclosure | 56' and 'Frame | TEFC' (swapped); p1 header ', 56', p5 nameplate FRAME 56, p7 perf Enclosure TEFC. TEFC is obviously not a frame, so the kept 56 is safe."
+ },
+ {
+  "n": 20,
+  "flag_id": 6544,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p8 low-speed perf prints NEMA Nom. Eff. 0 (also 0 on p6; p4 nameplate blank); p8 100% Efficiency 71.4. Placeholder zero. Ember kept only the low-speed value: high speed (p6) is 78.1."
+ },
+ {
+  "n": 21,
+  "flag_id": 6711,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p6 and p8 Nameplate Data print NEMA Nom. Eff. 0 (p4 nameplate blank); 100% load efficiency is 87 (7.5 HP, p6) and 82.8 (1.9 HP, p8). Placeholder zero; Ember gave both speeds."
+ },
+ {
+  "n": 22,
+  "flag_id": 7068,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Nameplate AMPS 227 is on p5, not p4 (p4 only shows grease); p2 Current 224.000 A @ 460 V. A 1.3% gap. The p5 nameplate also differs elsewhere (PF 85 vs 87, class F vs H, code J vs H)."
+ },
+ {
+  "n": 23,
+  "flag_id": 7077,
+  "real": "y",
+  "worth_review": "y",
+  "note": "Nameplate INSUL.CLASS F is on p5, not p4 (p4 is only a grease plate); p2 Insulation Class H. The insulation class matters for rewinds and inverter duty. The p5 nameplate also prints FRAME 449T vs p2 447T."
+ },
+ {
+  "n": 24,
+  "flag_id": 7435,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p1/p2 header and p2 Enclosure ODTF, p4 nameplate ENCL ODTF; p5 perf header Enclosure: OPSB. These are two different specific enclosures, which affects replacement matching."
+ },
+ {
+  "n": 25,
+  "flag_id": 7610,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p3 Power Factor 74, p4 nameplate PF 74; p5 Nameplate Data PF 77 and 100% load PF 77. A 3-point PF gap."
+ },
+ {
+  "n": 26,
+  "flag_id": 7920,
+  "real": "y",
+  "worth_review": "n",
+  "note": "p5 perf Nameplate Data PF 65 (100% load PF 69); p3 Power Factor 70 and the real p4 nameplate P.F. 70. Ember's 'nameplate value kept' is wrong: it kept the perf-sheet 65 over the actual nameplate's 70."
+ },
+ {
+  "n": 27,
+  "flag_id": 8075,
+  "real": "y",
+  "worth_review": "n",
+  "note": "Header 2895RPM, p3 Speed 2895 rpm, p4 nameplate 2895; p5 perf Nameplate Data R.P.M. 2850 (its own 100% load speed is 2897.9). Ember cited p2 for the spec speed; it is on p3. 45 rpm."
+ },
+ {
+  "n": 28,
+  "flag_id": 8452,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p3 Service Factor 1.15, p4 nameplate SER.F. 1.15; p5 perf Nameplate Data S.F. 1.25. The SF conflict matters for overload/SF-amps decisions."
+ },
+ {
+  "n": 29,
+  "flag_id": 8875,
+  "real": "y",
+  "worth_review": "y",
+  "note": "p1 and every page header print 444T; p2 Frame 445T and p4 nameplate FRAME 445T. 444T vs 445T is a different foot-hole spacing, which matters for replacement and mounting."
+ },
+ {
+  "n": 30,
+  "flag_id": 9112,
+  "real": "y",
+  "worth_review": "y",
+  "note": "The sheet prints PF 90 on p3 Power Factor (not p2), p4 nameplate PF 90 and p5 Nameplate Data PF 90 (100% load 85); the register says 96. The register value isn't on the sheet."
+ }
+]
