@@ -10,7 +10,7 @@ These SHA-256 hashes were computed on Nov 26, 2026 (21:18 UTC), before any Muse 
 
 ## Rules
 - The 200-key set is scored **once**, with the frozen pipeline. Failures stay in the results.
-- Only `backlog eval-sealed` reads the sealed key file (kept outside this repo until the lock). It checks both hashes above, scores the full run's saved outputs once, writes `eval/sealed.lock`, and refuses to run if the lock exists. After the lock, `backlog register-load --sealed` may also read it.
+- Only `backlog eval-sealed` reads the sealed key file (kept outside this repo until the lock). It checks both hashes above, scores the full run's saved outputs once, writes `eval/sealed.lock`, and refuses to run if the lock exists. After the lock, `backlog register-load --sealed` may also read it, and `backlog baseline` reads the committed copy `eval/eval_keys_200.json` through `eval_sealed.committed_keys_after_lock` (both hashes checked, only for the run the lock names; Bhargavi, Nov 30).
 - After the lock, the key file is committed here as `eval/eval_keys_200.json`, so anyone can check its SHA-256 against this seal.
 - This file was first committed in `40c9059`, before any scored run. Later commits change wording only, never the hashes.
 

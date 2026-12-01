@@ -140,7 +140,7 @@ Every scene is a real sheet from the run, not staged.
 3. **Contradiction (28 s):** CCPX18346T: nameplate XPFC, performance page and vendor database TEFC; page beside it; the pattern count across the catalog.
 4. **Ember looks (25 s):** ECS100T2H5EF4: the text has no ratings; Ember asks for page 4, reads the nameplate drawing, then runs the physics check on what it read.
 5. **Ember decides (15 s):** 1800 rpm fails as "synchronous speed"; Ember reads "PERMANENT MAGNET MOTOR" on the sheet and keeps it, with the reason.
-6. **Not a regex (15 s):** the baseline template parser on CCPX18346T picks one enclosure with no doubt; on a WEG sheet it gets nothing. The agent shows Page A vs Page B, and reads the WEG sheet. Results per layout on screen.
+6. **What a regex can and can't do (15 s):** A regex can copy Baldor's own layout (95.8% vs 96.9% on dev); it can't check the sheet (0 contradictions, 0 image reads) or read another vendor's layout (cross-vendor, after U6). On CCPX18346T the template takes the first enclosure and never sees the TEFC header; the agent shows Page A vs Page B. Results per layout on screen; no claim that the agent beats the baseline on Baldor accuracy (Bhargavi, Nov 30).
 7. **Review, export, into the CMMS (35 s):** clear two queue items; export the Maximo CSV; Ember (computer use) enters the checked values into a real CMMS screen, trace beside it.
 8. **Numbers (20 s):** sealed-eval accuracy, cross-vendor accuracy per layout, flags found, flag precision, total cost, cost per 1,000 sheets (no assumption needed; a per-plant figure only with a sourced motor count). (Total ≈ 175 s.)
 

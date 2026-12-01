@@ -69,7 +69,7 @@ A top strip + a live feed. Not a dashboard grid.
 ### 4.6 Evidence (for judges; demo scene 7)
 - Sealed eval: strict accuracy, coverage, per-field table; SHA-256 of the key file + link to the first commit that contains it.
 - Flags found in the full run, by type; flag precision on the 30-flag hand-checked sample, each with page links.
-- Baseline (template parser) vs agent on the same sets, and **side by side per field on CCPX18346T and the chosen WEG sheet** (from `eval/baseline/<code>.json`, demo scene 6).
+- Baseline (template parser) vs agent on the same sets, and **side by side per field on CCPX18346T and the chosen WEG sheet** (from `eval/baseline/<code>.json`, demo scene 6). Heading line, as measured: "A regex can copy Baldor's own layout (95.8% vs 96.9% on dev); it can't check the sheet (0 contradictions, 0 image reads) or read another vendor's layout (cross-vendor, after U6)." The section shows accuracy for both readers per set (with the agent run's verified prompt label) and the "can't do by design" counts (contradictions, image reads, judgements: baseline 0); it never says the agent beats the baseline on Baldor accuracy (Bhargavi, Nov 30).
 - Cross-vendor accuracy **per layout** (AutomationDirect template / WEG / TECO) with n.
 - Physics check tests (false FAILs, planted-error catch rates, including the 0/23 we can't catch).
 - Cost from the ledger: total, $/sheet, **per 1,000 sheets**, cached share, tokens by type. The Usage-page screenshot is added in Phase 6 with the claim PRD G6 allows.
@@ -94,7 +94,7 @@ A top strip + a live feed. Not a dashboard grid.
 | 3 Contradiction | 4.3 with Page A / Page B | CCPX18346T + pattern line |
 | 4 Ember looks | 4.4 agent timeline | ECS100T2H5EF4 |
 | 5 Ember decides | 4.4 timeline + ⚖ note | ECS100T2H5EF4 / ECS101M0H1DC4 |
-| 6 Not a regex | 4.6 Evidence (baseline vs agent) + 4.3 Page A/B | CCPX18346T + one WEG sheet |
+| 6 What a regex can and can't do | 4.6 Evidence (baseline vs agent) + 4.3 Page A/B | CCPX18346T + one WEG sheet |
 | 7 Review, export, CMMS | 4.3 → 4.5 → the real CMMS (computer use, 04-TRD §8) | two queue items, Maximo CSV, a clean sheet picked from the full run |
 | 8 Numbers | 4.6 Evidence | sealed eval, cross-vendor per layout, full run |
 

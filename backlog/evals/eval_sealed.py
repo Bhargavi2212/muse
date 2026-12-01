@@ -97,6 +97,22 @@ def check_preconditions(
     return run, list(codes)
 
 
+def committed_keys_after_lock(repo: Path) -> tuple[str, dict[str, Any], list[str]]:
+    """The committed copy eval/eval_keys_200.json + the codes, for `backlog baseline` (Phase 4 U5; Bhargavi
+    option (b), Nov 30: every read of the sealed keys stays in this module). Only after eval/sealed.lock;
+    both files must match their seals; never opens SEALED_KEYS. Returns (locked run id, keys by catalog,
+    codes)."""
+    if not (repo / LOCK).is_file():
+        raise SealViolation(f"{LOCK} doesn't exist: the sealed keys aren't scored (or public) yet")
+    for name in (KEYS_NAME, CODES):
+        if _sha(repo / name) != sealed_hash(repo, name):
+            raise SealViolation(f"{name} does not match its seal in {SEALS}")
+    locked = str(json.loads((repo / LOCK).read_text(encoding="utf-8")).get("run_id", ""))
+    keys = json.loads((repo / KEYS_NAME).read_text(encoding="utf-8"))
+    codes = json.loads((repo / CODES).read_text(encoding="utf-8"))
+    return locked, {register_catalog(k): v for k, v in keys.items()}, list(codes)
+
+
 def ember_values(sheet: dict[str, Any]) -> dict[str, str]:
     """What Ember read for each of the 15 fields (sheets.final_json); "" for an error sheet (all-missing)."""
     final = json.loads(sheet["final_json"]) if sheet["final_json"] else {}

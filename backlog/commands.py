@@ -748,3 +748,62 @@ async def _explain_all(
             check = "verified" if result["verified"] else "unverified"
             echo(f"flag {f['id']} {f['field']}: {result['reason']} (page {result['page']}, {check})")
         return done, failed, sum(s.by_sheet.values()), stop
+
+
+# --- baseline (Phase 4 U5) ---------------------------------------------------------------------------------
+AGENT_CODE = (*FROZEN_FILES, "backlog/agent.py", "backlog/config.py")  # what shapes the agent's requests
+
+
+def agent_run_label(repo: Path, run_id: str) -> tuple[str, str]:
+    """A saved eval-dev run's prompt version, verified (Bhargavi, Nov 30): its commit (`eval-dev-<commit>`)
+    must hold PROMPT_VERSION = a tag whose prompt, tools, physics, intake, agent and config are
+    byte-identical to the commit's. Returns (label, how it was checked)."""
+    commit = run_id.removeprefix("eval-dev-")
+    config_py = _git(repo, "show", f"{commit}:backlog/config.py")
+    found = re.search(r'^PROMPT_VERSION = "([^"]+)"', config_py.stdout, re.MULTILINE)
+    if config_py.returncode or not found:
+        return "prompt version not verified", f"no PROMPT_VERSION readable at commit {commit}"
+    tag = found.group(1)
+
+    def blob(ref: str, f: str) -> str | None:
+        found = _git(repo, "rev-parse", f"{ref}:{f}")
+        return None if found.returncode else found.stdout.strip()
+
+    differ = [f for f in AGENT_CODE if blob(commit, f) is None or blob(tag, f) != blob(commit, f)]
+    if differ:
+        return "prompt version not verified", f"{', '.join(differ)} at {commit} differ from tag {tag}"
+    return f"{tag}, one run", (
+        f"commit {commit} has PROMPT_VERSION {tag}; {', '.join(AGENT_CODE)} are byte-identical"
+        f" (git blob ids) to tag {tag}"
+    )
+
+
+def baseline(settings: config.Settings, *, dev_run: str, sealed_run: str, echo: Echo) -> int:
+    """`backlog baseline --dev-run R --sealed-run R`: the template parser vs the agent on dev + sealed, same
+    keys and scorer; writes eval/baseline/<code>.json and eval/baseline_results.md. $0, no model."""
+    from backlog.evals import eval_baseline  # here: eval_baseline → eval_sealed → commands (FROZEN_FILES)
+
+    dev = eval_baseline.score_dev(settings, dev_run)
+    store = Store.open(settings.store_path, readonly=True)
+    try:
+        sealed = eval_baseline.score_sealed(settings, store, sealed_run)
+    finally:
+        store.close()
+    dev_label, dev_check = agent_run_label(settings.repo_root, dev_run)
+    sealed_label = f"{eval_baseline.sealed_prompt(settings, sealed_run)}, the run eval-sealed scored"
+    checks = [
+        f"- dev `{dev_run}`: {dev_check}",
+        f"- sealed `{sealed_run}`: the run named in eval/sealed.lock; eval-sealed verified its frozen files.",
+    ]
+    results, n = eval_baseline.write(
+        settings, {"dev": dev, "sealed": sealed}, {"dev": dev_label, "sealed": sealed_label}, checks
+    )
+    for name, items in (("dev", dev), ("sealed", sealed)):
+        total, ok, *_ = eval_baseline.totals([i.baseline_labels for i in items])
+        a_total, a_ok, *_ = eval_baseline.totals([i.agent_labels for i in items])
+        if not total:
+            raise ConfigError(f"{name}: no field scored")
+        echo(f"{name}: {len(items)} sheets | baseline {ok}/{total} ({ok / total:.1%})"
+             f" | agent {a_ok}/{a_total} ({a_ok / a_total:.1%})")  # fmt: skip
+    echo(f"{n} sheet files in {eval_baseline.OUT_DIR}/ | {results}")
+    return 0

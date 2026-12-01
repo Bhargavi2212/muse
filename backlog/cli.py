@@ -251,6 +251,20 @@ def explain_mismatches_command(
     _run_command("explain-mismatches", go)
 
 
+@app.command("baseline")
+def baseline_command(
+    dev_run: str = typer.Option(..., "--dev-run", help="The saved eval-dev run whose answers are compared."),
+    sealed_run: str = typer.Option(..., "--sealed-run", help="The full run eval-sealed scored."),
+) -> None:
+    """The template parser (no model) vs the agent on dev + sealed, same keys and scorer. $0."""
+    _run_command(
+        "baseline",
+        lambda: commands.baseline(
+            config.get_settings(), dev_run=dev_run, sealed_run=sealed_run, echo=typer.echo
+        ),
+    )
+
+
 @app.command("register-compare")
 def register_compare_command(
     run_id: str = typer.Argument(...),
