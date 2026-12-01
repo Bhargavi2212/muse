@@ -55,7 +55,7 @@ datasheet-backlog/
 │  ├─ run_control.py            runs started from the screens: estimate, resume checks, run thread (L4; Phase 3 U5)
 │  ├─ events.py                 event types + bus + events.jsonl writer
 │  ├─ exports.py                register CSV/XLSX, Maximo CSV, queue CSV, report, public trace
-│  ├─ evals/                    eval_dev.py  eval_sealed.py  eval_xvendor.py  flag_sample.py  report.py
+│  ├─ evals/                    eval_dev.py  eval_sealed.py  eval_xvendor.py  xvendor_score.py  flag_sample.py  report.py
 │  ├─ baseline/                 template_parser.py (Phase 4)
 │  ├─ computer/                 driver.py (Phase 5, TRD §8)
 │  ├─ replay.py                 static replay export (TRD §6; Phase 3 U11)

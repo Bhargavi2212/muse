@@ -261,6 +261,16 @@ def xvendor_problems(sheets: Iterable[XvSheet]) -> list[str]:
     return out
 
 
+def xvendor_run_names(rows: list[dict[str, str]]) -> list[str]:
+    """Each manifest row's name in a run (its sheets.catalog_file): the code, or `<code>@cutsheet` /
+    `<code>@datasheet` when one code is printed on documents of two layouts."""
+    layouts_of: dict[str, set[str]] = {}
+    for r in rows:
+        layouts_of.setdefault(r["code"], set()).add(r["layout"])
+    suffix = {"ad_template": "@cutsheet", "ironhorse_ds": "@datasheet"}
+    return [r["code"] + (suffix.get(r["layout"], "") if len(layouts_of[r["code"]]) > 1 else "") for r in rows]
+
+
 def xvendor_corpus(manifest: Path, phase0: Path) -> Corpus:
     """Corpus `xvendor`: every sheet of eval/xvendor/manifest.csv (keyed or not), PDFs under PHASE0_DIR.
 
@@ -271,15 +281,9 @@ def xvendor_corpus(manifest: Path, phase0: Path) -> Corpus:
         raise ConfigError(f"{manifest} is missing: run `backlog xvendor-list` first")
     with manifest.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
-    layouts_of: dict[str, set[str]] = {}
-    for r in rows:
-        layouts_of.setdefault(r["code"], set()).add(r["layout"])
-    suffix = {"ad_template": "@cutsheet", "ironhorse_ds": "@datasheet"}
     refs, missing = [], []
-    for r in rows:
+    for r, catalog in zip(rows, xvendor_run_names(rows), strict=True):
         pdf = phase0 / r["path"]
-        shared = len(layouts_of[r["code"]]) > 1
-        catalog = r["code"] + (suffix.get(r["layout"], "") if shared else "")
         if pdf.is_file():
             refs.append(SheetRef(catalog=catalog, pdf=pdf, motor_type_fallback=None))
         else:

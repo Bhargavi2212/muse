@@ -308,6 +308,26 @@ def eval_sealed_command(
     _run_command("eval-sealed", go)
 
 
+@app.command("eval-xvendor")
+def eval_xvendor_command(
+    run: str = typer.Option(..., "--run", help="The cross-vendor run (xvendor-<commit>) to score."),
+) -> None:
+    """Score the cross-vendor run on the 50 sealed keys ONCE: eval/xvendor_results.md + eval/xvendor.lock.
+    $0, no Ember."""
+    from backlog.evals import xvendor_score
+
+    settings = config.get_settings()
+
+    def go() -> int:
+        commands.require_clean(settings.repo_root)  # the scorer that runs is HEAD's: clean and frozen
+        commands.check_frozen(settings.repo_root, commands.FROZEN_FILES_SEALED)
+        results, lock = xvendor_score.run(settings, run)
+        typer.echo(f"written {results} and {lock}; commit both, then push")
+        return 0
+
+    _run_command("eval-xvendor", go)
+
+
 @app.command("serve")
 def serve_command(port: int = typer.Option(8000, "--port", help="Port on 127.0.0.1.")) -> None:
     """Start the local API for the web screens on 127.0.0.1 (never another interface; Phase 3 spec §2)."""
