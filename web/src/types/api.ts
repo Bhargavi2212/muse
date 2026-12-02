@@ -460,8 +460,9 @@ export interface paths {
         put?: never;
         /**
          * Start Check
-         * @description Check it (COSTS MONEY, ≈ $0.003): a 1-sheet run of the upload, refused like any run. A file already
-         *     checked at this commit opens its result instead of running again.
+         * @description Check it (COSTS MONEY, ≈ $0.004 with one explanation): a 1-sheet run of the upload, refused like any
+         *     run. A file already checked at this commit opens its result instead of running again; a check that failed
+         *     or was paused after its intake resumes.
          */
         post: operations["start_check_sheets_check__upload_id__run_post"];
         delete?: never;
@@ -701,7 +702,8 @@ export interface components {
         /**
          * CheckUploadOut
          * @description Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records
-         *     it will be compared with, and the estimate (the sheet + one explanation per possible difference).
+         *     it will be compared with, and the estimate: the sheet plus one explanation (each further difference Ember
+         *     explains adds about $0.002).
          */
         CheckUploadOut: {
             /** Est Usd */

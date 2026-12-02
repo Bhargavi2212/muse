@@ -294,7 +294,7 @@
       },
       "CheckUploadOut": {
         "additionalProperties": false,
-        "description": "Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records\nit will be compared with, and the estimate (the sheet + one explanation per possible difference).",
+        "description": "Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records\nit will be compared with, and the estimate: the sheet plus one explanation (each further difference Ember\nexplains adds about $0.002).",
         "properties": {
           "est_usd": {
             "title": "Est Usd",
@@ -3673,7 +3673,7 @@
     },
     "/sheets/check/{upload_id}/run": {
       "post": {
-        "description": "Check it (COSTS MONEY, \u2248 $0.003): a 1-sheet run of the upload, refused like any run. A file already\nchecked at this commit opens its result instead of running again.",
+        "description": "Check it (COSTS MONEY, \u2248 $0.004 with one explanation): a 1-sheet run of the upload, refused like any\nrun. A file already checked at this commit opens its result instead of running again; a check that failed\nor was paused after its intake resumes.",
         "operationId": "start_check_sheets_check__upload_id__run_post",
         "parameters": [
           {
