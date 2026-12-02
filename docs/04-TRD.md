@@ -152,6 +152,8 @@ explanation: at most two short sentences, naming what on the sheet shows it. pag
   3. **Load-table value** (only rated_speed_rpm, full_load_current_a, efficiency_full_load_pct, power_factor_pct): the register number appears in a load-characteristics / performance-test table row for the same property (a page whose text has "Load Characteristics" or "Performance", on a line starting with Speed / Line amperes / Efficiency / Power Factor) → `expected_variation`, info. Anywhere else on the sheet does not count.
   4. Otherwise → `register_mismatch` (queued): chosen_value/page = the sheet's value; other_value = register value; other_page 0; detail names the register source.
 
+- **An approved value overrides** (Phase 4 U11, Bhargavi Dec 1): when your records hold a row with source `approved:<date> (<run id>)` for a motor and field (a value a person took or typed in "Check a new datasheet"), the compare uses only the latest such row for that field (a named compare of a run's own values, `--source run:<id>` for revisions, sees every row as stored); the older rows of other sources stay in the table and the change stays in the audit trail (`Store.register_rows`).
+
 ### 2.6 Register loading
 - `backlog register-load dev` → reads `$BACKLOG_DEV_DIR/<catalog>.json` (Baldor product JSON), maps labels → fields with Phase 0 `KEY_MAP`, joins multiple values with " ; " (same as Phase 0 `answer_key()`), source = "Baldor product database (saved Nov 26)".
 - `backlog register-load csv <file>` → columns `catalog,field,value,source` (for a plant's own register).

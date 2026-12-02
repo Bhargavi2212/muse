@@ -4,7 +4,7 @@
 // right value. The sheet's own warnings follow as usual cards; matching ratings are folded.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import { FlagCard } from '../components/FlagCard';
 import { PageView } from '../components/PageView';
@@ -34,15 +34,19 @@ export function CheckResult() {
   });
   const asked = useRef(false);
   // only straight after "Check it" (its estimate covers it): a reload or a bookmark never spends by itself
-  const fresh = !!(useLocation().state as { fresh?: boolean } | null)?.fresh;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fresh = !!(location.state as { fresh?: boolean } | null)?.fresh;
   const data = result.data;
   const needsReason = !!data && data.status === 'done' && data.differences.some((d) => !d.explanation);
   useEffect(() => {
     if (fresh && needsReason && !asked.current) {
       asked.current = true; // once: a second call would only find nothing left to explain
+      // the marker lives in the browser history: drop it, so a reload or Back never asks again by itself
+      void navigate(location.pathname, { replace: true, state: null });
       explain.mutate();
     }
-  }, [fresh, needsReason, explain]);
+  }, [fresh, needsReason, explain, navigate, location.pathname]);
   const sheet = useQuery({
     queryKey: ['sheet', data?.sheet_id],
     queryFn: () => adapter.getSheet(data!.sheet_id!),
@@ -52,6 +56,8 @@ export function CheckResult() {
   if (result.isError) return <Main>Can&apos;t open this check: {message(result.error)}</Main>;
   if (!data) return <Main>Loading…</Main>;
   if (!FINAL.has(data.status)) return <Main>Checking: Ember is reading the sheet…</Main>;
+  if (data.status === 'paused_budget')
+    return <Main>The check stopped at the budget limit; it can&apos;t be resumed.</Main>;
   if (data.status !== 'done')
     return (
       <Main>
@@ -70,7 +76,7 @@ export function CheckResult() {
       </h1>
       <p className="m-0 text-[14px] text-muted">Your records: {data.records}</p>
       {explain.isPending && <p className="m-0 text-[14px]">Asking Ember why they differ…</p>}
-      {needsReason && !explain.isPending && (!fresh || explain.isError) && (
+      {needsReason && !explain.isPending && (!fresh || asked.current) && (
         <button
           type="button"
           onClick={() => explain.mutate()}
@@ -182,7 +188,7 @@ function Difference(props: {
         </button>
         <button
           type="button"
-          disabled={decide.isPending}
+          disabled={decide.isPending || !item.chosen_value.trim()} // no sheet value: nothing to take
           onClick={() => decide.mutate({ choice: 'take' })}
           className={`${btn} border-accent bg-accent font-semibold text-surface`}
         >

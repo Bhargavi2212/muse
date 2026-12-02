@@ -37,7 +37,7 @@ tool_calls(id PK, sheet_id FK, turn, tool, args JSON, result JSON, note, ms)
 api_calls(id PK, run_id FK NULL, sheet_id FK NULL, purpose[agent|register_explain|other], turn, ts,
           http_status, usage JSON, cost_usd, assumed_billed BOOL, trace_ref)
 
-register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))   -- source `run:<run_id>` (Phase 4 U4) = a run's accepted values; it joins runs for the date and the UI shows "approved in run <id> on <date>"; source `approved:<date> (<check run id>)` (Phase 4 U11) = a value a person took or typed in "Check a new datasheet"; like every non-`run:` source it is compared by later runs
+register(catalog, field, value, source, PRIMARY KEY(catalog, field, source))   -- source `run:<run_id>` (Phase 4 U4) = a run's accepted values; it joins runs for the date and the UI shows "approved in run <id> on <date>"; source `approved:<date> (<check run id>)` (Phase 4 U11) = a value a person took or typed in "Check a new datasheet"; it overrides the older rows of your records for the same catalog and field (the newest approval wins; the older rows are kept, the change is in `audit`)
 
 audit(id PK, ts, flag_id FK, action[accept|other|edit|not_in_doc|undo], before, after, bulk_id NULL)   -- Phase 4 U3: a pattern action writes one row per flag with one bulk_id; undoing it writes one `undo` row per flag reverted (before/after filled) with the same bulk_id
 ```

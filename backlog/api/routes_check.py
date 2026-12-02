@@ -32,14 +32,13 @@ from backlog.models import (
     EstimateIn,
     RunActionOut,
 )
-from backlog.store import Store, open_store
+from backlog.store import APPROVED_PREFIX, Store, open_store
 
 router = APIRouter()
 
 MAX_BYTES = 20 * 1024 * 1024
 UPLOADS = "uploads"
 CHECK_PREFIX = "check-"
-APPROVED_PREFIX = "approved:"
 # The Baldor database copies loaded as your records (the 26 dev motors + the 200 sealed ones, public since
 # the sealed lock): shown as one records set (Bhargavi, Dec 1)
 BALDOR_COPY = ("Baldor product database (saved Nov 26)", "sealed")
@@ -208,18 +207,22 @@ def result(run_id: str, settings: Annotated[config.Settings, Depends(get_setting
         )
         differ = {r["field"] for r in reg}
         out.same = [f["field"] for f in fields if f["register_value"] and f["field"] not in differ]
+        decided = store.rows(
+            "SELECT id, field, status, value_after, chosen_value, other_value FROM flags WHERE sheet_id = ?"
+            " AND type = 'register_mismatch' AND status IN ('accepted', 'other', 'edited') ORDER BY id",
+            sheet["id"],
+        )
+        cards: dict[tuple[object, ...], dict[str, object]] = {}  # one per card, as the queue groups them
+        for r in decided:
+            cards.setdefault((r["field"], r["chosen_value"], r["other_value"], r["status"]), r)
         out.decided = [
             CheckDecision(
-                flag_id=r["id"],
-                field=r["field"],
-                choice=STATUS_CHOICE[r["status"]],
-                value=r["value_after"] or "",
+                flag_id=int(str(r["id"])),
+                field=str(r["field"]),
+                choice=STATUS_CHOICE[str(r["status"])],
+                value=str(r["value_after"] or ""),
             )
-            for r in store.rows(
-                "SELECT id, field, status, value_after FROM flags WHERE sheet_id = ?"
-                " AND type = 'register_mismatch' AND status IN ('accepted', 'other', 'edited') ORDER BY id",
-                sheet["id"],
-            )
+            for r in cards.values()
         ]
         return out
     finally:
@@ -244,6 +247,8 @@ def decide(
         ).fetchone()
         if flag is None or flag["run_id"] != run_id or flag["type"] != "register_mismatch":
             raise not_found(f"difference {body.flag_id} in {run_id}")
+        if body.choice == "take" and not (flag["chosen_value"] or "").strip():
+            raise HTTPException(422, "the sheet gives no value to take: keep yours or type one")
         ids = _item_flags(store, body.flag_id)  # every warning on the card (two sources, one value pair)
         store.resolve_flags(ids, CHOICE_ACTION[body.choice], body.value)  # type: ignore[arg-type]
         value = store.conn.execute("SELECT value_after FROM flags WHERE id = ?", (body.flag_id,)).fetchone()[

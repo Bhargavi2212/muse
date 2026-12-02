@@ -179,8 +179,8 @@ def _item_flags(store: Store, flag_id: int) -> list[int]:
     if flag is None:
         raise not_found(f"flag {flag_id}")
     rows = store.conn.execute(
-        "SELECT id FROM flags WHERE sheet_id = ? AND field = ? AND type = ? AND chosen_value = ?"
-        " AND other_value = ? AND status = 'open' ORDER BY id",
+        "SELECT id FROM flags WHERE sheet_id = ? AND field = ? AND type = ? AND chosen_value IS ?"
+        " AND other_value IS ? AND status = 'open' ORDER BY id",  # IS: a blank (NULL) value matches too
         (flag["sheet_id"], flag["field"], flag["type"], flag["chosen_value"], flag["other_value"]),
     ).fetchall()
     ids = [r["id"] for r in rows]

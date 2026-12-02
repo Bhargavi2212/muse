@@ -88,7 +88,7 @@ def test_check_end_to_end(client: TestClient, ws: config.Settings, monkeypatch: 
     audit = store.rows("SELECT * FROM audit WHERE flag_id = ?", flag)
     store.close()
     assert approved == [] and len(audit) == 1  # keep mine: the register is unchanged, one audit row
-    again = client.post(f"/sheets/check/runs/{run_id}/decide", json={"flag_id": flag, "choice": "take"})
+    again = client.post(f"/sheets/check/runs/{run_id}/decide", json={"flag_id": flag, "choice": "keep"})
     assert again.status_code == 409  # already decided
     assert client.get(f"/sheets/check/runs/{run_id}").json()["decided"][0]["choice"] == "keep"
 
@@ -96,7 +96,7 @@ def test_check_end_to_end(client: TestClient, ws: config.Settings, monkeypatch: 
 def test_take_the_new_value_writes_one_register_row_and_one_audit_row(
     client: TestClient, ws: config.Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _records(ws, [("AAA1", "rated_power_hp", "7.5")])
+    _records(ws, [("AAA1", "catalog_number", "AAA1-OLD")])
     up = client.post(
         "/sheets/check", files={"file": ("AAA1.pdf", _pdf(ws, "AAA1"), "application/pdf")}
     ).json()
@@ -110,13 +110,13 @@ def test_take_the_new_value_writes_one_register_row_and_one_audit_row(
     audit = store.rows("SELECT * FROM audit WHERE flag_id = ?", flag)
     store.close()
     assert (
-        len(rows) == 1 and rows[0]["field"] == "rated_power_hp" and rows[0]["value"] == took.json()["value"]
+        len(rows) == 1 and rows[0]["field"] == "catalog_number" and rows[0]["value"] == took.json()["value"]
     )
     assert rows[0]["source"].endswith(f"({run_id})") and len(audit) == 1
     queue_csv = client.get(f"/exports/{run_id}/queue.csv")
     assert queue_csv.status_code == 200
     rows = list(csv.DictReader(io.StringIO(queue_csv.text.lstrip("﻿"))))
-    mine = [r for r in rows if r["field"] == "rated_power_hp" and r["type"] == "register_mismatch"]
+    mine = [r for r in rows if r["field"] == "catalog_number" and r["type"] == "register_mismatch"]
     assert [(r["status"], r["value_after"]) for r in mine] == [
         ("accepted", took.json()["value"])
     ]  # the choice
@@ -167,3 +167,78 @@ def test_check_runs_only_for_known_uploads(client: TestClient) -> None:
 
 
 _ = (Path, commands)
+
+
+def test_an_approved_value_overrides_older_records_so_a_second_check_shows_no_difference(
+    client: TestClient, ws: config.Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bhargavi, Dec 1 (a): after "Take the new value", the approved value overrides the older records value
+    for that motor and field; checking the same sheet again shows no difference. The old row stays."""
+    _records(ws, [("AAA1", "catalog_number", "AAA1-OLD")])
+    up = client.post(
+        "/sheets/check", files={"file": ("AAA1.pdf", _pdf(ws, "AAA1"), "application/pdf")}
+    ).json()
+    first = client.post(f"/sheets/check/{up['upload_id']}/run").json()["run_id"]
+    _wait(client, first)
+    diffs = client.get(f"/sheets/check/runs/{first}").json()["differences"]
+    assert [(d["field"], d["chosen_value"], d["other_value"]) for d in diffs] == [
+        ("catalog_number", "AAA1", "AAA1-OLD")
+    ]
+    took = client.post(
+        f"/sheets/check/runs/{first}/decide", json={"flag_id": diffs[0]["flag_ids"][0], "choice": "take"}
+    )
+    assert took.status_code == 200
+
+    monkeypatch.setattr(commands, "require_clean", lambda repo: "def5678")  # a later commit: a new check
+    second = client.post(f"/sheets/check/{up['upload_id']}/run").json()["run_id"]
+    assert second != first
+    _wait(client, second)
+    assert client.get(f"/sheets/check/runs/{second}").json()["differences"] == []
+    store = Store.open(ws.store_path, readonly=True)
+    old = store.rows("SELECT * FROM register WHERE value = 'AAA1-OLD'")
+    store.close()
+    assert len(old) == 1  # the older records value is kept, only overridden
+
+
+def test_a_blank_sheet_value_cannot_be_taken(client: TestClient, ws: config.Settings) -> None:
+    _records(ws, [("AAA1", "rated_power_hp", "7.5")])
+    up = client.post(
+        "/sheets/check", files={"file": ("AAA1.pdf", _pdf(ws, "AAA1"), "application/pdf")}
+    ).json()
+    run_id = client.post(f"/sheets/check/{up['upload_id']}/run").json()["run_id"]
+    _wait(client, run_id)
+    diff = next(
+        d for d in client.get(f"/sheets/check/runs/{run_id}").json()["differences"] if not d["chosen_value"]
+    )
+    refused = client.post(
+        f"/sheets/check/runs/{run_id}/decide", json={"flag_id": diff["flag_ids"][0], "choice": "take"}
+    )
+    assert refused.status_code == 422
+
+
+def test_a_card_of_two_warnings_is_decided_once_and_closes_both(
+    client: TestClient, ws: config.Settings
+) -> None:
+    """Two records sources with the same value: one card, two warnings; one decision closes both and is
+    listed once (review U11)."""
+    _records(ws, [("AAA1", "catalog_number", "AAA1-OLD")])
+    store = Store.open(ws.store_path)
+    store.conn.execute(
+        "INSERT INTO register (catalog, field, value, source) VALUES ('AAA1', 'catalog_number', 'AAA1-OLD',"
+        " 'plant list')"
+    )
+    store.conn.commit()
+    store.close()
+    up = client.post(
+        "/sheets/check", files={"file": ("AAA1.pdf", _pdf(ws, "AAA1"), "application/pdf")}
+    ).json()
+    run_id = client.post(f"/sheets/check/{up['upload_id']}/run").json()["run_id"]
+    _wait(client, run_id)
+    cards = client.get(f"/sheets/check/runs/{run_id}").json()["differences"]
+    assert len(cards) == 1 and len(cards[0]["flag_ids"]) == 2
+    kept = client.post(
+        f"/sheets/check/runs/{run_id}/decide", json={"flag_id": cards[0]["flag_ids"][0], "choice": "keep"}
+    )
+    assert kept.status_code == 200
+    res = client.get(f"/sheets/check/runs/{run_id}").json()
+    assert res["differences"] == [] and len(res["decided"]) == 1

@@ -81,6 +81,7 @@ INFO_CAUSES = frozenset(  # code-made info: register (TRD §2.5) and the flag fi
 )
 QUEUED_TYPES = frozenset({"contradiction", "register_mismatch", "check_fail"})  # 03 §2: the review queue
 SEALED_SOURCE = "sealed"  # register.source of the 200 sealed keys (plan Q8)
+APPROVED_PREFIX = "approved:"  # register.source of a value approved in "Check a new datasheet" (U11)
 ACTION_STATUS: dict[ResolveAction, FlagStatus] = {
     "accept": "accepted",
     "other": "other",
@@ -600,12 +601,22 @@ class Store:
         `run:<id>`, Phase 4 U4) only with `with_runs`: they are compared only when named (revisions), never
         by a run, rederive or a plain register-compare."""
         runs = "" if with_runs else " AND source NOT LIKE 'run:%'"
-        sql = f"SELECT catalog, field, value, source FROM register WHERE catalog = ?{runs}"
+        sql = f"SELECT catalog, field, value, source, rowid FROM register WHERE catalog = ?{runs}"
         sql += " ORDER BY field, source"
-        return [
-            RegisterRow(catalog=r[0], field=r[1], value=r[2], source=r[3])
-            for r in self.conn.execute(sql, (catalog,))
-        ]
+        found = list(self.conn.execute(sql, (catalog,)))
+        rows = [RegisterRow(catalog=r[0], field=r[1], value=r[2], source=r[3]) for r in found]
+        if with_runs:  # a named compare (revisions) sees every row as stored
+            return rows
+        # Phase 4 U11 (Bhargavi, Dec 1): a value a person approved (source `approved:<date> (<run>)`, from
+        # "Check a new datasheet") overrides the older values of your records for that motor and field; the
+        # latest approval (the last row written) wins. The older rows stay in the table, the change in audit.
+        latest: dict[str, tuple[int, int]] = {}  # field -> (rowid, index in rows)
+        for i, (r, raw) in enumerate(zip(rows, found, strict=True)):
+            if r["source"].startswith(APPROVED_PREFIX) and raw[4] > latest.get(r["field"], (-1, -1))[0]:
+                latest[r["field"]] = (raw[4], i)
+        if not latest:
+            return rows
+        return [r for i, r in enumerate(rows) if r["field"] not in latest or latest[r["field"]][1] == i]
 
     # --- summary --------------------------------------------------------------------------------------------
     def run_summary(self, run_id: str) -> Row:
