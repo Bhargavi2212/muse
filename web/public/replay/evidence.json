@@ -448,7 +448,7 @@
     },
     {
      "label": "Human check",
-     "value": "Bhargavi's own check of rows 5, 6, 7, 8, 29 (seed 20261201): not done yet.",
+     "value": "Bhargavi checked 5 of 30 herself (rows 5, 6, 7, 8, 29, seed 20261201): agreed on 5/5.",
      "sources": [
       "eval/flag_precision.md"
      ]
@@ -602,7 +602,7 @@
        "nema_design_code",
        "y",
        "y",
-       "-",
+       "y",
        "[A and B agree] A: p2 Design Code B; p4 nameplate DES A and p5 perf NEMA Design Code A. A design-letter conflict affects starting current and choosing a replacement. \\| B: Spec p2 Design Code B; nameplate p4 DES A and perf p5 NEMA Design Code A. Two of three sources say A, so Ember's kept value B is the minority; design code affects starting characteristics and replacement selection.",
        "[PDF](https://www.baldor.com/api/products/CEWDM23934T-5/infopacket)"
       ],
@@ -614,7 +614,7 @@
        "efficiency_full_load_pct",
        "n",
        "n",
-       "-",
+       "y",
        "[settled by Bhargavi] A: p5 Nameplate Data prints NEMA Nom. Eff. 0 and Power Factor 0 (p4 nameplate eff blank); p5 100% load Efficiency 66.5. The 0 is a placeholder on a 1-ph motor. \\| B: Perf p5 Nameplate Data prints 'NEMA Nom. Eff. 0' and 'Power Factor 0' as blank placeholders (nameplate p4 has those fields empty; single-phase motor); load table 100% eff 66.5. The 0 is not a real competing value.",
        "[PDF](https://www.baldor.com/api/products/CHC264A/infopacket)"
       ],
@@ -626,7 +626,7 @@
        "rated_speed_rpm",
        "y",
        "n",
-       "-",
+       "y",
        "[A and B agree] A: p2 header and p3 Speed 1730 rpm, p4 nameplate RPM 1730; p6 preliminary perf sheet R.P.M. 1725 (100% load speed 1731). 5 rpm. \\| B: Spec Speed 1730 rpm is on p3 (not p2) and nameplate p4 RPM 1730; perf p6 (Preliminary Data Sheet) R.P.M. 1725. Real 5 rpm difference, harmless.",
        "[PDF](https://www.baldor.com/api/products/CJM3104/infopacket)"
       ],
@@ -638,7 +638,7 @@
        "efficiency_full_load_pct",
        "y",
        "y",
-       "-",
+       "y",
        "[A and B agree] A: p2 Efficiency 72.0 % and p4 nameplate NEMA NOM. EFF 72; p5 perf Nameplate Data NEMA Nom. Eff. 70. The p5 record is for type 3528L, winding 35WGS318, not X3526L/35WGG414. A 2-point nominal-efficiency gap matters for efficiency compliance. \\| B: Nameplate p4 NEMA NOM. EFF 72 and spec p2 72.0 %; perf p5 NEMA Nom. Eff. 70. The perf page is for a different winding/type (35WGS318, 3528L vs elec spec 35WGG414, motor type X3526L), so the sheet's perf data may not match this motor.",
        "[PDF](https://www.baldor.com/api/products/CXL050742A-50/infopacket)"
       ],
@@ -890,7 +890,7 @@
        "frame",
        "y",
        "y",
-       "-",
+       "y",
        "[A and B agree] A: p1 and every page header print 444T; p2 Frame 445T and p4 nameplate FRAME 445T. 444T vs 445T is a different foot-hole spacing, which matters for replacement and mounting. \\| B: Spec p2 Frame 445T and nameplate p4 FRAME 445T; header on every page (p1 onward) prints 444T. 444T vs 445T are different foot-hole spacings, which matters for a replacement motor.",
        "[PDF](https://www.baldor.com/api/products/ZDVSM4406T-4/infopacket)"
       ],
@@ -2181,7 +2181,7 @@
   },
   {
    "path": "docs/GATES.md",
-   "sha256": "4725ba84f42cf63624ae3eeff6e1fbac34dad73e3d9bdbf9446750e10d83a86f"
+   "sha256": "b11202aae62784fad1e5e91eeb9d7da63add46e6a35e7b0098e008d7bf6d2f4f"
   },
   {
    "path": "eval/ablations.md",
@@ -2217,11 +2217,11 @@
   },
   {
    "path": "eval/flag_precision.md",
-   "sha256": "3a6db1774c3818c7181b7c3ba690c46f0793c1d5818da302dd95292c77469f93"
+   "sha256": "b99bc93da3e0e43ee7fd56d2182d5cc3f6657d3e122eedb3adf7b6c11dcf52c6"
   },
   {
    "path": "eval/physics_tests.md",
-   "sha256": "23d66dc1aa9dab7477db3e3b5355c21924ba03ee9fb17131ff2c12850aa79905"
+   "sha256": "1efe7933edd9879c8c7459fc3c632384c1573a7713b1df5287b16e9523ed1455"
   },
   {
    "path": "eval/sealed_results.md",
