@@ -179,3 +179,50 @@ for (const width of [390, 1024, 1440]) {
     expect(errors).toEqual([]);
   });
 }
+
+// U12 (docs/phases/PHASE-4-demo-start.md): the public link opens on Start; "Watch the recorded run" plays
+// from sheet 1; the end banner leads to the queue; Start → Live → Queue → Sheet → Export by clicks alone.
+for (const width of [390, 1440]) {
+  test(`the walk from the root by clicks alone at ${width} px, with nothing that can spend`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors = await open(page, '/');
+    await expect(page.getByRole('heading', { name: 'Start a run' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Start full run|Start trial|^Start$/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Watch the recorded run' }).click();
+    await expect(page).toHaveURL(new RegExp(`#/run/${run.id}$`));
+    await expect(page.getByText('AAA1').first()).toBeVisible({ timeout: 15_000 }); // playing from sheet 1
+    const skip = page.getByRole('button', { name: 'Skip to the end' });
+    if (await skip.isVisible()) await skip.click();
+    const done = page.getByRole('region', { name: 'Done' });
+    await expect(done).toBeVisible({ timeout: 15_000 });
+    await done.getByRole('link', { name: 'See them →' }).click();
+    await expect(page.getByRole('article', { name: 'Card' })).toBeVisible();
+    await page.getByRole('link', { name: 'What Ember did on this sheet →' }).click();
+    await expect(page.getByText('What Ember did').first()).toBeVisible();
+    await page.getByRole('link', { name: 'Export', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Export/ }).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('deep links keep working; only the root changed', async ({ page }) => {
+  const errors = await open(page, `/queue?run=${run.id}`);
+  await expect(page.getByRole('article', { name: 'Card' })).toBeVisible();
+  await page.goto('./#/evidence');
+  await expect(page.getByRole('heading', { name: /How we know it/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+]) {
+  test(`"Watch the recorded run" is on screen without scrolling at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: width!, height: height! });
+    await open(page, '/');
+    await expect(page.getByRole('button', { name: 'Watch the recorded run' })).toBeInViewport({ ratio: 1 });
+  });
+}

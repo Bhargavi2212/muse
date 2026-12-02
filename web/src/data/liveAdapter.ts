@@ -97,6 +97,7 @@ export const liveAdapter: DataAdapter = {
     }
   },
   replayRuns: async () => [], // live runs are opened from Start run and the URL
+  replayStart: async () => null,
   getRun: (runId) => request<RunOut>(`/runs/${encodeURIComponent(runId)}`),
   getSheets: (runId, opts = {}) =>
     request<SheetsPage>(

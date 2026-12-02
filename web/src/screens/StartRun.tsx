@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EstimatePanel, type Reason, startBlock } from '../components/EstimatePanel';
 import { RegisterPanel } from '../components/RegisterPanel';
 import { useAdapter } from '../data';
+import { ReplayStart } from './ReplayStart';
 import type { EstimateIn } from '../data/types';
 import { keys, useBudget } from '../hooks/useRun';
 import { count, money } from '../lib/format';
@@ -34,7 +35,13 @@ function body(source: Source | null): EstimateIn | null {
   return source.path.trim() ? { folder: source.path.trim() } : null;
 }
 
+/** The recording (public link) shows what a run started from (U12); the local app can start one. */
 export function StartRun() {
+  const adapter = useAdapter();
+  return adapter.mode === 'replay' ? <ReplayStart /> : <LiveStart />;
+}
+
+function LiveStart() {
   const adapter = useAdapter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

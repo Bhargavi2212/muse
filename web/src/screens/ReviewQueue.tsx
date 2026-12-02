@@ -6,13 +6,14 @@
 // on CCPX18346T; below the md breakpoint the list is a drawer, so the card is always on screen.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { FlagCard } from '../components/FlagCard';
 import { VendorNotice } from '../components/VendorNotice';
 import type { PageTab } from '../components/PageView';
 import { PageView } from '../components/PageView';
 import { PatternLine } from '../components/PatternLine';
+import { sheetPath } from '../components/SheetsTable';
 import { useAdapter } from '../data';
 import type { QueueItem, QueueOut, ResolveIn } from '../data/types';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
@@ -216,6 +217,9 @@ export function ReviewQueue() {
                 {cardHeadline(item)}
               </p>
               {why && <p className="m-0 mt-1.5 text-[15px] text-muted">{why}</p>}
+              <p className="m-0 mt-1.5 text-[14px]">
+                <Link to={sheetPath(item.sheet_id, runId)}>What Ember did on this sheet →</Link>
+              </p>
             </div>
             <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
               <PageView

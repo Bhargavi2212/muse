@@ -75,11 +75,10 @@ export function AppHeader() {
         <span className="text-base font-bold tracking-tight">Datasheet Backlog</span>
       </div>
       <nav className="flex flex-wrap gap-1" aria-label="Main">
-        {adapter.mode === 'live' && (
-          <NavLink to="/start" className={linkClass}>
-            Start run
-          </NavLink>
-        )}
+        {/* U12: in the recording too, as in the mockups (it plays a recorded run, never spends) */}
+        <NavLink to="/start" className={linkClass}>
+          Start run
+        </NavLink>
         <NavLink to={runId ? `/run/${encodeURIComponent(runId)}` : '/run'} className={linkClass}>
           Live run
         </NavLink>

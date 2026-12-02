@@ -108,6 +108,13 @@ def test_replay_files_match_the_api_models(recorded: config.Settings, tmp_path: 
     assert not (out / "lines" / f"{aaa1}.json").exists()  # rendered: no fallback needed
     assert run["replay"]["lines"] == [ids["BBB2"]]
 
+    # U12: the Start screen's numbers as they were before the run, from the store and the manifests
+    start = json.loads((out / "start.json").read_text("utf-8"))
+    assert set(start) == {"est_usd", "spent_usd", "n_found", "ac", "dc_or_unclear", "records"}
+    assert start["n_found"] == run["n_found"] and start["est_usd"] > 0
+    assert start["ac"] + start["dc_or_unclear"] == len(ids)  # the fixture corpus: 3 AC + 2 DC
+    assert all(r["sheets"] > 0 and not r["source"].startswith("run:") for r in start["records"])
+
     if os.environ.get("REPLAY_FIXTURE_OUT"):  # regenerate the e2e fixture: this run + a values-only one
         assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
         _dev_run_with_urls(recorded)

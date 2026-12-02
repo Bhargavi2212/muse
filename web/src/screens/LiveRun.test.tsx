@@ -32,6 +32,13 @@ describe('LiveRun', () => {
     expect(stat('Need a person')).toBe('2'); // run done: the queue's places (the fixture queue holds 2)
     expect(stat('Logged, not queued')).toBe('1 ⚖ · 0 image');
     expect(stat('Tool calls')).toBe('4'); // 2 per finished sheet in the fixture
+    // U12: the end of the recording says what was done and leads to the queue (opens on CCPX18346T)
+    const done = await screen.findByRole('region', { name: 'Done' });
+    expect(done).toHaveTextContent('Done: 2 datasheets read, 2 need a person.');
+    expect(within(done).getByRole('link', { name: 'See them →' })).toHaveAttribute(
+      'href',
+      `/queue?run=${f.RUN_ID}`,
+    );
     const summary = await screen.findByRole('region', { name: 'Run summary' });
     expect(
       within(summary).getByText(/Need a person: The sheet disagrees with itself: 2/),

@@ -5,6 +5,7 @@ import type {
   ExportKind,
   QueueFilter,
   ReplayRunChoice,
+  ReplayStartInfo,
   SourceLines,
   StreamOptions,
 } from './adapter';
@@ -131,6 +132,7 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     replayRuns: async () =>
       (await index()).runs.map(({ id, label, corpus, n_sheets }) => ({ id, label, corpus, n_sheets })),
     getRun: (runId) => run(runId),
+    replayStart: async (runId) => fetchJson<ReplayStartInfo>(`${await runDir(runId)}start.json`),
     async getSheets(runId, opts = {}): Promise<SheetsPage> {
       const latest = new Map<number, FeedRow>();
       for (const e of await events(runId)) {

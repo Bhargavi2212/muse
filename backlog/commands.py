@@ -335,11 +335,23 @@ def replay_export(
     echo: Echo,
     values_only: bool = False,
     make_default: bool = False,
+    start_only: bool = False,
 ) -> int:
     """`backlog replay-export RUN_ID`: one run's replay files (TRD §6) into `out/runs/RUN_ID/`, and
-    `out/index.json` ($0)."""
+    `out/index.json` ($0). `start_only`: only that run's start.json (Phase 4 U12), other files untouched."""
     demo_list = demo_list if demo_list.is_absolute() else settings.repo_root / demo_list
     out = out if out.is_absolute() else settings.repo_root / out
+    if start_only:
+        folder = out / replay.RUNS / run_id
+        if not (folder / "run.json").is_file():
+            raise ConfigError(f"{folder} holds no exported run: export it first")
+        store = _open_readonly(settings, run_id)
+        try:
+            replay.write_json(folder / "start.json", replay.start_info(settings, store, run_id))
+        finally:
+            store.close()
+        echo(f"written {folder / 'start.json'}")
+        return 0
     if not values_only and not demo_list.is_file():
         raise ConfigError(f"{demo_list} is missing: it lists the demo sheets that get page renders")
     store = _open_readonly(settings, run_id)

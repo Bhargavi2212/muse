@@ -28,7 +28,7 @@ def test_committed_replay_fits_github_pages() -> None:
     rendered = 0
     for entry in index["runs"]:
         run_dir = REPLAY / "runs" / entry["id"]
-        for name in ("run.json", "events.jsonl", "queue.json", "pages.txt"):
+        for name in ("run.json", "events.jsonl", "queue.json", "pages.txt", "start.json"):
             assert (run_dir / name).is_file(), f"{entry['id']}/{name}"
         assert sorted(int(p.stem) for p in (run_dir / "sheets").glob("*.json")) == entry["sheet_ids"]
         pages = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))["replay"]["pages"]

@@ -15,6 +15,7 @@ function fakeAdapter(mode: 'live' | 'replay', runs: ReplayRunChoice[] = []): Dat
     mode,
     defaultRunId: async () => f.RUN_ID,
     replayRuns: async () => runs,
+    replayStart: async () => null,
     getRun: async () => (mode === 'replay' ? f.replayRun : f.run),
     getSheets: never,
     getSheet: async (id) => ({ ...f.sheet, sheet: { ...f.sheet.sheet, id, run_id: 'xvendor-6971416' } }),
@@ -70,10 +71,10 @@ describe('AppHeader', () => {
     expect(screen.getByRole('link', { name: /Live run/ })).toHaveAttribute('href', `/run/${f.RUN_ID}`);
   });
 
-  it('labels the replay and drops Start run (02 §5)', async () => {
+  it('labels the replay; Start run is in the header as in the mockups (U12)', async () => {
     renderHeader('replay');
     expect(await screen.findByText(/Recording of a real run · Nov 29 · 2 datasheets/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Start run' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Start run' })).toHaveAttribute('href', '/start');
     expect(screen.queryByRole('combobox', { name: 'Run' })).toBeNull(); // one run: no switch
   });
 

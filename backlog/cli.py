@@ -190,6 +190,9 @@ def replay_export_command(
         False, "--values-only", help="No renders, source lines or traces (the cross-vendor run, 02 §5)."
     ),
     make_default: bool = typer.Option(False, "--default", help="The run the replay opens on."),
+    start_only: bool = typer.Option(
+        False, "--start-only", help="Only the run's start.json (the Start screen's numbers), into its folder."
+    ),
 ) -> None:
     """One run's replay files (TRD §6) into OUT/runs/RUN_ID/ + OUT/index.json: events, sheets, queue,
     exports, demo pages. Other runs already there are kept. $0."""
@@ -198,7 +201,7 @@ def replay_export_command(
         settings = config.get_settings()
         return commands.replay_export(
             settings, run_id, demo_list=pages, out=out, preview_motor=preview_motor, echo=typer.echo,
-            values_only=values_only, make_default=make_default,
+            values_only=values_only, make_default=make_default, start_only=start_only,
         )  # fmt: skip
 
     _run_command("replay-export", go)

@@ -10,7 +10,10 @@ Shapes are the API's own models, so the replay adapter reads what the live adapt
 - for the demo sheets only (replay/pages.txt, Bhargavi): pages/<id>/<n>.png for every page a flag, a field or
   Ember's get_page_image refers to, boxes/<id>/<n>.json (text -> rectangles for every value the screens box
   there), traces/<id>.jsonl (public: keys removed, packet text hashed);
-- lines/<id>.json for sheets without renders: the packet line of each queued value on each of its pages.
+- lines/<id>.json for sheets without renders: the packet line of each queued value on each of its pages;
+- start.json (Phase 4 U12): what the Start screen showed before the run, from the store: the estimate made
+  then, the cost, the sheets found and their AC / DC-or-unclear split (the manifests), and which of your
+  records' sources hold the run's catalogs.
 A values-only run (the cross-vendor run: no reproduction of AutomationDirect or WEG pages, 02 §5) has no
 renders, boxes, lines or traces: values, page numbers and the vendor URL only.
 """
@@ -26,10 +29,10 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from backlog import config, ember, exports, intake, pages, queries, queue_view
+from backlog import config, ember, exports, intake, pages, queries, queue_view, register
 from backlog.errors import ConfigError
 from backlog.models import BudgetOut, MaximoRowOut
-from backlog.store import Store
+from backlog.store import SEALED_SOURCE, Store
 
 log = logging.getLogger(__name__)
 
@@ -128,7 +131,7 @@ def write_index(root: Path, budget: BudgetOut, *, default: str | None = None) ->
     if chosen not in ids:
         raise ConfigError(f"default run {chosen} is not in {root / RUNS}")
     index = {"default": chosen, "budget": budget.model_dump(mode="json"), "runs": runs}
-    _write_json(old, index)
+    write_json(old, index)
     return index
 
 
@@ -154,7 +157,7 @@ def _write_all(
     # the quick checks first: a bad preview motor is found in seconds, not after the renders
     counts["exports"] = _copy_exports(store, run_id, tmp / "exports")
     if preview_motor:  # none: the Export screen says the preview is not in this replay
-        _write_json(tmp / "maximo_preview.json", _preview(tmp / "exports" / "maximo.csv", preview_motor))
+        write_json(tmp / "maximo_preview.json", _preview(tmp / "exports" / "maximo.csv", preview_motor))
 
     events, duration = _events(store, events_path)
     _write_lines(tmp / "events.jsonl", events)
@@ -166,11 +169,11 @@ def _write_all(
     for sid in sheet_ids:
         detail = queries.sheet_detail(store.conn, sid)
         assert detail is not None
-        _write_json(tmp / "sheets" / f"{sid}.json", detail.model_dump(mode="json"))
+        write_json(tmp / "sheets" / f"{sid}.json", detail.model_dump(mode="json"))
     counts["sheets"] = len(sheet_ids)
 
     queue = queue_view.queue(store.conn, run_id)
-    _write_json(tmp / "queue.json", queue.model_dump(mode="json"))
+    write_json(tmp / "queue.json", queue.model_dump(mode="json"))
 
     rendered: dict[str, list[int]] = {}
     for s in demo:
@@ -189,7 +192,7 @@ def _write_all(
             continue  # rendered: the page itself is shown
         lines = _source_lines(Path(items[0]["path"]), items)
         if lines:
-            _write_json(tmp / "lines" / f"{sid}.json", lines)
+            write_json(tmp / "lines" / f"{sid}.json", lines)
             with_lines.append(sid)
     counts["lines"] = len(with_lines)
 
@@ -200,6 +203,8 @@ def _write_all(
             _write_lines(tmp / "traces" / f"{s['id']}.jsonl", records)
             with_traces.append(s["id"])
     counts["traces"] = len(with_traces)
+
+    write_json(tmp / "start.json", start_info(settings, store, run_id))
 
     summary = queries.run_out(store.conn, run_id, store.run_summary(run_id))
     assert summary is not None
@@ -212,7 +217,7 @@ def _write_all(
         "lines": with_lines,  # sheets with a lines/<id>.json: the screens never ask for one that isn't there
         "traces": with_traces,  # sheets with a public trace
     }
-    _write_json(tmp / "run.json", {**summary.model_dump(mode="json"), "replay": replay})
+    write_json(tmp / "run.json", {**summary.model_dump(mode="json"), "replay": replay})
     return counts
 
 
@@ -229,6 +234,44 @@ def _swap(tmp: Path, out: Path) -> None:
     except OSError as exc:
         log.warning("rename %s -> %s refused (%s); copying instead", tmp, out, exc)
         shutil.copytree(tmp, out)
+
+
+def start_info(settings: config.Settings, store: Store, run_id: str) -> dict[str, Any]:
+    """The Start screen's numbers for a recorded run (Phase 4 U12), all from the store and the manifests:
+    est_usd as estimated before the run, spent_usd, n_found; ac / dc_or_unclear for a Baldor run (which
+    manifest list each sheet's catalog is on; None without manifests); records = each register source that
+    existed before a run (not a run's own approved values, not the sealed keys, loaded only after the sealed
+    lock) with how many of the run's sheets it has rows for."""
+    run = store.run(run_id)
+    if run is None:
+        raise ConfigError(f"run {run_id} is not in the store")
+    catalogs = [str(r["catalog_file"]) for r in store.sheets(run_id)]
+    ac = dc = None
+    if run["corpus"] == "baldor" and settings.corpus_manifest.is_file() and settings.dc_manifest.is_file():
+        manifests = intake.load_manifests(settings.corpus_manifest, settings.dc_manifest)
+        keys = [intake._norm_catalog(c) for c in catalogs]
+        ac = sum(k in manifests.ac for k in keys)
+        dc = sum(k in manifests.dc_or_unclear and k not in manifests.ac for k in keys)
+    by_source: dict[str, set[str]] = {}
+    for source, catalog in store.conn.execute(
+        "SELECT DISTINCT source, catalog FROM register WHERE source NOT LIKE 'run:%' AND source != ?",
+        (SEALED_SOURCE,),  # the sealed keys become records only after this run's sealed scoring (§2.5)
+    ):
+        by_source.setdefault(source, set()).add(catalog)
+    wanted = {register.register_catalog(c) for c in catalogs}
+    records = [
+        {"source": src, "sheets": len(cats & wanted)}
+        for src, cats in sorted(by_source.items())
+        if cats & wanted
+    ]
+    return {
+        "est_usd": run["est_usd"],
+        "spent_usd": run["spent_usd"],
+        "n_found": run["n_found"],
+        "ac": ac,
+        "dc_or_unclear": dc,
+        "records": records,
+    }
 
 
 # --- demo sheets --------------------------------------------------------------------------------------------
@@ -303,7 +346,7 @@ def _render_sheet(store: Store, sheet: dict[str, Any], out: Path) -> list[int]:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(png)
         rects = {t: [r.model_dump(mode="json") for r in pages.boxes(pdf, n, t)] for t in box_texts(d, n)}
-        _write_json(out / "boxes" / str(sheet["id"]) / f"{n}.json", rects)
+        write_json(out / "boxes" / str(sheet["id"]) / f"{n}.json", rects)
         done.append(n)
     return done
 
@@ -401,7 +444,7 @@ def _preview(maximo_csv: Path, catalog: str) -> dict[str, Any]:
     return {"catalog": catalog, "rows": picked}
 
 
-def _write_json(path: Path, data: Any) -> None:
+def write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
 

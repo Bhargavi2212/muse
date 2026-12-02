@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../data/liveAdapter';
 import type { EstimateIn, EstimateOut, StartIn } from '../data/types';
 import { fakeAdapter, renderAt } from '../test/fakeAdapter';
+import * as f from '../test/fixtures';
 import { StartRun } from './StartRun';
 
 const est = (over: Partial<EstimateOut> = {}): EstimateOut => ({
@@ -235,12 +236,44 @@ describe('StartRun', () => {
     expect(loaded).toEqual(['r.csv', 'bad.csv']);
   });
 
-  it('replay: read-only, nothing estimated or started', async () => {
-    const { asked } = setup({ mode: 'replay' });
-    expect(await screen.findByTestId('start-reason')).toHaveTextContent('Replay: read-only');
-    expect(screen.getByRole('button', { name: /Start full run/ })).toBeDisabled();
-    expect(screen.getByLabelText('Load a CSV')).toBeDisabled();
-    expect(screen.getByText('Replay: the register is not part of this replay')).toBeInTheDocument();
-    expect(asked).toEqual([]);
+  it('replay (U12): the recorded run numbers and "Watch the recorded run", nothing that spends', async () => {
+    const adapter = fakeAdapter('replay', {
+      replayRuns: async () => [
+        { id: f.RUN_ID, label: 'Baldor full run', corpus: 'baldor', n_sheets: 3433 },
+        { id: 'xvendor-1', label: 'Other vendors', corpus: 'xvendor', n_sheets: 168 },
+      ],
+      replayStart: async (runId) =>
+        runId === f.RUN_ID
+          ? {
+              est_usd: 5.28682,
+              spent_usd: 4.4158,
+              n_found: 3433,
+              ac: 3277,
+              dc_or_unclear: 156,
+              records: [{ source: 'Baldor product database (saved Nov 26)', sheets: 14 }],
+            }
+          : { est_usd: 0.26, spent_usd: 0.22, n_found: 168, ac: null, dc_or_unclear: null, records: [] },
+    });
+    renderAt(adapter, '/start', '/start', <StartRun />);
+    expect(await screen.findByRole('radio', { name: 'Baldor motors · 3,433 datasheets' })).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: 'Other brands (WEG, TECO, AutomationDirect) · 168 datasheets' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Estimated $5.29 · actual $4.42')).toBeInTheDocument();
+    expect(screen.getByText('Your records: Baldor product database (saved Nov 26)')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Found in the folder: 3,433 datasheets \(3,277 AC, 156 DC or unclear\)/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /This public page can't spend money, so it plays back a real run from Nov 29\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start full run|Start trial/ })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: /Other brands/ }));
+    expect(await screen.findByText('Estimated $0.26 · actual $0.22')).toBeInTheDocument();
+    expect(screen.queryByText(/Your records/)).toBeNull(); // none of these brands is in your records
+    await userEvent.click(screen.getByRole('button', { name: 'Watch the recorded run' }));
+    expect(await screen.findByText('other page at /run/xvendor-1')).toBeInTheDocument(); // the chosen run
   });
 });

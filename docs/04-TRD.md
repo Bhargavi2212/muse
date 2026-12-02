@@ -208,6 +208,7 @@ Committed (Phase 4 U1). Several runs (Phase 4 U6b): `index.json` = `{default: <r
 | `run.json` | same as `GET /runs/{id}` + `replay: {recorded_at, duration_s, budget (as GET /budget at export), pages: {sheet_id: [rendered page numbers]}, lines: [sheet ids with a lines file], traces: [sheet ids with a public trace]}` (Phase 3 U6: the replay site has no API) |
 | `events.jsonl` | the SSE events with `t` (seconds from start), in order; `sheet_done` enriched to FeedRows |
 | `sheets/<sheet_id>.json` | same as `GET /sheets/{id}` |
+| `start.json` | (Phase 4 U12) the Start screen's numbers before the run: `{est_usd, spent_usd, n_found, ac, dc_or_unclear, records: [{source, sheets}]}` from the store and the manifests; the public link opens on Start and plays the chosen run |
 | `maximo_preview.json` | `{catalog, rows}`: the Export preview's motor and its maximo.csv rows |
 | `exports/` | the run's small export files as written at export time: maximo.xlsx/.csv, maximo_incl_unverified.xlsx/.csv, register.xlsx/.csv, queue.csv, report.md (not the full token trace) |
 | `queue.json` | same as `GET /queue?run=` |

@@ -54,6 +54,16 @@ export class ReadOnlyError extends Error {
   }
 }
 
+/** A recorded run's start.json (Phase 4 U12): what the Start screen showed before the run. */
+export interface ReplayStartInfo {
+  est_usd: number;
+  spent_usd: number;
+  n_found: number;
+  ac: number | null;
+  dc_or_unclear: number | null;
+  records: { source: string; sheets: number }[];
+}
+
 /** One run in the replay's index.json (TRD §6). */
 export interface ReplayRunChoice {
   id: string;
@@ -68,6 +78,8 @@ export interface DataAdapter {
   defaultRunId(): Promise<string | null>;
   /** The recorded runs a replay holds, for the header's run switch (U6b, TRD §6); live: none. */
   replayRuns(): Promise<ReplayRunChoice[]>;
+  /** A recorded run's Start-screen numbers (U12); live: null (the live Start screen estimates). */
+  replayStart(runId: string): Promise<ReplayStartInfo | null>;
   getRun(runId: string): Promise<RunOut>;
   getSheets(runId: string, opts?: { status?: string; cursor?: string | null }): Promise<SheetsPage>;
   getSheet(sheetId: number): Promise<SheetDetail>;

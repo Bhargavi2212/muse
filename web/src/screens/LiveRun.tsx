@@ -2,7 +2,7 @@
 // (03 §7), the stat strip, the run summary once it ends, and the sheets table newest first with the agent
 // trail. The table builds from the run's events in every mode (live, finished, replay).
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
 import { StatStrip } from '../components/StatStrip';
@@ -28,9 +28,14 @@ const STATUS: Record<RunStatus, { text: string; style: string }> = {
   failed: { text: 'Failed', style: 'bg-register-bg text-danger' },
 };
 
+const SKIP_SPEED = 1_000_000; // "Skip to the end": the rest of the recording at once
+
 /** /run: the run the app opens on (the recorded run in replay, the last one opened here when live). */
-export function RunRedirect() {
+export function RunRedirect({ root = false }: { root?: boolean }) {
+  const adapter = useAdapter();
   const run = useDefaultRunId();
+  // U12: the public link starts where the product starts (the Start screen); deep links are unchanged
+  if (root && adapter.mode === 'replay') return <Navigate to="/start" replace />;
   if (run.isPending) return null;
   if (!run.data)
     return (
@@ -120,6 +125,15 @@ export function LiveRun() {
                   {s}×
                 </button>
               ))}
+              {status !== 'done' && (
+                <button
+                  type="button"
+                  onClick={() => setSpeed(SKIP_SPEED)}
+                  className="rounded-md border border-control bg-surface px-3 py-[7px] text-[13px]"
+                >
+                  Skip to the end
+                </button>
+              )}
             </>
           ) : status === 'running' ? (
             <ControlButton onClick={() => void control('pause')}>Pause</ControlButton>
@@ -129,6 +143,20 @@ export function LiveRun() {
         </div>
       </div>
 
+      {adapter.mode === 'replay' && status === 'done' && queue.data && (
+        // U12: the end of the recording leads to the queue, which opens on CCPX18346T
+        <section
+          aria-label="Done"
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[10px] border border-accent bg-accepted-bg px-4 py-3 text-[17px]"
+        >
+          <b>
+            Done: {count(info.n_sheets)} datasheets read, {count(queue.data.n_items)} need a person.
+          </b>
+          <Link to={`/queue?run=${encodeURIComponent(info.id)}`} className="font-semibold">
+            See them →
+          </Link>
+        </section>
+      )}
       <Banners
         status={status}
         runId={info.id}
@@ -235,7 +263,7 @@ function Banners(props: {
 
 /** PHASE-4-plain-language §1: three lines above everything on the full run, then the CCPX18346T page.
  * Every number is the run's or its queue's. */
-function Intro({ run }: { run: RunOut }) {
+export function Intro({ run, afterLines }: { run: RunOut; afterLines?: ReactNode }) {
   const adapter = useAdapter();
   const queue = useQueue(run.id);
   const demo = queue.data?.groups
@@ -267,6 +295,7 @@ function Intro({ run }: { run: RunOut }) {
           <Link to="/evidence">How we know it&apos;s right →</Link>
         </b>
       </p>
+      {afterLines /* U12: the Start screen's "Watch the recorded run", above the picture */}
       {img && (
         <figure className="m-0 flex max-w-[420px] flex-col gap-1.5">
           <Link to={queueLink}>

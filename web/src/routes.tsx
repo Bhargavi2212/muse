@@ -16,7 +16,7 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <App />,
     children: [
-      { index: true, element: <RunRedirect /> },
+      { index: true, element: <RunRedirect root /> },
       { path: 'start', element: <StartRun /> },
       { path: 'run', element: <RunRedirect /> },
       { path: 'run/:runId', element: <LiveRun /> },
