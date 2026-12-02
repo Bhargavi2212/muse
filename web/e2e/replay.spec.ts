@@ -6,7 +6,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const FIXTURE = join(import.meta.dirname, 'fixture', 'replay');
-const run = JSON.parse(readFileSync(join(FIXTURE, 'run.json'), 'utf-8')) as {
+// two recorded runs (U6b, TRD §6): the default (full) run and a values-only one
+const index = JSON.parse(readFileSync(join(FIXTURE, 'index.json'), 'utf-8')) as {
+  default: string;
+  runs: { id: string; sheet_ids: number[] }[];
+};
+const other = index.runs.find((r) => r.id !== index.default)!;
+const run = JSON.parse(readFileSync(join(FIXTURE, 'runs', index.default, 'run.json'), 'utf-8')) as {
   id: string;
   replay: { pages: Record<string, number[]> };
 };
@@ -105,4 +111,18 @@ test('the replay plays: rows arrive in the Live run table', async ({ page }) => 
   const errors = await open(page, `/run/${run.id}`);
   await expect(page.getByText('AAA1').first()).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
+});
+
+test('the run switch opens the other recorded run; a deep link opens its sheet (U6b)', async ({ page }) => {
+  const errors = await open(page, `/run/${run.id}`);
+  await expect(page.getByText('AAA1').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('combobox', { name: 'Run' }).selectOption(other.id);
+  await expect(page).toHaveURL(new RegExp(`#/run/${other.id}$`));
+  await expect(page.getByText('ZZZ9').first()).toBeVisible({ timeout: 15_000 }); // only in the other run
+  await page.goto(`./#/sheet/${other.sheet_ids.at(-1)}?run=${other.id}`);
+  await expect(page.getByText('What Ember did')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Run' })).toHaveValue(other.id);
+  await page.waitForLoadState('networkidle');
+  expect(errors).toEqual([]);
+  expect(await axe(page)).toEqual([]);
 });

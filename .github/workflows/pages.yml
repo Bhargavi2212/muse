@@ -34,7 +34,7 @@ jobs:
       - name: Build the replay site
         working-directory: web
         run: |
-          test -f public/replay/run.json || { echo "web/public/replay is missing: run backlog replay-export and commit it"; exit 1; }
+          test -f public/replay/index.json || { echo "web/public/replay/index.json is missing: run backlog replay-export and commit it"; exit 1; }
           npm ci
           npx vite build --mode replay
       - uses: actions/upload-pages-artifact@v3

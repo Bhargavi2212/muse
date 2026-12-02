@@ -11,7 +11,7 @@ import { rememberRun } from '../data/liveAdapter';
 import type { RunOut, RunStatus } from '../data/types';
 import { keys, useDefaultRunId, useRun } from '../hooks/useRun';
 import { useRunFeed } from '../hooks/useRunFeed';
-import { SheetsTable } from '../components/SheetsTable';
+import { SheetsTable, sheetPath } from '../components/SheetsTable';
 import { count, money, percent, shortDay } from '../lib/format';
 import { CORPUS_LABEL, runStats } from '../lib/runStats';
 
@@ -141,7 +141,8 @@ export function LiveRun() {
         errorsOnly={errorsOnly}
         errors={stats.errors}
         onErrorsOnly={setErrorsOnly}
-        onOpen={(sheetId) => void navigate(`/sheet/${sheetId}`)}
+        onOpen={(sheetId) => void navigate(sheetPath(sheetId, runId))}
+        runId={runId}
       />
     </main>
   );

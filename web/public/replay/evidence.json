@@ -380,7 +380,7 @@
      "label": "Queued for review",
      "value": "1,777 flags; info only: 6,548",
      "sources": [
-      "web/public/replay/run.json"
+      "web/public/replay/runs/full-42060e7/run.json"
      ]
     }
    ],
@@ -424,7 +424,7 @@
        "195"
       ]
      ],
-     "source": "web/public/replay/run.json"
+     "source": "web/public/replay/runs/full-42060e7/run.json"
     }
    ]
   },
@@ -2236,7 +2236,7 @@
    "sha256": "07e8070fd9cc6e2083550bfe3a54741a826c051550fe5baf0ea4d6858c6c165f"
   },
   {
-   "path": "web/public/replay/run.json",
+   "path": "web/public/replay/runs/full-42060e7/run.json",
    "sha256": "c8bfce843e23a4d0016cb9624ab861729c2807738ba3555e0e4eaea00d0cb523"
   }
  ]

@@ -183,15 +183,23 @@ def replay_export_command(
     out: Path = typer.Option(
         Path("web/public/replay"), "--out", help="Where the replay files go, replaced (repo-relative)."
     ),
-    preview_motor: str = typer.Option("CEBM3710T", "--preview-motor", help="The Export preview's motor."),
+    preview_motor: str = typer.Option(
+        "CEBM3710T", "--preview-motor", help="The Export preview's motor ('' for none)."
+    ),
+    values_only: bool = typer.Option(
+        False, "--values-only", help="No renders, source lines or traces (the cross-vendor run, 02 §5)."
+    ),
+    make_default: bool = typer.Option(False, "--default", help="The run the replay opens on."),
 ) -> None:
-    """The public replay's static files (TRD §6): events, sheets, queue, exports, demo pages. $0."""
+    """One run's replay files (TRD §6) into OUT/runs/RUN_ID/ + OUT/index.json: events, sheets, queue,
+    exports, demo pages. Other runs already there are kept. $0."""
 
     def go() -> int:  # settings read inside, so a bad .env is reported like every other command's error
         settings = config.get_settings()
         return commands.replay_export(
-            settings, run_id, demo_list=pages, out=out, preview_motor=preview_motor, echo=typer.echo
-        )
+            settings, run_id, demo_list=pages, out=out, preview_motor=preview_motor, echo=typer.echo,
+            values_only=values_only, make_default=make_default,
+        )  # fmt: skip
 
     _run_command("replay-export", go)
 
@@ -201,6 +209,13 @@ def xvendor_list_command() -> None:
     """Cross-vendor motor sheets by the written rule, the keyed draw and the WEG demo card into
     eval/xvendor/manifest.csv (Phase 4 U2). $0, no Ember."""
     _run_command("xvendor-list", lambda: commands.xvendor_list(config.get_settings(), echo=typer.echo))
+
+
+@app.command("xvendor-urls")
+def xvendor_urls_command(run_id: str = typer.Argument(...)) -> None:
+    """A cross-vendor run's vendor PDF URLs from eval/xvendor/manifest.csv into the store (the replay links
+    them; Phase 4 U6b). Only source_url changes. $0, no Ember."""
+    _run_command("xvendor-urls", lambda: commands.xvendor_urls(config.get_settings(), run_id, typer.echo))
 
 
 @app.command("xvendor-templates")

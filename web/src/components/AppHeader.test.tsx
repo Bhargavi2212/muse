@@ -1,21 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import type { DataAdapter } from '../data/adapter';
+import type { DataAdapter, ReplayRunChoice } from '../data/adapter';
 import { AdapterContext } from '../data';
 import * as f from '../test/fixtures';
-import { AppHeader } from './AppHeader';
+import { AppHeader, switchRunPath } from './AppHeader';
 
-function fakeAdapter(mode: 'live' | 'replay'): DataAdapter {
+function fakeAdapter(mode: 'live' | 'replay', runs: ReplayRunChoice[] = []): DataAdapter {
   const never = () => Promise.reject(new Error('not in this test'));
   return {
     mode,
     defaultRunId: async () => f.RUN_ID,
+    replayRuns: async () => runs,
     getRun: async () => (mode === 'replay' ? f.replayRun : f.run),
     getSheets: never,
-    getSheet: never,
+    getSheet: async (id) => ({ ...f.sheet, sheet: { ...f.sheet.sheet, id, run_id: 'xvendor-6971416' } }),
     getQueue: async () => f.queue,
     getBudget: async () => f.budget,
     getCorpora: async () => [],
@@ -40,12 +42,18 @@ function fakeAdapter(mode: 'live' | 'replay'): DataAdapter {
   };
 }
 
-function renderHeader(mode: 'live' | 'replay') {
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output aria-label="where">{pathname + search}</output>;
+}
+
+function renderHeader(mode: 'live' | 'replay', runs: ReplayRunChoice[] = [], at = '/') {
   render(
-    <AdapterContext.Provider value={fakeAdapter(mode)}>
+    <AdapterContext.Provider value={fakeAdapter(mode, runs)}>
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[at]}>
           <AppHeader />
+          <Where />
         </MemoryRouter>
       </QueryClientProvider>
     </AdapterContext.Provider>,
@@ -66,5 +74,40 @@ describe('AppHeader', () => {
     renderHeader('replay');
     expect(await screen.findByText(/Replay of a real run on 2026-11-29 · 2 sheets/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start run' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Run' })).toBeNull(); // one run: no switch
+  });
+
+  it("switches between the replay's runs and keeps the screen where the other run has it (U6b)", async () => {
+    const runs = [
+      { id: f.RUN_ID, label: 'Baldor full run', corpus: 'baldor', n_sheets: 3433 },
+      {
+        id: 'xvendor-6971416',
+        label: 'Other vendors (AutomationDirect, WEG, TECO)',
+        corpus: 'xvendor',
+        n_sheets: 168,
+      },
+    ];
+    renderHeader('replay', runs, `/queue?run=${f.RUN_ID}`);
+    const pick = await screen.findByRole('combobox', { name: 'Run' });
+    expect(pick).toHaveValue(f.RUN_ID);
+    expect(screen.getByRole('option', { name: 'Baldor full run · 3,433 sheets' })).toBeInTheDocument();
+    await userEvent.selectOptions(pick, 'xvendor-6971416');
+    expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent('/queue?run=xvendor-6971416');
+  });
+
+  it("a sheet link without ?run= shows the sheet's own run in the header", async () => {
+    const runs = [
+      { id: f.RUN_ID, label: 'Baldor full run', corpus: 'baldor', n_sheets: 3433 },
+      { id: 'xvendor-6971416', label: 'Other vendors', corpus: 'xvendor', n_sheets: 168 },
+    ];
+    renderHeader('replay', runs, '/sheet/3827');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Run' })).toHaveValue('xvendor-6971416'));
+  });
+
+  it("sends a sheet or a live run to the other run's Live run (a sheet belongs to one run)", () => {
+    expect(switchRunPath('/sheet/12', 'x-1')).toBe('/run/x-1');
+    expect(switchRunPath('/run/full-1', 'x-1')).toBe('/run/x-1');
+    expect(switchRunPath('/export', 'x 1')).toBe('/export?run=x%201');
+    expect(switchRunPath('/evidence', 'x-1')).toBe('/evidence?run=x-1');
   });
 });

@@ -121,13 +121,13 @@ describe('Export', () => {
     expect(await screen.findByText(/the files as exported from the recorded run/)).toBeInTheDocument();
     expect(await link('Maximo spec import: maximo.xlsx')).toHaveAttribute(
       'href',
-      '/replay/exports/maximo.xlsx',
+      `/replay/runs/${f.RUN_ID}/exports/maximo.xlsx`,
     );
     expect(screen.queryByRole('link', { name: /trace\.jsonl/ })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Also queued values/ }));
     expect(await link('Maximo spec import: maximo_incl_unverified.csv')).toHaveAttribute(
       'href',
-      '/replay/exports/maximo_incl_unverified.csv',
+      `/replay/runs/${f.RUN_ID}/exports/maximo_incl_unverified.csv`,
     );
   });
 });

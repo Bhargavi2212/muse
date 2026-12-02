@@ -1,14 +1,18 @@
-"""The public replay's static files (TRD §6, Phase 3 U11): one recorded run, playable with no API and $0.
+"""The public replay's static files (TRD §6, Phase 3 U11; several runs, Phase 4 U6b): recorded runs, playable
+with no API and $0.
 
 L4. Reads the store, the run's events file, the demo sheets' PDFs and the public traces; writes
-`web/public/replay/` (git-ignored). Shapes are the API's own models, so the replay adapter reads what the
-live adapter reads:
+`web/public/replay/runs/<run_id>/` (committed) and `web/public/replay/index.json` (`{default, budget, runs:
+[{id, label, corpus, n_sheets, sheet_ids}]}`; sheet ids are unique across runs, so /sheet/<id> finds its run).
+Shapes are the API's own models, so the replay adapter reads what the live adapter reads:
 - run.json (+ replay: recorded_at, duration_s, budget, pages), events.jsonl (sheet_done enriched to FeedRows),
   sheets/<id>.json for every sheet, queue.json, maximo_preview.json, exports/ (the small export files);
 - for the demo sheets only (replay/pages.txt, Bhargavi): pages/<id>/<n>.png for every page a flag, a field or
   Ember's get_page_image refers to, boxes/<id>/<n>.json (text -> rectangles for every value the screens box
   there), traces/<id>.jsonl (public: keys removed, packet text hashed);
 - lines/<id>.json for sheets without renders: the packet line of each queued value on each of its pages.
+A values-only run (the cross-vendor run: no reproduction of AutomationDirect or WEG pages, 02 §5) has no
+renders, boxes, lines or traces: values, page numbers and the vendor URL only.
 """
 
 import csv
@@ -32,6 +36,13 @@ log = logging.getLogger(__name__)
 QUEUED_TYPES = frozenset(queries.QUEUED_TYPES)
 PREVIEW_MOTOR = "CEBM3710T"  # the Export preview's motor (Bhargavi, Nov 29; web/src/screens/Export.tsx)
 PREVIEW_ROWS = 10
+INDEX = "index.json"
+RUNS = "runs"
+LABELS = {  # the run switch's names (02 §5)
+    "baldor": "Baldor full run",
+    "xvendor": "Other vendors (AutomationDirect, WEG, TECO)",
+    "dev": "Dev set",
+}
 # the small export files the replay offers (Bhargavi, Nov 29: not the full token trace, 179 MB on R2)
 EXPORT_FILES = (
     "maximo.xlsx",
@@ -57,15 +68,29 @@ def export_replay(
     settings: config.Settings,
     store: Store,
     run_id: str,
-    out: Path,
+    root: Path,
     demo_catalogs: Sequence[str],
     *,
-    preview_motor: str = PREVIEW_MOTOR,
+    preview_motor: str | None = PREVIEW_MOTOR,
+    values_only: bool = False,
+    make_default: bool = False,
 ) -> dict[str, int]:
-    """Write the replay of `run_id` into `out` (replaced); returns file counts by kind."""
+    """Write the replay of `run_id` into `root/runs/<run_id>/` (replaced; other runs kept) and update
+    `root/index.json`; returns file counts by kind."""
     run = store.run(run_id)
     if run is None:
         raise ConfigError(f"run {run_id} is not in the store")
+    if values_only and demo_catalogs:
+        raise ConfigError("a values-only run has no page renders: give it no demo sheets")
+    if values_only:  # its cards show values, page numbers and the vendor URL (02 §5): every sheet needs one
+        no_url = store.conn.execute(
+            "SELECT COUNT(*) FROM sheets WHERE run_id = ? AND COALESCE(source_url, '') = ''", (run_id,)
+        ).fetchone()[0]
+        if no_url:
+            raise ConfigError(
+                f"{no_url} sheets of {run_id} have no source_url (a values-only replay links each vendor PDF;"
+                " for a cross-vendor run: `backlog xvendor-urls`)"
+            )
     demo = _demo_sheets(store, run_id, demo_catalogs)
     events_path = settings.runs_dir / run_id / "events.jsonl"
     if not events_path.is_file():
@@ -76,11 +101,42 @@ def export_replay(
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
     try:
-        counts = _write_all(settings, store, run_id, run, demo, events_path, tmp, preview_motor)
-        _swap(tmp, out)
+        counts = _write_all(settings, store, run_id, run, demo, events_path, tmp, preview_motor, values_only)
+        _swap(tmp, root / RUNS / run_id)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)  # a failed export leaves nothing behind
+    write_index(root, _budget(settings), default=run_id if make_default else None)
     return counts
+
+
+def write_index(root: Path, budget: BudgetOut, *, default: str | None = None) -> dict[str, Any]:
+    """index.json from the runs on disk. The default stays what it was unless `default` is given; a first
+    run becomes the default."""
+    runs = []
+    for run_json in sorted((root / RUNS).glob("*/run.json")):
+        r = json.loads(run_json.read_text(encoding="utf-8"))
+        ids = sorted(int(p.stem) for p in (run_json.parent / "sheets").glob("*.json"))
+        label = LABELS.get(r["corpus"], r["corpus"])
+        runs.append({"id": r["id"], "label": label, "corpus": r["corpus"], "n_sheets": r["n_sheets"],
+                     "sheet_ids": ids})  # fmt: skip
+    if not runs:
+        raise ConfigError(f"no runs under {root / RUNS}")
+    ids = [r["id"] for r in runs]
+    old = root / INDEX
+    kept = json.loads(old.read_text(encoding="utf-8")).get("default") if old.is_file() else None
+    chosen = default or (kept if kept in ids else None) or ids[0]
+    if chosen not in ids:
+        raise ConfigError(f"default run {chosen} is not in {root / RUNS}")
+    index = {"default": chosen, "budget": budget.model_dump(mode="json"), "runs": runs}
+    _write_json(old, index)
+    return index
+
+
+def _budget(settings: config.Settings) -> BudgetOut:
+    spent = ember.Ledger(settings.ledger_path).spent
+    return BudgetOut(
+        spent_usd=spent, stop_usd=config.BUDGET_STOP_USD, left_usd=config.BUDGET_STOP_USD - spent
+    )
 
 
 def _write_all(
@@ -91,12 +147,14 @@ def _write_all(
     demo: list[dict[str, Any]],
     events_path: Path,
     tmp: Path,
-    preview_motor: str,
+    preview_motor: str | None,
+    values_only: bool,
 ) -> dict[str, int]:
     counts: dict[str, int] = {}
     # the quick checks first: a bad preview motor is found in seconds, not after the renders
     counts["exports"] = _copy_exports(store, run_id, tmp / "exports")
-    _write_json(tmp / "maximo_preview.json", _preview(tmp / "exports" / "maximo.csv", preview_motor))
+    if preview_motor:  # none: the Export screen says the preview is not in this replay
+        _write_json(tmp / "maximo_preview.json", _preview(tmp / "exports" / "maximo.csv", preview_motor))
 
     events, duration = _events(store, events_path)
     _write_lines(tmp / "events.jsonl", events)
@@ -126,7 +184,7 @@ def _write_all(
 
     demo_ids = {s["id"] for s in demo}
     with_lines: list[int] = []
-    for sid, items in _queued_by_sheet(store, run_id).items():
+    for sid, items in ({} if values_only else _queued_by_sheet(store, run_id)).items():
         if sid in demo_ids:
             continue  # rendered: the page itself is shown
         lines = _source_lines(Path(items[0]["path"]), items)
@@ -145,10 +203,7 @@ def _write_all(
 
     summary = queries.run_out(store.conn, run_id, store.run_summary(run_id))
     assert summary is not None
-    spent = ember.Ledger(settings.ledger_path).spent
-    budget = BudgetOut(
-        spent_usd=spent, stop_usd=config.BUDGET_STOP_USD, left_usd=config.BUDGET_STOP_USD - spent
-    )
+    budget = _budget(settings)
     replay = {
         "recorded_at": run["started_at"],
         "duration_s": duration,

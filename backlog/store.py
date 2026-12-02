@@ -410,6 +410,12 @@ class Store:
         with self.tx() as c:
             _update(c, "sheets", values, "id = ?", sheet_id)
 
+    def set_source_url(self, sheet_id: int, source_url: str) -> None:
+        """05 sheets.source_url only (a cross-vendor sheet's PDF URL from eval/xvendor/manifest.csv, Phase 4
+        U6b, $0); nothing else changes."""
+        with self.tx() as c:
+            _update(c, "sheets", {"source_url": source_url}, "id = ?", sheet_id)
+
     def field_rows(self, sheet_id: int) -> list[FieldRow]:
         """The stored 15 field rows of a sheet (register-compare re-runs on these, TRD §2.6)."""
         rows = self.rows("SELECT * FROM fields WHERE sheet_id = ? ORDER BY field", sheet_id)

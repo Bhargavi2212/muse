@@ -1,6 +1,13 @@
-// The public replay (02 §5, TRD §6): the recorded run's static files under `replay/`, played back at 1× or
-// 20×, $0, no API. Read-only: every write throws ReadOnlyError and the screens show "Replay: read-only".
-import type { DataAdapter, ExportKind, QueueFilter, SourceLines, StreamOptions } from './adapter';
+// The public replay (02 §5, TRD §6): the recorded runs' static files under `replay/runs/<run_id>/`
+// (index.json lists them; U6b), played back at 1× or 20×, $0, no API. Read-only: every write throws ReadOnlyError and the screens show "Replay: read-only".
+import type {
+  DataAdapter,
+  ExportKind,
+  QueueFilter,
+  ReplayRunChoice,
+  SourceLines,
+  StreamOptions,
+} from './adapter';
 import { ReadOnlyError } from './adapter';
 import type {
   BudgetOut,
@@ -39,6 +46,16 @@ export function isReplayRun(run: RunOut): run is ReplayRun {
 type Boxes = Record<string, Rect[]>;
 const REPLAY_TICK_MS = 50; // how often playback catches up with the recording's clock
 
+/** index.json (TRD §6, U6b): the runs this replay holds; sheet ids are unique across runs. */
+interface ReplayIndex {
+  default: string;
+  budget: BudgetOut;
+  runs: (ReplayRunChoice & { sheet_ids: number[] })[];
+}
+
+/** A missing file reads as a 404 the screens already handle (Sheet detail shows "not found"). */
+const notFound = (what: string) => new Error(`replay file ${what}: 404`);
+
 export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}replay/`): DataAdapter {
   const cache = new Map<string, Promise<unknown>>();
   /** Fetched and parsed once; a failed fetch is forgotten so a retry can succeed. */
@@ -57,36 +74,66 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
   };
   const fetchJson = <T>(path: string): Promise<T> =>
     once(path, async () => JSON.parse(await fetchText(path)) as T);
-  const events = (): Promise<RunEvent[]> =>
-    once('events.jsonl', async () =>
-      (await fetchText('events.jsonl'))
-        .split('\n')
-        .filter((line) => line.trim())
-        .map((line) => JSON.parse(line) as RunEvent),
-    );
-  let pages: Record<string, number[]> = {}; // which pages have renders (pageUrl is sync: filled by run())
-  let withLines = new Set<number>(); // which sheets have a lines file (never ask for one that isn't there)
-  let withTraces = new Set<number>();
-  const run = () =>
-    fetchJson<ReplayRun>('run.json').then((r) => {
-      pages = r.replay.pages;
-      // required: a replay exported before these lists existed must be re-exported, never silently degraded
-      if (!Array.isArray(r.replay.lines) || !Array.isArray(r.replay.traces))
-        throw new Error('run.json is from an older replay-export: run `backlog replay-export` again');
-      withLines = new Set(r.replay.lines);
-      withTraces = new Set(r.replay.traces);
-      return r;
+
+  // which run each sheet belongs to (index.json), filled before any per-sheet call (pageUrl is sync)
+  let runOfSheet = new Map<number, string>();
+  const index = () =>
+    fetchJson<ReplayIndex>('index.json').then((ix) => {
+      runOfSheet = new Map(ix.runs.flatMap((r) => r.sheet_ids.map((id) => [id, r.id] as const)));
+      return ix;
     });
+  const dir = (runId: string) => `runs/${encodeURIComponent(runId)}/`;
+  /** The run's folder, or a 404 for a run the replay doesn't hold (never another run's files). */
+  const runDir = async (runId: string) => {
+    if (!(await index()).runs.some((r) => r.id === runId)) throw notFound(`${dir(runId)}run.json`);
+    return dir(runId);
+  };
+
+  // per sheet (ids are unique across runs): which pages have renders, a lines file, a public trace
+  const pages = new Map<number, number[]>();
+  const withLines = new Set<number>();
+  const withTraces = new Set<number>();
+  const run = (runId: string) =>
+    runDir(runId)
+      .then((d) => fetchJson<ReplayRun>(`${d}run.json`))
+      .then((r) => {
+        // required: a replay exported before these lists existed must be re-exported, never silently degraded
+        if (!Array.isArray(r.replay.lines) || !Array.isArray(r.replay.traces))
+          throw new Error('run.json is from an older replay-export: run `backlog replay-export` again');
+        for (const [id, p] of Object.entries(r.replay.pages)) pages.set(Number(id), p);
+        r.replay.lines.forEach((id) => withLines.add(id));
+        r.replay.traces.forEach((id) => withTraces.add(id));
+        return r;
+      });
+  /** The folder of the run holding a sheet, with that run's page lists loaded. */
+  const sheetDir = async (sheetId: number) => {
+    await index();
+    const runId = runOfSheet.get(sheetId);
+    if (!runId) throw notFound(`sheets/${sheetId}.json`);
+    await run(runId);
+    return dir(runId);
+  };
+  const events = (runId: string): Promise<RunEvent[]> =>
+    runDir(runId).then((d) =>
+      once(`${d}events.jsonl`, async () =>
+        (await fetchText(`${d}events.jsonl`))
+          .split('\n')
+          .filter((line) => line.trim())
+          .map((line) => JSON.parse(line) as RunEvent),
+      ),
+    );
 
   const readOnly = (what: string) => () => Promise.reject(new ReadOnlyError(what));
 
   return {
     mode: 'replay',
-    defaultRunId: async () => (await run()).id,
-    getRun: async () => run(),
-    async getSheets(_runId, opts = {}): Promise<SheetsPage> {
+    defaultRunId: async () => (await index()).default,
+    replayRuns: async () =>
+      (await index()).runs.map(({ id, label, corpus, n_sheets }) => ({ id, label, corpus, n_sheets })),
+    getRun: (runId) => run(runId),
+    async getSheets(runId, opts = {}): Promise<SheetsPage> {
       const latest = new Map<number, FeedRow>();
-      for (const e of await events()) {
+      for (const e of await events(runId)) {
         if (e.type === 'sheet_done' && isFeedRow(e.row)) {
           latest.delete(e.row.id); // a retried sheet moves to its newest place (plan D14)
           latest.set(e.row.id, e.row);
@@ -96,34 +143,35 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
       return { rows, next_cursor: null };
     },
     async getSheet(sheetId) {
-      await run(); // pageUrl needs run.json's page list before a screen asks for a page
-      return fetchJson<SheetDetail>(`sheets/${sheetId}.json`);
+      // pageUrl needs the run's page list before a screen asks for a page
+      return fetchJson<SheetDetail>(`${await sheetDir(sheetId)}sheets/${sheetId}.json`);
     },
-    async getQueue(_runId, filter: QueueFilter = {}): Promise<QueueOut> {
-      await run(); // as getSheet: page renders are known before the queue's pages are shown
-      return filterQueue(await fetchJson<QueueOut>('queue.json'), filter);
+    async getQueue(runId, filter: QueueFilter = {}): Promise<QueueOut> {
+      await run(runId); // as getSheet: page renders are known before the queue's pages are shown
+      return filterQueue(await fetchJson<QueueOut>(`${dir(runId)}queue.json`), filter);
     },
-    getBudget: async () => (await run()).replay.budget,
+    getBudget: async () => (await index()).budget,
     getCorpora: async () => [],
     getEvidence: () => fetchJson<EvidenceOut>('evidence.json'),
     getRegister: async () => [],
-    async maximoPreview(_runId, catalog) {
+    async maximoPreview(runId, catalog) {
       // maximo_preview.json (U11): one motor's rows from the recorded run's maximo.csv; any other motor, or
-      // a replay without the file, is "not in this replay" (null), never "no rows" (that would be untrue)
+      // a run without the file (the cross-vendor run), is "not in this replay" (null), never "no rows"
       try {
-        const p = await fetchJson<{ catalog: string; rows: MaximoRowOut[] }>('maximo_preview.json');
+        const d = await runDir(runId);
+        const p = await fetchJson<{ catalog: string; rows: MaximoRowOut[] }>(`${d}maximo_preview.json`);
         return p.catalog === catalog ? p.rows : null;
       } catch {
         return null;
       }
     },
-    streamEvents(_runId, onEvent, opts: StreamOptions = {}) {
+    streamEvents(runId, onEvent, opts: StreamOptions = {}) {
       // Paced by the wall clock, not by chained gaps: each tick sends every event whose `t` the recording
       // has reached, so timer lateness never adds up and 20× is 20× even where events are ms apart.
       let stopped = false;
       let timer: ReturnType<typeof setInterval> | undefined;
       const speed = opts.speed ?? 1;
-      events().then(
+      events(runId).then(
         (all) => {
           if (stopped) return;
           let i = opts.from ?? 0;
@@ -147,34 +195,42 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
         if (timer) clearInterval(timer);
       };
     },
-    pageUrl: (sheetId, page) =>
-      pages[String(sheetId)]?.includes(page) ? `${base}pages/${sheetId}/${page}.png` : null,
+    pageUrl: (sheetId, page) => {
+      const runId = runOfSheet.get(sheetId);
+      return runId && pages.get(sheetId)?.includes(page)
+        ? `${base}${dir(runId)}pages/${sheetId}/${page}.png`
+        : null;
+    },
     async boxes(sheetId, page, text) {
       try {
-        return (await fetchJson<Boxes>(`boxes/${sheetId}/${page}.json`))[text] ?? [];
+        const d = await sheetDir(sheetId);
+        return (await fetchJson<Boxes>(`${d}boxes/${sheetId}/${page}.json`))[text] ?? [];
       } catch {
         return []; // no precomputed boxes: no box (never a guess)
       }
     },
     // the small export files ship with the replay (Bhargavi, Nov 29); the full token trace (179 MB) doesn't
-    exportUrl: (_runId: string, kind: ExportKind, includeQueued = false) => {
+    exportUrl: (runId: string, kind: ExportKind, includeQueued = false) => {
       if (kind === 'trace.jsonl') return null;
       const name =
         includeQueued && kind.startsWith('maximo.')
           ? kind.replace('maximo.', 'maximo_incl_unverified.')
           : kind;
-      return `${base}exports/${name}`;
+      return `${base}${dir(runId)}exports/${name}`;
     },
     sourcePdfUrl: (_sheetId, sourceUrl) => sourceUrl,
     // public traces are exported for the demo sheets (the ones with renders) only (plan U11)
-    traceUrl: (sheetId) => (withTraces.has(sheetId) ? `${base}traces/${sheetId}.jsonl` : null),
+    traceUrl: (sheetId) => {
+      const runId = runOfSheet.get(sheetId);
+      return runId && withTraces.has(sheetId) ? `${base}${dir(runId)}traces/${sheetId}.jsonl` : null;
+    },
     async sourceLines(sheetId) {
-      await run();
-      if (!withLines.has(sheetId)) return {};
       try {
-        return await fetchJson<SourceLines>(`lines/${sheetId}.json`);
+        const d = await sheetDir(sheetId);
+        if (!withLines.has(sheetId)) return {};
+        return await fetchJson<SourceLines>(`${d}lines/${sheetId}.json`);
       } catch {
-        return {}; // a sheet with renders has no lines file
+        return {}; // a sheet with renders (or a values-only run) has no lines file
       }
     },
     estimate: readOnly('an estimate'),

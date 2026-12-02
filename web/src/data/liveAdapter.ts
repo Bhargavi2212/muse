@@ -96,6 +96,7 @@ export const liveAdapter: DataAdapter = {
       return import.meta.env.VITE_DEFAULT_RUN ?? null;
     }
   },
+  replayRuns: async () => [], // live runs are opened from Start run and the URL
   getRun: (runId) => request<RunOut>(`/runs/${encodeURIComponent(runId)}`),
   getSheets: (runId, opts = {}) =>
     request<SheetsPage>(

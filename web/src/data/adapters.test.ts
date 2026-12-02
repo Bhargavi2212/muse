@@ -12,6 +12,17 @@ import type { RunEvent } from './types';
 
 const API = 'http://127.0.0.1:8000';
 const REPLAY = 'http://replay.test/replay/';
+const RUN_DIR = `${REPLAY}runs/${f.RUN_ID}/`; // each recorded run in its own folder (U6b, TRD §6)
+const OTHER = 'xvendor-test';
+const OTHER_DIR = `${REPLAY}runs/${OTHER}/`;
+const index = {
+  default: f.RUN_ID,
+  budget: f.budget,
+  runs: [
+    { id: f.RUN_ID, label: 'Baldor full run', corpus: 'baldor', n_sheets: 2, sheet_ids: [1, 2] },
+    { id: OTHER, label: 'Other vendors', corpus: 'xvendor', n_sheets: 1, sheet_ids: [7] },
+  ],
+};
 const posts: { url: string; header: string | null }[] = [];
 const sheetQueries: string[] = [];
 
@@ -50,13 +61,14 @@ const server = setupServer(
       { status: 422 },
     ),
   ),
-  http.get(`${REPLAY}run.json`, () => HttpResponse.json(f.replayRun)),
-  http.get(`${REPLAY}events.jsonl`, () =>
+  http.get(`${REPLAY}index.json`, () => HttpResponse.json(index)),
+  http.get(`${RUN_DIR}run.json`, () => HttpResponse.json(f.replayRun)),
+  http.get(`${RUN_DIR}events.jsonl`, () =>
     HttpResponse.text(f.events.map((e) => JSON.stringify(e)).join('\n')),
   ),
-  http.get(`${REPLAY}sheets/1.json`, () => HttpResponse.json(f.sheet)),
-  http.get(`${REPLAY}queue.json`, () => HttpResponse.json(f.queue)),
-  http.get(`${REPLAY}boxes/1/2.json`, () => HttpResponse.json(f.boxes)),
+  http.get(`${RUN_DIR}sheets/1.json`, () => HttpResponse.json(f.sheet)),
+  http.get(`${RUN_DIR}queue.json`, () => HttpResponse.json(f.queue)),
+  http.get(`${RUN_DIR}boxes/1/2.json`, () => HttpResponse.json(f.boxes)),
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -197,20 +209,20 @@ describe('replayAdapter', () => {
 
   it('reports unreadable events and can fetch again after a failure', async () => {
     server.use(
-      http.get(`${REPLAY}events.jsonl`, () => new HttpResponse(null, { status: 404 }), { once: true }),
+      http.get(`${RUN_DIR}events.jsonl`, () => new HttpResponse(null, { status: 404 }), { once: true }),
     );
     const rec = replay();
     const errors: (string | null)[] = [];
     rec.streamEvents(f.RUN_ID, () => undefined, { onError: (m) => errors.push(m) });
     await vi.waitFor(() => expect(errors).toHaveLength(1));
-    expect(errors[0]).toContain('replay file events.jsonl: 404');
+    expect(errors[0]).toContain(`replay file runs/${f.RUN_ID}/events.jsonl: 404`);
     expect((await rec.getSheets(f.RUN_ID)).rows).toHaveLength(2); // the failed fetch wasn't cached
   });
 
   it('knows which pages have renders once the queue has arrived (no run.json race)', async () => {
     const rec = replay();
     await rec.getQueue(f.RUN_ID); // a cold deep link: the queue is the first thing asked for
-    expect(rec.pageUrl(1, 2)).toBe(`${REPLAY}pages/1/2.png`);
+    expect(rec.pageUrl(1, 2)).toBe(`${RUN_DIR}pages/1/2.png`);
   });
 
   it('keeps the newest row per sheet, newest first, and filters errors', async () => {
@@ -224,10 +236,10 @@ describe('replayAdapter', () => {
     await rec.getRun(f.RUN_ID);
     await expect(rec.resolveFlag(10, { action: 'accept' })).rejects.toBeInstanceOf(ReadOnlyError);
     await expect(rec.startRun({ corpus: 'baldor', concurrency: 32 })).rejects.toThrow('Replay: read-only');
-    expect(rec.exportUrl(f.RUN_ID, 'maximo.xlsx')).toBe(`${REPLAY}exports/maximo.xlsx`);
-    expect(rec.exportUrl(f.RUN_ID, 'maximo.csv', true)).toBe(`${REPLAY}exports/maximo_incl_unverified.csv`);
+    expect(rec.exportUrl(f.RUN_ID, 'maximo.xlsx')).toBe(`${RUN_DIR}exports/maximo.xlsx`);
+    expect(rec.exportUrl(f.RUN_ID, 'maximo.csv', true)).toBe(`${RUN_DIR}exports/maximo_incl_unverified.csv`);
     expect(rec.exportUrl(f.RUN_ID, 'trace.jsonl')).toBeNull();
-    expect(rec.pageUrl(1, 2)).toBe(`${REPLAY}pages/1/2.png`);
+    expect(rec.pageUrl(1, 2)).toBe(`${RUN_DIR}pages/1/2.png`);
     expect(rec.pageUrl(1, 3)).toBeNull(); // no render: the screen shows the source line instead (03 §5)
     expect(rec.sourcePdfUrl(1, 'https://example.invalid/TEST1.pdf')).toBe(
       'https://example.invalid/TEST1.pdf',
@@ -238,14 +250,14 @@ describe('replayAdapter', () => {
     const old: Record<string, unknown> = { ...f.replayRun.replay };
     delete old.lines;
     delete old.traces;
-    server.use(http.get(`${REPLAY}run.json`, () => HttpResponse.json({ ...f.replayRun, replay: old })));
+    server.use(http.get(`${RUN_DIR}run.json`, () => HttpResponse.json({ ...f.replayRun, replay: old })));
     await expect(replay().getRun(f.RUN_ID)).rejects.toThrow('older replay-export');
   });
 
   it('asks only for the lines files run.json lists (no 404s for the rest)', async () => {
     const asked: string[] = [];
     server.use(
-      http.get(`${REPLAY}lines/:id`, ({ params }) => {
+      http.get(`${RUN_DIR}lines/:id`, ({ params }) => {
         asked.push(String(params.id));
         return HttpResponse.json({ frame: [{ page: 2, value: '213T', line: 'Frame 213T' }] });
       }),
@@ -254,6 +266,50 @@ describe('replayAdapter', () => {
     expect(await rec.sourceLines(1)).toEqual({});
     expect((await rec.sourceLines(2)).frame).toHaveLength(1);
     expect(asked).toEqual(['2.json']);
+  });
+
+  it('holds several runs: the index default, the switch list, each run read from its own folder', async () => {
+    const asked: string[] = [];
+    const listen = ({ request }: { request: Request }) => void asked.push(request.url);
+    server.events.on('request:start', listen);
+    const otherRun = {
+      ...f.replayRun,
+      id: OTHER,
+      corpus: 'xvendor',
+      replay: { ...f.replayRun.replay, pages: {}, lines: [], traces: [] }, // values only (02 §5)
+    };
+    server.use(
+      http.get(`${OTHER_DIR}run.json`, () => HttpResponse.json(otherRun)),
+      http.get(`${OTHER_DIR}sheets/7.json`, () =>
+        HttpResponse.json({ ...f.sheet, sheet: { ...f.sheet.sheet, id: 7, run_id: OTHER } }),
+      ),
+      http.get(`${OTHER_DIR}queue.json`, () => HttpResponse.json({ ...f.queue, n_items: 0, groups: [] })),
+      http.get(`${OTHER_DIR}maximo_preview.json`, () => new HttpResponse(null, { status: 404 })),
+    );
+    const rec = replay();
+    expect(await rec.defaultRunId()).toBe(f.RUN_ID);
+    expect(await rec.replayRuns()).toEqual([
+      { id: f.RUN_ID, label: 'Baldor full run', corpus: 'baldor', n_sheets: 2 },
+      { id: OTHER, label: 'Other vendors', corpus: 'xvendor', n_sheets: 1 },
+    ]);
+    expect((await rec.getRun(OTHER)).id).toBe(OTHER);
+    expect((await rec.getQueue(OTHER)).n_items).toBe(0);
+    expect((await rec.getSheet(7)).sheet.run_id).toBe(OTHER); // a deep link finds the sheet's run
+    expect(rec.pageUrl(7, 2)).toBeNull(); // no renders in a values-only run
+    expect(rec.traceUrl(7)).toBeNull();
+    expect(await rec.sourceLines(7)).toEqual({});
+    expect(await rec.maximoPreview(OTHER, 'CEBM3710T')).toBeNull(); // not in this replay, not "no rows"
+    expect(rec.exportUrl(OTHER, 'maximo.csv')).toBe(`${OTHER_DIR}exports/maximo.csv`);
+    server.events.removeListener('request:start', listen);
+    // the switch loads the other run's files only (U6b)
+    expect(asked.filter((u) => u !== `${REPLAY}index.json` && !u.startsWith(OTHER_DIR))).toEqual([]);
+  });
+
+  it("a run or sheet the replay does not hold is a 404, never another run's files", async () => {
+    const rec = replay();
+    await expect(rec.getRun('nope-1')).rejects.toThrow(/: 404$/);
+    await expect(rec.getSheet(99)).rejects.toThrow(/: 404$/); // Sheet detail shows "not found"
+    expect(rec.pageUrl(99, 1)).toBeNull();
   });
 
   it('filters the recorded queue like the API and recounts', () => {

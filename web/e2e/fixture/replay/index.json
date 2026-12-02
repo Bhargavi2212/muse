@@ -1,0 +1,1 @@
+{"default":"full-abc1234","budget":{"spent_usd":0.1578262399999998,"stop_usd":8.0,"left_usd":7.8421737600000005},"runs":[{"id":"dev-abc1234","label":"Dev set","corpus":"dev","n_sheets":2,"sheet_ids":[6,7]},{"id":"full-abc1234","label":"Baldor full run","corpus":"baldor","n_sheets":5,"sheet_ids":[1,2,3,4,5]}]}

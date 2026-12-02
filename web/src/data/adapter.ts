@@ -54,10 +54,20 @@ export class ReadOnlyError extends Error {
   }
 }
 
+/** One run in the replay's index.json (TRD §6). */
+export interface ReplayRunChoice {
+  id: string;
+  label: string;
+  corpus: string;
+  n_sheets: number;
+}
+
 export interface DataAdapter {
   readonly mode: 'live' | 'replay';
-  /** The run the app opens on (replay: the recorded run; live: the last one opened here, else VITE_DEFAULT_RUN). */
+  /** The run the app opens on (replay: index.json's default; live: the last one opened here, else VITE_DEFAULT_RUN). */
   defaultRunId(): Promise<string | null>;
+  /** The recorded runs a replay holds, for the header's run switch (U6b, TRD §6); live: none. */
+  replayRuns(): Promise<ReplayRunChoice[]>;
   getRun(runId: string): Promise<RunOut>;
   getSheets(runId: string, opts?: { status?: string; cursor?: string | null }): Promise<SheetsPage>;
   getSheet(sheetId: number): Promise<SheetDetail>;

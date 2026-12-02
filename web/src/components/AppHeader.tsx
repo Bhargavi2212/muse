@@ -1,6 +1,7 @@
 // The header of every mockup: logo + name, nav (Start run · Live run · Review queue [count] · Export),
 // budget meter. Replay adds the label of 02 §5 ("Replay of a real run on <date> · N sheets · $X").
-import { NavLink, useMatch, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { NavLink, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 
 import { useAdapter } from '../data';
 import { useBudget, useDefaultRunId, useQueue, useRun } from '../hooks/useRun';
@@ -13,18 +14,43 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-hover text-ink' : 'text-muted hover:bg-hover hover:text-ink'
   }`;
 
+/** Where the run switch goes: the same screen for the other run where it has one, else that run's Live run
+ * (a sheet belongs to one run). */
+export function switchRunPath(pathname: string, runId: string): string {
+  const run = encodeURIComponent(runId);
+  return ['/queue', '/export', '/evidence'].includes(pathname) ? `${pathname}?run=${run}` : `/run/${run}`;
+}
+
 export function AppHeader() {
   const adapter = useAdapter();
   // the run on screen (its URL), else the one opened last here (replay: the recorded run)
   const onRun = useMatch('/run/:runId')?.params.runId;
   const [search] = useSearchParams();
   const fallback = useDefaultRunId().data ?? null;
-  const runId = onRun ?? search.get('run') ?? fallback;
+  // a sheet link without ?run= (typed or shared by hand): the sheet's own run, so the header matches it
+  const onSheet = Number(useMatch('/sheet/:sheetId')?.params.sheetId);
+  const askSheet = Number.isInteger(onSheet) && onSheet > 0 && !onRun && !search.get('run');
+  const sheet = useQuery({
+    queryKey: ['sheet', onSheet], // Sheet detail's own query: one fetch for both
+    queryFn: () => adapter.getSheet(onSheet),
+    enabled: askSheet,
+    retry: false,
+  });
+  const sheetRun = askSheet ? (sheet.data?.sheet.run_id ?? null) : null;
+  const runId = onRun ?? search.get('run') ?? sheetRun ?? fallback;
   const queue = useQueue(runId);
   const run = useRun(adapter.mode === 'replay' ? runId : null);
   const budget = useBudget();
   const replay = run.data && isReplayRun(run.data) ? run.data : undefined;
   const withRun = (path: string) => (runId ? `${path}?run=${encodeURIComponent(runId)}` : path);
+  // the replay's recorded runs (U6b): a switch when it holds more than one
+  const runs = useQuery({
+    queryKey: ['replayRuns'],
+    queryFn: () => adapter.replayRuns(),
+    enabled: adapter.mode === 'replay',
+  });
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   return (
     <header className="flex flex-wrap items-center gap-4 border-b border-border bg-surface px-4 py-3 sm:px-7">
@@ -67,6 +93,22 @@ export function AppHeader() {
         </NavLink>
       </nav>
       <div className="ml-auto flex flex-wrap items-center gap-4">
+        {runs.data && runs.data.length > 1 && runId && (
+          <label className="flex items-center gap-2 text-[13px] text-muted">
+            Run
+            <select
+              value={runId}
+              onChange={(e) => void navigate(switchRunPath(pathname, e.target.value))}
+              className="rounded-md border border-border bg-surface px-2 py-1 text-[13px] text-ink"
+            >
+              {runs.data.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label} · {count(r.n_sheets)} sheets
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {replay && (
           <span className="text-[13px] text-muted">
             Replay of a real run on {day(replay.replay.recorded_at)} · {count(replay.n_sheets)} sheets ·{' '}

@@ -326,17 +326,29 @@ REPLAY_WARN_BYTES = 100_000_000  # plan U11: over ~100 MB, ask before the Phase 
 
 
 def replay_export(
-    settings: config.Settings, run_id: str, *, demo_list: Path, out: Path, preview_motor: str, echo: Echo
+    settings: config.Settings,
+    run_id: str,
+    *,
+    demo_list: Path,
+    out: Path,
+    preview_motor: str | None,
+    echo: Echo,
+    values_only: bool = False,
+    make_default: bool = False,
 ) -> int:
-    """`backlog replay-export RUN_ID`: the public replay's static files (TRD §6) into `out` ($0)."""
+    """`backlog replay-export RUN_ID`: one run's replay files (TRD §6) into `out/runs/RUN_ID/`, and
+    `out/index.json` ($0)."""
     demo_list = demo_list if demo_list.is_absolute() else settings.repo_root / demo_list
     out = out if out.is_absolute() else settings.repo_root / out
-    if not demo_list.is_file():
+    if not values_only and not demo_list.is_file():
         raise ConfigError(f"{demo_list} is missing: it lists the demo sheets that get page renders")
     store = _open_readonly(settings, run_id)
     try:
-        demo = replay.read_list(demo_list)
-        counts = replay.export_replay(settings, store, run_id, out, demo, preview_motor=preview_motor)
+        demo = [] if values_only else replay.read_list(demo_list)
+        counts = replay.export_replay(
+            settings, store, run_id, out, demo, preview_motor=preview_motor or None,
+            values_only=values_only, make_default=make_default,
+        )  # fmt: skip
     finally:
         store.close()
     size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
@@ -541,6 +553,34 @@ def sheet_markdown(
 # --- cross-vendor set (Phase 4 U2) --------------------------------------------------------------------------
 XV_MANIFEST = eval_xvendor.MANIFEST
 XV_COLUMNS = ("code", "layout", "brand", "keyed", "demo_card", "intake_ok", "pages", "sha256", "url", "path")
+
+
+def xvendor_urls(settings: config.Settings, run_id: str, echo: Echo) -> int:
+    """`backlog xvendor-urls RUN_ID`: sheets.source_url of a cross-vendor run from eval/xvendor/manifest.csv
+    (each vendor PDF's own URL, recorded by xvendor-list), so the replay links it (02 §5). Only source_url
+    changes. $0, no Ember."""
+    store = open_store(settings)
+    try:
+        run = store.run(run_id)
+        if run is None or run["corpus"] != "xvendor":
+            raise ConfigError(f"{run_id} is not a cross-vendor run in the store")
+        manifest = settings.repo_root / XV_MANIFEST
+        if not manifest.is_file():
+            raise ConfigError(f"{XV_MANIFEST} is missing: run `backlog xvendor-list` first")
+        with manifest.open(encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        names = corpus.xvendor_run_names(rows)
+        urls = {name: r["url"] for r, name in zip(rows, names, strict=True) if r["url"]}
+        sheets = store.sheets(run_id)
+        missing = [s["catalog_file"] for s in sheets if s["catalog_file"] not in urls]
+        if missing:
+            raise ConfigError(f"no URL in {XV_MANIFEST} for {len(missing)} sheets: {', '.join(missing[:5])}")
+        for s in sheets:
+            store.set_source_url(s["id"], urls[s["catalog_file"]])
+    finally:
+        store.close()
+    echo(f"{run_id}: source_url set on {len(sheets)} sheets from {XV_MANIFEST} ($0, no Ember call)")
+    return 0
 
 
 def xvendor_list(settings: config.Settings, echo: Echo) -> int:

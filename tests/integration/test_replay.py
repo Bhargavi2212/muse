@@ -42,6 +42,17 @@ def recorded(ws: config.Settings) -> config.Settings:
     return ws
 
 
+def _dev_run_with_urls(ws: config.Settings) -> None:
+    """The dev run's sheets get vendor URLs, as a values-only run needs (02 §5)."""
+    store = Store.open(ws.store_path)
+    store.conn.execute(
+        "UPDATE sheets SET source_url = 'https://example.invalid/' || catalog_file || '.pdf'"
+        " WHERE run_id = 'dev-abc1234'"
+    )
+    store.conn.commit()
+    store.close()
+
+
 def _motor(ws: config.Settings) -> str:
     """The preview motor: AAA1, given an accepted frame by the fixture (a Maximo row)."""
     return "AAA1"
@@ -57,8 +68,9 @@ def _export(ws: config.Settings, demo: list[str], out: Path) -> dict[str, int]:
 
 
 def test_replay_files_match_the_api_models(recorded: config.Settings, tmp_path: Path) -> None:
-    out = tmp_path / "replay"
-    counts = _export(recorded, ["AAA1"], out)
+    root = tmp_path / "replay"
+    counts = _export(recorded, ["AAA1"], root)
+    out = root / "runs" / RUN
     run = json.loads((out / "run.json").read_text("utf-8"))
     RunOut.model_validate({k: v for k, v in run.items() if k != "replay"})
     store = Store.open(recorded.store_path, readonly=True)
@@ -96,9 +108,18 @@ def test_replay_files_match_the_api_models(recorded: config.Settings, tmp_path: 
     assert not (out / "lines" / f"{aaa1}.json").exists()  # rendered: no fallback needed
     assert run["replay"]["lines"] == [ids["BBB2"]]
 
-    if os.environ.get("REPLAY_FIXTURE_OUT"):  # regenerate the committed e2e fixture from this export
+    if os.environ.get("REPLAY_FIXTURE_OUT"):  # regenerate the e2e fixture: this run + a values-only one
+        assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
+        _dev_run_with_urls(recorded)
+        store = Store.open(recorded.store_path, readonly=True)
+        try:
+            replay.export_replay(
+                recorded, store, "dev-abc1234", root, [], preview_motor=None, values_only=True
+            )
+        finally:
+            store.close()
         shutil.rmtree(os.environ["REPLAY_FIXTURE_OUT"], ignore_errors=True)
-        shutil.copytree(out, os.environ["REPLAY_FIXTURE_OUT"])
+        shutil.copytree(root, os.environ["REPLAY_FIXTURE_OUT"])
     assert sorted(p.name for p in (out / "exports").iterdir()) == sorted(replay.EXPORT_FILES)
     assert "trace.jsonl" not in replay.EXPORT_FILES
     preview = json.loads((out / "maximo_preview.json").read_text("utf-8"))
@@ -123,7 +144,9 @@ def test_replay_export_command(recorded: config.Settings) -> None:
     result = _cli("replay-export", RUN, "--out", "out-replay", "--preview-motor", _motor(recorded))
     assert result.exit_code == 0, result.output
     assert "sheets 5" in result.output and "pages 1" in result.output and "MB in" in result.output
-    assert (recorded.repo_root / "out-replay" / "run.json").is_file()
+    assert (recorded.repo_root / "out-replay" / "runs" / RUN / "run.json").is_file()
+    index = json.loads((recorded.repo_root / "out-replay" / "index.json").read_text("utf-8"))
+    assert index["default"] == RUN and [r["id"] for r in index["runs"]] == [RUN]
 
 
 def test_pure_parts() -> None:
@@ -155,13 +178,20 @@ FIXTURE = Path(__file__).parents[2] / "web" / "e2e" / "fixture" / "replay"
 
 def test_committed_e2e_fixture_matches_the_api_models() -> None:
     """The Playwright fixture (made by test_replay_files_match_the_api_models with REPLAY_FIXTURE_OUT) is
-    still readable as the API's models."""
-    run = json.loads((FIXTURE / "run.json").read_text("utf-8"))
-    RunOut.model_validate({k: v for k, v in run.items() if k != "replay"})
-    QueueOut.model_validate_json((FIXTURE / "queue.json").read_text("utf-8"))
-    for path in (FIXTURE / "sheets").glob("*.json"):
-        SheetDetail.model_validate_json(path.read_text("utf-8"))
-    assert run["replay"]["pages"] and "lines" in run["replay"] and "traces" in run["replay"]
+    still readable as the API's models, and holds two runs (U6b: Playwright opens both)."""
+    index = json.loads((FIXTURE / "index.json").read_text("utf-8"))
+    assert len(index["runs"]) == 2 and index["default"] == index["runs"][1]["id"] == RUN
+    for entry in index["runs"]:
+        folder = FIXTURE / "runs" / entry["id"]
+        run = json.loads((folder / "run.json").read_text("utf-8"))
+        RunOut.model_validate({k: v for k, v in run.items() if k != "replay"})
+        QueueOut.model_validate_json((folder / "queue.json").read_text("utf-8"))
+        sheets = sorted(int(p.stem) for p in (folder / "sheets").glob("*.json"))
+        assert sheets == entry["sheet_ids"]
+        for path in (folder / "sheets").glob("*.json"):
+            SheetDetail.model_validate_json(path.read_text("utf-8"))
+        assert "lines" in run["replay"] and "traces" in run["replay"]
+    assert json.loads((FIXTURE / "runs" / RUN / "run.json").read_text("utf-8"))["replay"]["pages"]
 
 
 def test_combined_ratings_find_the_line_of_their_first_part() -> None:
@@ -175,10 +205,10 @@ def test_combined_ratings_find_the_line_of_their_first_part() -> None:
 
 def test_an_old_replay_is_replaced_whole(recorded: config.Settings, tmp_path: Path) -> None:
     out = tmp_path / "replay"
-    (out / "pages" / "999").mkdir(parents=True)
-    (out / "pages" / "999" / "1.png").write_bytes(b"old")  # a sheet no longer listed
+    (out / "runs" / RUN / "pages" / "999").mkdir(parents=True)
+    (out / "runs" / RUN / "pages" / "999" / "1.png").write_bytes(b"old")  # a sheet no longer listed
     _export(recorded, ["AAA1"], out)
-    assert not (out / "pages" / "999").exists()
+    assert not (out / "runs" / RUN / "pages" / "999").exists()
 
 
 def test_events_file_lines_the_stream_skips_are_skipped(recorded: config.Settings, tmp_path: Path) -> None:
@@ -187,7 +217,7 @@ def test_events_file_lines_the_stream_skips_are_skipped(recorded: config.Setting
         events.read_text("utf-8") + "{torn\n" + '{"type":"sheet_done","t":9,"row":{}}\n', "utf-8"
     )
     _export(recorded, ["AAA1"], tmp_path / "r")
-    lines = (tmp_path / "r" / "events.jsonl").read_text("utf-8").splitlines()
+    lines = (tmp_path / "r" / "runs" / RUN / "events.jsonl").read_text("utf-8").splitlines()
     assert all(json.loads(ln)["type"] != "sheet_done" or json.loads(ln)["row"].get("id") for ln in lines)
 
 
@@ -206,8 +236,81 @@ def test_replay_carries_stored_explanations(recorded: config.Settings, tmp_path:
     store.close()
     out = tmp_path / "replay"
     _export(recorded, ["AAA1"], out)
-    queue = QueueOut.model_validate_json((out / "queue.json").read_text("utf-8"))
+    queue = QueueOut.model_validate_json((out / "runs" / RUN / "queue.json").read_text("utf-8"))
     explained = [i.explanation for g in queue.groups for c in g.causes for i in c.items if i.explanation]
     assert [(e.reason, e.text, e.page, e.verified) for e in explained] == [
         ("register_entry_error", "Page 1 prints 215T twice.", 1, False)
     ]
+
+
+def test_several_runs_share_one_index_and_keep_the_default(recorded: config.Settings, tmp_path: Path) -> None:
+    """U6b (TRD §6): each run in its own folder; index.json lists every run with its sheet ids; exporting
+    another run keeps the default and the other run's files; --default moves it."""
+    assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
+    root = tmp_path / "replay"
+    _export(recorded, ["AAA1"], root)
+    store = Store.open(recorded.store_path, readonly=True)
+    with pytest.raises(ConfigError, match="have no source_url"):  # values only: every card links its PDF
+        replay.export_replay(recorded, store, "dev-abc1234", root, [], preview_motor=None, values_only=True)
+    store.close()
+    assert not (root / "runs" / "dev-abc1234").exists()
+    _dev_run_with_urls(recorded)
+    store = Store.open(recorded.store_path, readonly=True)
+    try:
+        counts = replay.export_replay(
+            recorded, store, "dev-abc1234", root, [], preview_motor=None, values_only=True
+        )
+        ids = {run: [r["id"] for r in store.sheets(run)] for run in (RUN, "dev-abc1234")}
+        with pytest.raises(ConfigError, match="no page renders"):
+            replay.export_replay(recorded, store, "dev-abc1234", root, ["AAA1"], values_only=True)
+    finally:
+        store.close()
+    index = json.loads((root / "index.json").read_text("utf-8"))
+    assert index["default"] == RUN and index["budget"]["stop_usd"] == 8.0
+    by_id = {r["id"]: r for r in index["runs"]}
+    assert by_id[RUN]["label"] == "Baldor full run" and by_id["dev-abc1234"]["label"] == "Dev set"
+    assert {k: sorted(v["sheet_ids"]) for k, v in by_id.items()} == {k: sorted(v) for k, v in ids.items()}
+    assert not set(ids[RUN]) & set(ids["dev-abc1234"])  # /sheet/<id> finds exactly one run
+    assert (root / "runs" / RUN / "pages").is_dir()  # the first run's files are kept
+
+    dev = root / "runs" / "dev-abc1234"
+    run = json.loads((dev / "run.json").read_text("utf-8"))
+    assert run["replay"]["pages"] == {} and run["replay"]["lines"] == [] and run["replay"]["traces"] == []
+    assert counts["pages"] == counts["lines"] == counts["traces"] == 0
+    assert not any((dev / d).exists() for d in ("pages", "boxes", "lines", "traces", "maximo_preview.json"))
+    assert len(list((dev / "sheets").glob("*.json"))) == len(ids["dev-abc1234"])
+
+    replay.write_index(root, replay.BudgetOut(spent_usd=1, stop_usd=8, left_usd=7), default="dev-abc1234")
+    assert json.loads((root / "index.json").read_text("utf-8"))["default"] == "dev-abc1234"
+    with pytest.raises(ConfigError, match="not in"):
+        replay.write_index(root, replay.BudgetOut(spent_usd=1, stop_usd=8, left_usd=7), default="nope")
+
+
+def test_xvendor_urls_sets_only_source_url_from_the_manifest(recorded: config.Settings) -> None:
+    """U6b review: the cross-vendor run's sheets get their vendor PDF URL from eval/xvendor/manifest.csv."""
+    assert _cli("run", "--corpus", "dev", "--yes").exit_code == 0
+    refused = _cli("xvendor-urls", "dev-abc1234")
+    assert refused.exit_code == 2 and "not a cross-vendor run" in refused.output
+    store = Store.open(recorded.store_path)
+    store.conn.execute("UPDATE runs SET corpus = 'xvendor' WHERE id = 'dev-abc1234'")
+    store.conn.commit()
+    before = {r["catalog_file"]: dict(r) for r in store.sheets("dev-abc1234")}
+    store.close()
+    manifest = recorded.repo_root / "eval" / "xvendor" / "manifest.csv"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    header = "code,layout,brand,keyed,demo_card,intake_ok,pages,sha256,url,path\n"
+    rows = [f"{c},weg,WEG,,,y,1,x,https://vendor.invalid/{c}.pdf,cc/{c}.pdf\n" for c in sorted(before)]
+    manifest.write_bytes((header + rows[0]).encode())  # one sheet without a URL: refused, nothing written
+    missing = _cli("xvendor-urls", "dev-abc1234")
+    assert missing.exit_code == 2 and "no URL" in missing.output
+    manifest.write_bytes((header + "".join(rows)).encode())
+    done = _cli("xvendor-urls", "dev-abc1234")
+    assert done.exit_code == 0, done.output
+    store = Store.open(recorded.store_path, readonly=True)
+    after = {r["catalog_file"]: dict(r) for r in store.sheets("dev-abc1234")}
+    store.close()
+    for c, row in after.items():
+        assert row["source_url"] == f"https://vendor.invalid/{c}.pdf"
+        assert {k: v for k, v in row.items() if k != "source_url"} == {
+            k: v for k, v in before[c].items() if k != "source_url"
+        }  # nothing else changes

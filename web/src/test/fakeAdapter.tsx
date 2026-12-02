@@ -21,6 +21,7 @@ export function fakeAdapter(
     calls,
     mode,
     defaultRunId: async () => f.RUN_ID,
+    replayRuns: async () => [],
     getRun: async () => (mode === 'replay' ? f.replayRun : f.run),
     getSheets: never,
     getSheet: never,

@@ -20,6 +20,11 @@ const COLUMNS: [string, string][] = [
   ['encl', 'Encl'],
 ];
 
+/** Sheet detail's path; with the run, so a deep link and the header carry it (U6b). */
+export function sheetPath(sheetId: number, runId?: string | null): string {
+  return runId ? `/sheet/${sheetId}?run=${encodeURIComponent(runId)}` : `/sheet/${sheetId}`;
+}
+
 export function SheetsTable(props: {
   rows: LiveRow[];
   total: number;
@@ -27,6 +32,8 @@ export function SheetsTable(props: {
   errors: number;
   onErrorsOnly: (on: boolean) => void;
   onOpen: (sheetId: number) => void;
+  /** the run the rows belong to: carried in the sheet link so the header stays on it (U6b) */
+  runId?: string | null;
 }) {
   const rows = props.errorsOnly ? props.rows.filter((r) => r.status === 'error') : props.rows;
   const scroller = useRef<HTMLDivElement>(null);
@@ -82,7 +89,7 @@ export function SheetsTable(props: {
                 >
                   <Td>
                     <Link
-                      to={`/sheet/${row.id}`}
+                      to={sheetPath(row.id, props.runId)}
                       className="mono font-semibold text-ink no-underline"
                       onClick={(e) => e.stopPropagation()}
                     >
