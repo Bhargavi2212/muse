@@ -359,6 +359,27 @@ def cost_summary_command(
     _run_command("cost-summary", go)
 
 
+@app.command("page-citations")
+def page_citations_command(
+    dev_run: str = typer.Option("eval-dev-c7ac409", "--dev-run", help="The saved eval-dev run to measure."),
+) -> None:
+    """eval/page_citations.md: is each cited value visibly printed on the cited page (dev, flag sample).
+
+    $0."""
+
+    from backlog.evals import page_citations
+
+    settings = config.get_settings()
+
+    def go() -> int:
+
+        typer.echo(f"written {page_citations.write(settings, dev_run)}")
+
+        return 0
+
+    _run_command("page-citations", go)
+
+
 @app.command("phase0-record")
 def phase0_record_command() -> None:
     """eval/ablations.md + eval/physics_tests.md, copied from research/phase0 and GATES with their

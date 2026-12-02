@@ -127,7 +127,7 @@ describe('ReviewQueue', () => {
 
   it('keyboard: A accepts the whole item, the item leaves and the count drops; → and J/K only move', async () => {
     const { resolved } = setup('live');
-    await screen.findByText('2 need a person');
+    await screen.findByText('Needs a person · 2');
     await userEvent.keyboard('{ArrowRight}');
     expect(await screen.findByRole('heading', { name: /CD1/ })).toBeInTheDocument();
     await userEvent.keyboard('k');
@@ -135,7 +135,7 @@ describe('ReviewQueue', () => {
     expect(resolved).toEqual([]); // Skip and J/K never write (03 §2)
     await userEvent.keyboard('a');
     await waitFor(() => expect(resolved).toEqual([[896, { action: 'accept' }]]));
-    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
+    expect(await screen.findByText('Needs a person · 1')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /CD1/ })).toBeInTheDocument(); // the next item
   });
 
@@ -145,13 +145,13 @@ describe('ReviewQueue', () => {
       checkFail,
       { ...ccpx, key: '7', flag_ids: [7], catalog: 'X3' },
     ]);
-    await screen.findByText('3 need a person');
+    await screen.findByText('Needs a person · 3');
     await userEvent.keyboard('o');
     await waitFor(() => expect(resolved.at(-1)).toEqual([896, { action: 'other' }]));
-    await screen.findByText('2 need a person');
+    await screen.findByText('Needs a person · 2');
     await userEvent.keyboard('n');
     await waitFor(() => expect(resolved.at(-1)).toEqual([7, { action: 'not_in_doc' }])); // X3, the next contradiction
-    await screen.findByText('1 need a person');
+    await screen.findByText('Needs a person · 1');
     await userEvent.keyboard('e');
     const input = await screen.findByRole('textbox', { name: 'New value' });
     await userEvent.keyboard('a'); // typing in the field is not a shortcut
@@ -193,9 +193,9 @@ describe('ReviewQueue', () => {
 
   it('filters by field group', async () => {
     setup('live');
-    await screen.findByText('2 need a person');
+    await screen.findByText('Needs a person · 2');
     await userEvent.click(screen.getByRole('button', { name: 'Enclosure' }));
-    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
+    expect(await screen.findByText('Needs a person · 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /CD1/ })).toBeNull();
   });
 
@@ -251,10 +251,10 @@ describe('ReviewQueue', () => {
       },
     });
     renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
-    await screen.findByText('2 need a person');
+    await screen.findByText('Needs a person · 2');
     await userEvent.keyboard('a');
     expect(await screen.findByRole('alert')).toHaveTextContent('not all open queued flags');
-    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
+    expect(await screen.findByText('Needs a person · 1')).toBeInTheDocument();
   });
 });
 

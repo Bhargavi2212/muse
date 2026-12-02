@@ -88,7 +88,7 @@ test('the queue: J moves to the next item and K back; A changes nothing (read-on
   await expect(heading).not.toHaveText(first);
   await page.keyboard.press('k');
   await expect(heading).toHaveText(first);
-  const count = page.getByText(/\d+ need a person/).first();
+  const count = page.getByText(/^Needs a person · [\d,]+$/).first();
   const before = (await count.textContent()) ?? '';
   await page.keyboard.press('a');
   await expect(count).toHaveText(before);

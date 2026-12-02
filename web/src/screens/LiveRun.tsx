@@ -280,7 +280,7 @@ function Intro({ run }: { run: RunOut }) {
             A real datasheet page. Ember reads {Object.keys(FIELD_LABEL).length} ratings like these from each
             one.
           </figcaption>
-          {notice && <VendorNotice notice={notice} sourceUrl={null} compact />}
+          {notice && <VendorNotice notice={notice} footnote />}
         </figure>
       )}
     </section>

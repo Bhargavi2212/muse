@@ -86,6 +86,7 @@ export const SECTION_PLAIN: Record<string, string> = {
   revisions: 'Newer versions of the same datasheets',
   baseline: "Ember against a parser built for Baldor's layout",
   xvendor: 'Other brands',
+  citations: 'Which page Ember points to',
   cost: 'What it cost',
   physics: 'Testing the number checks before any spend',
   ablations: 'What we tried before building',
@@ -147,8 +148,9 @@ export function EvidenceView({ data }: { data: EvidenceOut }) {
         </li>
         <li>
           <b>
-            We checked {p.precision_n} of its warnings against the PDFs: {p.precision_real} were real problems
-            on the sheet, and {p.precision_worth} were worth a planner&apos;s time.
+            Two independent AI checkers (Claude agents) compared {p.precision_n} of its warnings with the
+            PDFs: {p.precision_real} were real problems on the sheet, and {p.precision_worth} were worth a
+            planner&apos;s time.
           </b>{' '}
           Bhargavi checked {p.human_checked} of them herself and agreed with {all}.
         </li>
@@ -167,6 +169,10 @@ export function EvidenceView({ data }: { data: EvidenceOut }) {
           <li>
             reads other brands well but flagged {p.xv_contradictions_flagged} of {p.xv_contradictions_found}{' '}
             disagreements our checkers found on them
+          </li>
+          <li>
+            sometimes points to the page next to where a value is printed (Baldor PDFs hide text from
+            neighbouring pages)
           </li>
           <li>can&apos;t tell when two plausible values (efficiency vs power factor) are swapped</li>
           <li>{p.teco_unread} TECO explosion-proof PDFs couldn&apos;t be opened</li>

@@ -301,9 +301,8 @@ function QueueList(props: {
       aria-label="Queue"
     >
       <div className="flex items-baseline justify-between px-3.5 pt-4 pb-2">
-        <span className="text-base font-bold">Needs a person</span>
+        <span className="text-base font-bold">Needs a person · {count(props.items.length)}</span>
         <span className="flex items-baseline gap-3">
-          <span className="mono text-[13px] text-muted">{count(props.items.length)} need a person</span>
           {props.open && (
             <button type="button" onClick={props.onClose} className="text-[13px] underline md:hidden">
               Close

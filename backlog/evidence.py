@@ -36,6 +36,7 @@ XV_CONTRA = "eval/xvendor_contradictions.md"
 COST = "eval/cost.md"
 PHYSICS = "eval/physics_tests.md"
 ABLATIONS = "eval/ablations.md"
+CITATIONS = "eval/page_citations.md"
 SIDE_BY_SIDE = ("eval/baseline/CCPX18346T.json", "eval/baseline/xvendor/weg__00218ET3E56CFL-S.json")
 QUEUED = ("contradiction", "check_fail", "register_mismatch")
 
@@ -303,6 +304,24 @@ def _ablations(r: _Reader) -> EvidenceSection:
     )
 
 
+def _citations(r: _Reader) -> EvidenceSection:
+    """eval/page_citations.md (Phase 4 U8, method fixed Dec 1): the headline lines, each with its table."""
+    dev_line = r.find(CITATIONS, r"^\*\*Dev set .*$")[0]
+    sample_line = r.find(CITATIONS, r"^\*\*Flag sample .*$")[0]
+    return EvidenceSection(
+        id="citations",
+        title="Page citations: is each value visibly printed on the page Ember cites?",
+        items=[
+            _item("Dev set", dev_line.replace("**", ""), CITATIONS),
+            _item("Flag sample", sample_line.replace("**", ""), CITATIONS),
+        ],
+        tables=[
+            r.table(CITATIONS, dev_line, "Dev set: where the cited value is printed"),
+            r.table(CITATIONS, sample_line, "Flag sample: where the cited value is printed"),
+        ],
+    )
+
+
 def _cost(r: _Reader) -> EvidenceSection:
     return EvidenceSection(
         id="cost",
@@ -327,6 +346,10 @@ def _limits(r: _Reader) -> EvidenceSection:
     n_xv = r.find(XV, r"^# Cross-vendor eval: (\d+) keyed sheets")[1]
     run_id = r.find(SEALED, r"Run `([^`]+)`")[1]
     dev_runs = r.find(DEV, r"^# agent-v4 run-to-run variance: (\d+) eval-dev runs")[1]
+    cite = r.find(
+        CITATIONS,
+        r"^\*\*Flag sample .*Of the (\d+) cited values printed on the next or previous page, (\d+) are",
+    )
     return EvidenceSection(
         id="limits",
         title="Honest limits",
@@ -393,6 +416,14 @@ def _limits(r: _Reader) -> EvidenceSection:
                 DEV,
             ),
             _item("", f"F12: {r.find(F12, r'^## Result: (.*)$')[1]}; {r.line(F12, 'The other ')}", F12),
+            _item(
+                "",
+                "Ember sometimes points to the page next to where a value is printed (Baldor PDFs hide"
+                f" text from neighbouring pages): in the flag sample, {cite[2]} of {cite[1]} cited values"
+                " printed on the next or previous page are in the cited page's text layer outside its visible"
+                " area.",
+                CITATIONS,
+            ),
         ],
     )
 
@@ -445,6 +476,7 @@ def build(repo: Path) -> EvidenceOut:
         _revisions(r),
         _baseline(r),
         _xvendor(r),
+        _citations(r),
         _cost(r),
         _physics(r),
         _ablations(r),

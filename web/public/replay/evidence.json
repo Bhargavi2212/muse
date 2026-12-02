@@ -1644,6 +1644,85 @@
    ]
   },
   {
+   "id": "citations",
+   "title": "Page citations: is each value visibly printed on the page Ember cites?",
+   "items": [
+    {
+     "label": "Dev set",
+     "value": "Dev set (`eval-dev-c7ac409`, every field with a value): 374 of 389 cited values are visible on the cited page (96%). Of the 5 cited values printed on the next or previous page, 0 are in the cited page's text layer outside its visible area. 104 of the visible values are one character (phase, poles, a class letter), matched anywhere in the page body.",
+     "sources": [
+      "eval/page_citations.md"
+     ]
+    },
+    {
+     "label": "Flag sample",
+     "value": "Flag sample (both sides of the 30 sampled flags of full-42060e7): 50 of 58 (86%). Of the 7 cited values printed on the next or previous page, 7 are in the cited page's text layer outside its visible area. 10 of the visible values are one character (phase, poles, a class letter), matched anywhere in the page body.",
+     "sources": [
+      "eval/page_citations.md"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "caption": "Dev set: where the cited value is printed",
+     "columns": [
+      "where the cited value is visibly printed",
+      "values",
+      "share"
+     ],
+     "rows": [
+      [
+       "visible on cited page",
+       "374",
+       "96%"
+      ],
+      [
+       "read from a page image",
+       "8",
+       "2%"
+      ],
+      [
+       "on the next page",
+       "5",
+       "1%"
+      ],
+      [
+       "on another page",
+       "2",
+       "1%"
+      ]
+     ],
+     "source": "eval/page_citations.md"
+    },
+    {
+     "caption": "Flag sample: where the cited value is printed",
+     "columns": [
+      "where the cited value is visibly printed",
+      "values",
+      "share"
+     ],
+     "rows": [
+      [
+       "visible on cited page",
+       "50",
+       "86%"
+      ],
+      [
+       "on the next page",
+       "7",
+       "12%"
+      ],
+      [
+       "on another page",
+       "1",
+       "2%"
+      ]
+     ],
+     "source": "eval/page_citations.md"
+    }
+   ]
+  },
+  {
    "id": "cost",
    "title": "Cost, from the ledger",
    "items": [
@@ -2190,6 +2269,13 @@
      "sources": [
       "eval/f12_check.md"
      ]
+    },
+    {
+     "label": "",
+     "value": "Ember sometimes points to the page next to where a value is printed (Baldor PDFs hide text from neighbouring pages): in the flag sample, 7 of 7 cited values printed on the next or previous page are in the cited page's text layer outside its visible area.",
+     "sources": [
+      "eval/page_citations.md"
+     ]
     }
    ],
    "tables": []
@@ -2202,7 +2288,7 @@
   },
   {
    "path": "docs/GATES.md",
-   "sha256": "4b38f62ec62c207df4f3a65f77677c611d9ace0ea2c5ab679a9abcb26339f7c8"
+   "sha256": "c2ffbdbe575354632ae078f58e1f9a2121cf319847fe97c65a152e6d18d777d5"
   },
   {
    "path": "eval/ablations.md",
@@ -2241,8 +2327,12 @@
    "sha256": "b99bc93da3e0e43ee7fd56d2182d5cc3f6657d3e122eedb3adf7b6c11dcf52c6"
   },
   {
+   "path": "eval/page_citations.md",
+   "sha256": "49b9afa23b2eeba64f1d3eeac5dd7aeef32f42bee0f9cb7aa8e7a81869202100"
+  },
+  {
    "path": "eval/physics_tests.md",
-   "sha256": "6968d4c1b444cd2bbafd31873ca10e7052b7fcb1b7867128acf492296e359a32"
+   "sha256": "d1a2b84176aa880a89f95a94692ca11373e7dc5a3952d4e7479660108b02fe97"
   },
   {
    "path": "eval/sealed_results.md",
