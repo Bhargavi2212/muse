@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { CheckSheet } from '../components/CheckSheet';
 import { FlagCard } from '../components/FlagCard';
 import { TechDetails } from '../components/TechDetails';
 import { VendorNotice } from '../components/VendorNotice';
@@ -178,6 +179,7 @@ export function ReviewQueue() {
               confirm.
             </b>
           </p>
+          <CheckSheet />
           <TechDetails>
             <p className="m-0">
               How the queue is ordered (display order only; no warning, count or claim changes):

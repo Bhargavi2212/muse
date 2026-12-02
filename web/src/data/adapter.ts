@@ -2,6 +2,10 @@
 // + SSE; replayAdapter = the static files of a recorded run (TRD §6), read-only, $0.
 import type {
   BudgetOut,
+  CheckDecideIn,
+  CheckDecision,
+  CheckResultOut,
+  CheckUploadOut,
   CorpusOut,
   EvidenceOut,
   EstimateIn,
@@ -116,4 +120,11 @@ export interface DataAdapter {
   resolvePattern(body: PatternIn): Promise<PatternOut>;
   undoPattern(bulkId: string): Promise<UndoOut>;
   loadRegister(source: 'dev' | 'csv', file?: File): Promise<RegisterLoadOut>;
+  /** Phase 4 U11, check a new datasheet: upload ($0), check it (COSTS MONEY), Ember's reasons (COSTS
+   * MONEY), the result, keep mine / take the new value. Live only. */
+  checkUpload(file: File): Promise<CheckUploadOut>;
+  checkStart(uploadId: string): Promise<RunActionOut>;
+  checkExplain(runId: string): Promise<RunActionOut>;
+  checkResult(runId: string): Promise<CheckResultOut>;
+  checkDecide(runId: string, body: CheckDecideIn): Promise<CheckDecision>;
 }

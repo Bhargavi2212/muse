@@ -56,6 +56,20 @@
         "title": "Body_register_load_register_load_post",
         "type": "object"
       },
+      "Body_upload_sheets_check_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_sheets_check_post",
+        "type": "object"
+      },
       "BudgetOut": {
         "additionalProperties": false,
         "properties": {
@@ -104,6 +118,71 @@
         "title": "Cell",
         "type": "object"
       },
+      "CheckDecideIn": {
+        "additionalProperties": false,
+        "description": "Keep mine (the records' value), take the new value (the sheet's), or type the right one.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "keep",
+              "take",
+              "edit"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "flag_id": {
+            "title": "Flag Id",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "flag_id",
+          "choice"
+        ],
+        "title": "CheckDecideIn",
+        "type": "object"
+      },
+      "CheckDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "flag_id": {
+            "title": "Flag Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flag_id",
+          "field",
+          "choice",
+          "value"
+        ],
+        "title": "CheckDecision",
+        "type": "object"
+      },
       "CheckOut": {
         "additionalProperties": false,
         "description": "One physics check as the tool returned it to Ember (GATES Nov 29: shown beside Ember's text).",
@@ -127,6 +206,130 @@
           "detail"
         ],
         "title": "CheckOut",
+        "type": "object"
+      },
+      "CheckResultOut": {
+        "additionalProperties": false,
+        "description": "The check's result (U11): the run's one sheet compared with your records.",
+        "properties": {
+          "catalog": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog"
+          },
+          "decided": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CheckDecision"
+            },
+            "title": "Decided",
+            "type": "array"
+          },
+          "differences": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "others": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "ratings_read": {
+            "default": 0,
+            "title": "Ratings Read",
+            "type": "integer"
+          },
+          "records": {
+            "title": "Records",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "same": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Same",
+            "type": "array"
+          },
+          "sheet_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "records"
+        ],
+        "title": "CheckResultOut",
+        "type": "object"
+      },
+      "CheckUploadOut": {
+        "additionalProperties": false,
+        "description": "Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records\nit will be compared with, and the estimate (the sheet + one explanation per possible difference).",
+        "properties": {
+          "est_usd": {
+            "title": "Est Usd",
+            "type": "number"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "left_usd": {
+            "title": "Left Usd",
+            "type": "number"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "records": {
+            "title": "Records",
+            "type": "string"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "file_name",
+          "pages",
+          "records",
+          "est_usd",
+          "left_usd"
+        ],
+        "title": "CheckUploadOut",
         "type": "object"
       },
       "CorpusOut": {
@@ -3297,6 +3500,215 @@
           }
         },
         "summary": "Sheets"
+      }
+    },
+    "/sheets/check": {
+      "post": {
+        "description": "Save one PDF (\u2264 20 MB, checked before anything is sent) and say what a check would cost. $0.",
+        "operationId": "upload_sheets_check_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_sheets_check_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload"
+      }
+    },
+    "/sheets/check/runs/{run_id}": {
+      "get": {
+        "description": "The check's result: the sheet's differences from your records (with Ember's reason), the values that\nmatch, the sheet's own warnings, and what was decided.",
+        "operationId": "result_sheets_check_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Result"
+      }
+    },
+    "/sheets/check/runs/{run_id}/decide": {
+      "post": {
+        "description": "Keep mine / take the new value / type the right value: one audit row (as in the queue); taking or\ntyping a value also writes it to your records (`approved:<date> (<run id>)`).",
+        "operationId": "decide_sheets_check_runs__run_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckDecideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide"
+      }
+    },
+    "/sheets/check/runs/{run_id}/explain": {
+      "post": {
+        "description": "Ember's reason for each difference (F12, COSTS MONEY: one call each, \u2248 $0.002), once the run is\ndone.",
+        "operationId": "explain_sheets_check_runs__run_id__explain_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain"
+      }
+    },
+    "/sheets/check/{upload_id}/run": {
+      "post": {
+        "description": "Check it (COSTS MONEY, \u2248 $0.003): a 1-sheet run of the upload, refused like any run. A file already\nchecked at this commit opens its result instead of running again.",
+        "operationId": "start_check_sheets_check__upload_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Check"
       }
     },
     "/sheets/{sheet_id}": {

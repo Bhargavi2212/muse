@@ -56,6 +56,8 @@ A top strip + a live feed. Not a dashboard grid.
 - **Pattern action** (Phase 4): each pattern line offers "Apply Ember's choice to all N" → a confirm dialog with the count and 3 example cards → every open card of that pattern is accepted (cards already resolved are left alone); the line then shows "applied to N · Undo", and Undo puts every one of them back (once another card on one of those fields is reviewed, the line says so and offers no Undo). Disabled in replay.
 - Every action is logged (when, before/after) and goes into the export's audit trail; a pattern action is one row per flag with a shared bulk id, its Undo one `undo` row per flag.
 
+- **Check a new datasheet** (Phase 4 U11; 03 §4.1): a button on the queue header and on Start (off in the recording, "Recording: buttons are off"); the result screen `/check/<run id>` reads "VEL11307A · 15 ratings read · 14 same as your records · 1 different", then per difference "Your records: 96 · This sheet: 90 (page 2)", "Why they differ (Ember): …" ("Ember's reason is unchecked" when F12 marked it unverified), the page, and **Keep mine (96)** · **Take the new value (90)** · **Type the right value**.
+
 ### 4.4 Sheet detail (demo scenes 4, 5)
 - Header: catalog no., description line, vendor, file, pages, text layer yes/no.
 - **Fields table:** value as printed · normalized value + unit · state + marks (🖼 ⚖) · page · Ember's note.

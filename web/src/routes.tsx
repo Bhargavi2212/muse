@@ -3,6 +3,7 @@
 import type { RouteObject } from 'react-router';
 
 import { App } from './App';
+import { CheckResult } from './screens/CheckResult';
 import { Evidence } from './screens/Evidence';
 import { Export } from './screens/Export';
 import { LiveRun, RunRedirect } from './screens/LiveRun';
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
       { path: 'sheet/:sheetId', element: <SheetDetail /> },
       { path: 'export', element: <Export /> },
       { path: 'evidence', element: <Evidence /> },
+      { path: 'check/:runId', element: <CheckResult /> },
       { path: '*', element: <NotFound /> },
     ],
   },

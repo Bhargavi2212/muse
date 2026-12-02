@@ -611,6 +611,49 @@ class RunActionOut(ApiModel):
     message: str
 
 
+class CheckUploadOut(ApiModel):
+    """Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records
+    it will be compared with, and the estimate: the sheet plus one explanation (each further difference Ember
+    explains adds about $0.002)."""
+
+    upload_id: str
+    file_name: str
+    pages: int
+    records: str
+    est_usd: float
+    left_usd: float
+
+
+class CheckDecideIn(ApiModel):
+    """Keep mine (the records' value), take the new value (the sheet's), or type the right one."""
+
+    flag_id: int
+    choice: Literal["keep", "take", "edit"]
+    value: str | None = None
+
+
+class CheckResultOut(ApiModel):
+    """The check's result (U11): the run's one sheet compared with your records."""
+
+    run_id: str
+    status: str
+    records: str
+    sheet_id: int | None = None
+    catalog: str | None = None
+    ratings_read: int = 0
+    same: list[str] = []  # fields whose value matches your records
+    differences: list["QueueItem"] = []  # open "disagrees with your records" cards, with Ember's reason
+    others: list["QueueItem"] = []  # the sheet's own disagreements and failed checks
+    decided: list["CheckDecision"] = []  # differences already decided here
+
+
+class CheckDecision(ApiModel):
+    flag_id: int
+    field: str
+    choice: str
+    value: str
+
+
 class ResolveIn(ApiModel):
     action: ResolveAction
     value: str | None = None

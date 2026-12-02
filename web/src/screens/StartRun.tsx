@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { CheckSheet } from '../components/CheckSheet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EstimatePanel, type Reason, startBlock } from '../components/EstimatePanel';
 import { RegisterPanel } from '../components/RegisterPanel';
@@ -132,6 +133,9 @@ function LiveStart() {
     <main className="mx-auto flex max-w-[1180px] flex-col gap-7 px-4 py-9 sm:px-7">
       <div>
         <h1 className="m-0 mb-1.5 text-[28px] tracking-tight">Start a run</h1>
+        <div className="mb-2">
+          <CheckSheet />
+        </div>
         <p className="m-0 text-[15px] text-muted">
           One Muse Ember agent per datasheet. It reads the sheet, runs the physics check, looks at the page
           when the text isn&apos;t enough, and flags contradictions.

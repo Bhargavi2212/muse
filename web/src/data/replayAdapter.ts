@@ -243,6 +243,11 @@ export function createReplayAdapter(base: string = `${import.meta.env.BASE_URL}r
     resolvePattern: readOnly('a pattern action'),
     undoPattern: readOnly('undoing a pattern action'),
     loadRegister: readOnly('loading a register'),
+    checkUpload: readOnly('checking a new datasheet'),
+    checkStart: readOnly('checking a new datasheet'),
+    checkExplain: readOnly('checking a new datasheet'),
+    checkResult: readOnly('checking a new datasheet'),
+    checkDecide: readOnly('checking a new datasheet'),
   };
 }
 

@@ -159,6 +159,9 @@ explanation: at most two short sentences, naming what on the sheet shows it. pag
 - `backlog register-load --sealed` → refuses unless `eval/sealed.lock` exists; then same as dev from `$SEALED_KEYS`.
 - `backlog register-compare <run_id> [--source S]` → re-runs §2.5 on stored results (code only, $0); replaces code-made flags, keeps resolved ones. With `--source`, only that register's rows count and only its own flags are replaced (revisions: `--source run:full-42060e7`; dev, plant and sealed rows, flags and register values are left as they are). `run:` rows are compared only when named with `--source`: never by a run, rederive or a plain register-compare, which also leave the `run:` flags alone.
 
+### 2.8 Check a new datasheet (Phase 4 U11)
+`POST /sheets/check` (multipart `file`: one PDF ≤ 20 MB, refused 415/413 before anything is sent; saved to `DATA_DIR/uploads/<sha256[:16]>/`; returns `CheckUploadOut`: file, pages, your records, estimate) · `POST /sheets/check/{upload_id}/run` (COSTS MONEY: a 1-sheet folder run `check-<commit>-<id[:8]>`, refused like `POST /runs`; an upload already checked at this commit returns its run) · `POST /sheets/check/runs/{run_id}/explain` (COSTS MONEY: `explain-mismatches` for that run) · `GET /sheets/check/runs/{run_id}` (`CheckResultOut`: differences = open register_mismatch items with their explanation, same = fields whose register value matches, others = the sheet's own queued items, decided) · `POST /sheets/check/runs/{run_id}/decide` (`keep` = resolve `other`; `take` = resolve `accept` + one register row; `edit` = resolve `edit` + one register row; register source `approved:<date> (<run id>)`; one audit row each). Live only (`backlog/api/routes_check.py`).
+
 ## 3. API (FastAPI)
 | Method | Path | Purpose |
 |---|---|---|

@@ -5,6 +5,9 @@ import type { DataAdapter, ExportKind, QueueFilter, StreamOptions } from './adap
 import { FINAL_STATUSES } from './types';
 import type {
   BudgetOut,
+  CheckDecision,
+  CheckResultOut,
+  CheckUploadOut,
   CorpusOut,
   EvidenceOut,
   EstimateIn,
@@ -151,6 +154,20 @@ export const liveAdapter: DataAdapter = {
   resolveFlag: (flagId, body: ResolveIn) => post<ResolveOut>(`/flags/${flagId}/resolve`, body),
   resolvePattern: (body: PatternIn) => post<PatternOut>('/patterns/resolve', body),
   undoPattern: (bulkId) => post<UndoOut>('/patterns/undo', { bulk_id: bulkId }),
+  checkUpload(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return request<CheckUploadOut>('/sheets/check', {
+      method: 'POST',
+      headers: { 'X-Backlog': '1' },
+      body: form,
+    });
+  },
+  checkStart: (uploadId) => post<RunActionOut>(`/sheets/check/${encodeURIComponent(uploadId)}/run`),
+  checkExplain: (runId) => post<RunActionOut>(`/sheets/check/runs/${encodeURIComponent(runId)}/explain`),
+  checkResult: (runId) => request<CheckResultOut>(`/sheets/check/runs/${encodeURIComponent(runId)}`),
+  checkDecide: (runId, body) =>
+    post<CheckDecision>(`/sheets/check/runs/${encodeURIComponent(runId)}/decide`, body),
   loadRegister(source, file) {
     const form = new FormData();
     form.append('source', source);

@@ -366,6 +366,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sheets/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload
+         * @description Save one PDF (≤ 20 MB, checked before anything is sent) and say what a check would cost. $0.
+         */
+        post: operations["upload_sheets_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/check/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Result
+         * @description The check's result: the sheet's differences from your records (with Ember's reason), the values that
+         *     match, the sheet's own warnings, and what was decided.
+         */
+        get: operations["result_sheets_check_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/check/runs/{run_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description Keep mine / take the new value / type the right value: one audit row (as in the queue); taking or
+         *     typing a value also writes it to your records (`approved:<date> (<run id>)`).
+         */
+        post: operations["decide_sheets_check_runs__run_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/check/runs/{run_id}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain
+         * @description Ember's reason for each difference (F12, COSTS MONEY: one call each, ≈ $0.002), once the run is
+         *     done.
+         */
+        post: operations["explain_sheets_check_runs__run_id__explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheets/check/{upload_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Check
+         * @description Check it (COSTS MONEY, ≈ $0.003): a 1-sheet run of the upload, refused like any run. A file already
+         *     checked at this commit opens its result instead of running again.
+         */
+        post: operations["start_check_sheets_check__upload_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sheets/{sheet_id}": {
         parameters: {
             query?: never;
@@ -491,6 +595,11 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** Body_upload_sheets_check_post */
+        Body_upload_sheets_check_post: {
+            /** File */
+            file: string;
+        };
         /** BudgetOut */
         BudgetOut: {
             /** Left Usd */
@@ -511,6 +620,32 @@ export interface components {
             value: string;
         };
         /**
+         * CheckDecideIn
+         * @description Keep mine (the records' value), take the new value (the sheet's), or type the right one.
+         */
+        CheckDecideIn: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "keep" | "take" | "edit";
+            /** Flag Id */
+            flag_id: number;
+            /** Value */
+            value?: string | null;
+        };
+        /** CheckDecision */
+        CheckDecision: {
+            /** Choice */
+            choice: string;
+            /** Field */
+            field: string;
+            /** Flag Id */
+            flag_id: number;
+            /** Value */
+            value: string;
+        };
+        /**
          * CheckOut
          * @description One physics check as the tool returned it to Ember (GATES Nov 29: shown beside Ember's text).
          */
@@ -521,6 +656,66 @@ export interface components {
             detail: string;
             /** Result */
             result: string;
+        };
+        /**
+         * CheckResultOut
+         * @description The check's result (U11): the run's one sheet compared with your records.
+         */
+        CheckResultOut: {
+            /** Catalog */
+            catalog?: string | null;
+            /**
+             * Decided
+             * @default []
+             */
+            decided: components["schemas"]["CheckDecision"][];
+            /**
+             * Differences
+             * @default []
+             */
+            differences: components["schemas"]["QueueItem"][];
+            /**
+             * Others
+             * @default []
+             */
+            others: components["schemas"]["QueueItem"][];
+            /**
+             * Ratings Read
+             * @default 0
+             */
+            ratings_read: number;
+            /** Records */
+            records: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Same
+             * @default []
+             */
+            same: string[];
+            /** Sheet Id */
+            sheet_id?: number | null;
+            /** Status */
+            status: string;
+        };
+        /**
+         * CheckUploadOut
+         * @description Check a new datasheet (Phase 4 U11), before anything is sent to Ember: the file as saved, the records
+         *     it will be compared with, and the estimate (the sheet + one explanation per possible difference).
+         */
+        CheckUploadOut: {
+            /** Est Usd */
+            est_usd: number;
+            /** File Name */
+            file_name: string;
+            /** Left Usd */
+            left_usd: number;
+            /** Pages */
+            pages: number;
+            /** Records */
+            records: string;
+            /** Upload Id */
+            upload_id: string;
         };
         /** CorpusOut */
         CorpusOut: {
@@ -1835,6 +2030,167 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SheetsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_sheets_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_sheets_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    result_sheets_check_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_sheets_check_runs__run_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckDecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_sheets_check_runs__run_id__explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_check_sheets_check__upload_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunActionOut"];
                 };
             };
             /** @description Validation Error */

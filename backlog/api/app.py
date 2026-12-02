@@ -34,6 +34,7 @@ READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 def create_app(settings: config.Settings) -> FastAPI:
     """The app for these settings; routes come from the routes_* modules."""
     from backlog.api import (
+        routes_check,
         routes_control,
         routes_evidence,
         routes_exports,
@@ -67,6 +68,7 @@ def create_app(settings: config.Settings) -> FastAPI:
         routes_exports,
         routes_control,
         routes_evidence,
+        routes_check,
         sse,
     ):
         app.include_router(module.router)
