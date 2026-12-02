@@ -86,7 +86,66 @@ const OWN_CHECK: Record<string, string> = {
   rated_speed_rpm: 'rated_speed_vs_synchronous',
   full_load_current_a: 'current_falls_as_voltage_rises',
   voltage_v: 'current_falls_as_voltage_rises',
+  frequency_hz: 'frequency_value',
+  number_of_poles: 'poles_value',
 };
+
+const RANGE_NAME: Record<string, string> = {
+  efficiency_range: 'Efficiency',
+  power_factor_range: 'Power factor',
+  service_factor_value: 'Service factor',
+  poles_value: 'Poles',
+};
+
+const num = (x: string) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 3 });
+
+/** A failed check in her words (Bhargavi, Dec 1), every number from the check's own recorded result. */
+export function checkSentence(check: { check: string; detail: string }): string {
+  const d = check.detail;
+  if (check.check === 'power_balance') {
+    const m = /([\d.]+) HP = (\d+) W\b.*= (\d+) W \(ratio/.exec(d);
+    if (m)
+      return `These ratings can't all be true: ${m[1]} HP needs about ${num(m[2]!)} W, but the volts × amps × efficiency here give ${num(m[3]!)} W.`;
+  }
+  if (check.check === 'current_falls_as_voltage_rises') {
+    const pairs = [...d.matchAll(/([\d.]+) V -> ([\d.]+) A/g)].map((m) => ({ v: m[1]!, a: m[2]! }));
+    for (const hi of pairs)
+      for (const lo of pairs)
+        if (Number(hi.v) > Number(lo.v) && Number(hi.a) >= Number(lo.a))
+          return `At a higher voltage the motor should draw less current, but here ${hi.v} V draws ${hi.a} A and ${lo.v} V draws ${lo.a} A.`;
+  }
+  if (check.check === 'rated_speed_vs_synchronous') {
+    const m = /^([\d.]+) rpm does not fit ([\d.]+) poles at ([\d.]+) Hz \(synchronous ([\d.]+)\)/.exec(d);
+    if (m && Number(m[1]) > Number(m[4]))
+      // "can't run faster than" is only true above synchronous speed
+      return `A ${m[2]}-pole motor on ${m[3]} Hz can't run faster than ${num(m[4]!)} rpm, but the sheet says ${num(m[1]!)}.`;
+  }
+  if (check.check === 'frequency_value') {
+    const m = /^([\d.]+) Hz/.exec(d);
+    if (m) return `${m[1]} Hz isn't a standard supply frequency (50 or 60 Hz).`;
+  }
+  const range = RANGE_NAME[check.check];
+  if (range) {
+    const m = /^([\d.]+)(%?) \(expected ([^)]+)\)/.exec(d);
+    if (m) return `${range} ${m[1]}${m[2] ? ' %' : ''} is outside what a motor can have (${m[3]}).`;
+  }
+  // the check's result in words: "460 V -> 140 A" reads "460 V draws 140 A"
+  const words = d.replace(/ -> /g, ' draws ').replace(/, (?=[\d.]+ V draws)/g, ' and ');
+  return `These ratings can't all be true: ${words}.`;
+}
+
+/** The failed check a "numbers don't add up" card is about: its field's own, else the power balance, else
+ * the first that failed. */
+function cardCheck(item: QueueItem): { check: string; detail: string } | null {
+  const failed = item.checks.filter((c) => c.result === 'FAIL');
+  const own = OWN_CHECK[item.field];
+  return (
+    failed.find((c) => c.check === own) ??
+    failed.find((c) => c.check === 'power_balance') ??
+    failed[0] ??
+    null
+  );
+}
 
 /** The card's top line (§3), one per warning type. */
 export function cardHeadline(item: QueueItem): string {
@@ -98,13 +157,8 @@ export function cardHeadline(item: QueueItem): string {
       : records;
   }
   if (item.type === 'check_fail') {
-    // the power sentence only when the card's own field has no failed check of its own
-    const own = OWN_CHECK[item.field];
-    const ownFailed = !!own && item.checks.some((c) => c.check === own && c.result === 'FAIL');
-    const p = ownFailed ? null : powerBalance(item);
-    return p
-      ? `These ratings can't all be true: ${p.hp} HP needs about ${p.need} W, but the volts × amps × efficiency here give ${p.got} W.`
-      : "These ratings can't all be true.";
+    const c = cardCheck(item);
+    return c ? checkSentence(c) : "These ratings can't all be true.";
   }
   const a = pagesPhrase(item.chosen_pages);
   const b = pagesPhrase(item.other_pages);

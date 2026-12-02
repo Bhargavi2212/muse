@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import type { QueueItem } from '../data/types';
 import * as f from '../test/fixtures';
 import { openingIndex } from '../screens/ReviewQueue';
-import { cardHeadline, monthDay, pagesPhrase, runName, sheetSteps, whyItMatters } from './plain';
+import {
+  cardHeadline,
+  checkSentence,
+  monthDay,
+  pagesPhrase,
+  runName,
+  sheetSteps,
+  whyItMatters,
+} from './plain';
 
 const base = f.queue.groups[0]!.causes[0]!.items[0]!;
 const item = (over: Partial<QueueItem>): QueueItem => ({ ...base, ...over });
@@ -72,7 +80,39 @@ describe('plain words', () => {
         { check: 'power_balance', result: 'FAIL', detail: '1 HP = 746 W out vs x = 300 W (ratio 2.5)' },
       ],
     });
-    expect(cardHeadline(eff)).toBe("These ratings can't all be true.");
+    expect(cardHeadline(eff)).toBe('Efficiency 30 % is outside what a motor can have (50-99%).');
+  });
+
+  it('says each failed check in plain words, numbers from the check (Bhargavi, Dec 1)', () => {
+    const c = (check: string, detail: string) => checkSentence({ check, detail });
+    expect(c('current_falls_as_voltage_rises', '208 V -> 4.2 A, 230 V -> 4.4 A, 460 V -> 2.2 A')).toBe(
+      'At a higher voltage the motor should draw less current, but here 230 V draws 4.4 A and 208 V draws 4.2 A.',
+    );
+    expect(c('rated_speed_vs_synchronous', '1850 rpm does not fit 4 poles at 60 Hz (synchronous 1800)')).toBe(
+      "A 4-pole motor on 60 Hz can't run faster than 1,800 rpm, but the sheet says 1,850.",
+    );
+    // far below synchronous speed the "can't run faster" sentence would be untrue: the general one
+    expect(c('rated_speed_vs_synchronous', '900 rpm does not fit 4 poles at 60 Hz (synchronous 1800)')).toBe(
+      "These ratings can't all be true: 900 rpm does not fit 4 poles at 60 Hz (synchronous 1800).",
+    );
+    expect(c('frequency_value', '120 Hz (expected 50 or 60)')).toBe(
+      "120 Hz isn't a standard supply frequency (50 or 60 Hz).",
+    );
+    expect(c('service_factor_value', '1.6 (expected 1.0-1.5)')).toBe(
+      'Service factor 1.6 is outside what a motor can have (1.0-1.5).',
+    );
+    expect(
+      c(
+        'power_balance',
+        '2 HP = 1491 W out vs 115 V*20 A*PF 0.79*eff 0.687 = 1248 W (ratio 1.19, expected 0.88-1.12)',
+      ),
+    ).toBe(
+      "These ratings can't all be true: 2 HP needs about 1,491 W, but the volts × amps × efficiency here give 1,248 W.",
+    );
+    expect(c('something_else', 'odd result')).toBe("These ratings can't all be true: odd result.");
+    expect(c('current_falls_as_voltage_rises', '460 V -> 140 A, 460 V -> 150 A')).toBe(
+      "These ratings can't all be true: 460 V draws 140 A and 460 V draws 150 A.",
+    );
   });
 
   it('says why it matters only where the field has a reason (§3)', () => {
