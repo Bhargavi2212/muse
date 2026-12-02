@@ -2,6 +2,9 @@
 
 **Public link: https://bhargavi2212.github.io/muse/** · a recording of real runs, played back in the browser at $0. It opens on the Start screen; "Watch the recorded run" plays the run from sheet 1. Nothing there can spend money or change data.
 
+- [Token trace (every Ember call: tokens, cost, tool calls)](https://github.com/Bhargavi2212/muse/releases/tag/submission)
+- [Meta's Usage page matches our ledger](docs/usage-meta.png): 56.3M input tokens, 53.1% cached, 5.1M output ([`eval/cost.md`](eval/cost.md))
+
 Every plant keeps a list of its motors and their ratings, typed by hand from manufacturer PDFs. When that list is wrong, the wrong spare gets ordered, or a motor that isn't explosion-proof goes into a hazardous area. Datasheet Backlog runs one **Muse Ember** agent per datasheet: it reads the 15 ratings, checks that the numbers add up (physics), looks at the page when the text isn't enough, and flags where the sheet disagrees with itself or with your records. A person reviews only what needs a person, then exports a CMMS-ready file with an audit trail.
 
 ## Results (measured; every number links to the committed file it comes from)
