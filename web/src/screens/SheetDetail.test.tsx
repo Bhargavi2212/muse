@@ -152,7 +152,7 @@ describe('SheetDetail', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'TEST1' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        /3HP, 1755RPM.* · Baldor · 11 pages · AC motor · text rebuilt from positions$/, // the prompt version: technical details
+        /3HP, 1755RPM.* · Baldor · 11 pages · AC motor$/, // the text source: technical details
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/\$0\.00130 · 4\.1 s · 2 turns/)).toBeInTheDocument();
@@ -234,8 +234,8 @@ describe('SheetDetail', () => {
       other_value: 'TEFC',
     });
     const encl = field('enclosure', { register_value: 'TEFC', value_norm: 'TEFC', value_raw: 'XPFC' });
-    expect(marks(encl, [reg('open')]).map((m) => m.text)).toContain('register: TEFC');
-    expect(marks(encl, [reg('other')]).map((m) => m.text)).toContain('register: TEFC (reviewed)');
+    expect(marks(encl, [reg('open')]).map((m) => m.text)).toContain('your records: TEFC');
+    expect(marks(encl, [reg('other')]).map((m) => m.text)).toContain('your records: TEFC (reviewed)');
     expect(
       marks(field('efficiency_full_load_pct', { register_value: '89.5', value_norm: '89.5 %' }), [
         reg('open'),

@@ -13,7 +13,7 @@ import { BudgetMeter } from './BudgetMeter';
 import { TechDetails } from './TechDetails';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-2 text-sm font-medium no-underline ${
+  `rounded-md px-2 py-1.5 text-[13px] font-medium no-underline sm:px-3 sm:py-2 sm:text-sm ${
     isActive ? 'bg-hover text-ink' : 'text-muted hover:bg-hover hover:text-ink'
   }`;
 

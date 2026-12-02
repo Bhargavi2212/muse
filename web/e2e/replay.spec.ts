@@ -226,3 +226,24 @@ for (const [width, height] of [
     await expect(page.getByRole('button', { name: 'Watch the recorded run' })).toBeInViewport({ ratio: 1 });
   });
 }
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+]) {
+  test(`after "Watch the recorded run" the sheets show above the fold at ${width}×${height}, also once done`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: width!, height: height! });
+    const errors = await open(page, '/');
+    await page.getByRole('button', { name: 'Watch the recorded run' }).click();
+    await expect(page.getByRole('region', { name: 'Run numbers' })).toBeInViewport();
+    const firstRow = page.getByRole('row').nth(1); // the newest sheet, under the table header
+    await expect(firstRow).toBeVisible({ timeout: 15_000 });
+    await expect(firstRow).toBeInViewport();
+    await expect(page.getByRole('region', { name: 'What this is' })).toHaveCount(0); // the intro is on Start only
+    await expect(page.getByRole('region', { name: 'Done' })).toBeVisible({ timeout: 15_000 });
+    await expect(firstRow).toBeInViewport(); // the end banner doesn't push the sheets below the fold
+    expect(errors).toEqual([]);
+  });
+}

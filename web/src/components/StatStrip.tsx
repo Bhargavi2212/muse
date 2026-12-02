@@ -7,9 +7,13 @@ import { TechDetails } from './TechDetails';
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'queued' }) {
   return (
-    <div className="flex flex-col gap-0.5 border-r border-rule px-[18px] py-1.5 last:border-r-0">
-      <span className="text-xs font-semibold tracking-[0.04em] text-muted-2 uppercase">{label}</span>
-      <span className={`mono text-lg font-semibold ${tone === 'queued' ? 'text-queued' : ''}`}>{value}</span>
+    <div className="flex flex-col gap-0.5 border-r border-rule px-3 py-1 last:border-r-0 sm:px-[18px] sm:py-1.5">
+      <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-2 uppercase sm:text-xs">
+        {label}
+      </span>
+      <span className={`mono text-base font-semibold sm:text-lg ${tone === 'queued' ? 'text-queued' : ''}`}>
+        {value}
+      </span>
     </div>
   );
 }

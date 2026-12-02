@@ -54,7 +54,7 @@ export function SheetsTable(props: {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <span className="text-sm font-semibold">Sheets, newest first</span>
         <span className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
-          <span>Agent trail = Ember&apos;s tool calls, in the order it chose them</span>
+          <span className="hidden sm:inline">What Ember did, in the order it chose</span>
           <label className="flex items-center gap-1.5">
             <input
               type="checkbox"

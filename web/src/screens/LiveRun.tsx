@@ -90,11 +90,10 @@ export function LiveRun() {
 
   return (
     <main className="mx-auto flex max-w-[1400px] flex-col gap-[18px] px-4 py-6 sm:px-7">
-      {info.corpus === 'baldor' && <Intro run={info} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="m-0 text-2xl tracking-tight">
+            <h1 className="m-0 text-xl tracking-tight sm:text-2xl">
               {CORPUS_LABEL[info.corpus] ?? info.corpus} · {count(info.n_sheets)} sheets
             </h1>
             <span className={`rounded-xl px-[9px] py-[3px] text-xs font-semibold ${STATUS[status].style}`}>
@@ -143,6 +142,16 @@ export function LiveRun() {
         </div>
       </div>
 
+      <Banners
+        status={status}
+        runId={info.id}
+        connection={connection}
+        slow={feed.slow}
+        rateLimited={feed.rateLimited}
+        action={action}
+      />
+      {/* Bhargavi, Dec 1: the progress, the end banner, then the table (the intro is on Start only) */}
+      <StatStrip stats={stats} needPerson={status === 'done' ? queue.data?.n_items : undefined} />
       {adapter.mode === 'replay' && status === 'done' && queue.data && (
         // U12: the end of the recording leads to the queue, which opens on CCPX18346T
         <section
@@ -157,16 +166,6 @@ export function LiveRun() {
           </Link>
         </section>
       )}
-      <Banners
-        status={status}
-        runId={info.id}
-        connection={connection}
-        slow={feed.slow}
-        rateLimited={feed.rateLimited}
-        action={action}
-      />
-      <StatStrip stats={stats} needPerson={status === 'done' ? queue.data?.n_items : undefined} />
-      {status === 'done' && <RunSummary run={info} />}
 
       <SheetsTable
         rows={feed.order.map((id) => feed.rows.get(id)!)}
@@ -177,6 +176,7 @@ export function LiveRun() {
         onOpen={(sheetId) => void navigate(sheetPath(sheetId, runId))}
         runId={runId}
       />
+      {status === 'done' && <RunSummary run={info} />}
     </main>
   );
 }

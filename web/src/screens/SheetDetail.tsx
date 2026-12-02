@@ -109,8 +109,7 @@ export function SheetDetail() {
     sheet.vendor,
     sheet.pages ? `${sheet.pages} pages` : null,
     sheet.motor_type && sheet.motor_type !== 'unknown' ? `${sheet.motor_type} motor` : null,
-    sheet.text_source ? TEXT_SOURCE[sheet.text_source] : null,
-  ].filter(Boolean);
+  ].filter(Boolean); // the text source is a technical detail (below)
 
   return (
     <main className="mx-auto flex max-w-[1400px] flex-col gap-[18px] px-4 py-[22px] sm:px-7">
@@ -137,7 +136,8 @@ export function SheetDetail() {
           </div>
           <TechDetails className="mono text-left">
             <div>
-              {sheet.text_source === 'rebuilt' && 'text rebuilt by agent-v4.1 · '}
+              {sheet.text_source &&
+                `${TEXT_SOURCE[sheet.text_source] ?? sheet.text_source}${sheet.text_source === 'rebuilt' ? ' (agent-v4.1)' : ''} · `}
               run {sheet.run_id}
               {sheet.cost_usd !== null && ` · ${money(sheet.cost_usd)}`}
               {sheet.seconds !== null && ` · ${duration(sheet.seconds)}`}
