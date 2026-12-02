@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { FlagCard } from '../components/FlagCard';
+import { TechDetails } from '../components/TechDetails';
 import { VendorNotice } from '../components/VendorNotice';
 import type { PageTab } from '../components/PageView';
 import { PageView } from '../components/PageView';
@@ -21,14 +22,18 @@ import { keys, useDefaultRunId, useQueue } from '../hooks/useRun';
 import { FIELD_GROUPS, TYPE_HEADING, TYPE_NAME, capitalise, fieldLabel } from '../lib/fields';
 import { count } from '../lib/format';
 import { noticeFor } from '../lib/notices';
+import { QUEUE_GROUPS, inDisplayOrder, queueRank } from '../lib/queueOrder';
 import { DEMO_CATALOG, REPLAY_NOTE, cardHeadline, whyItMatters } from '../lib/plain';
 
 type Action = ResolveIn['action'];
 
 /** The queue in display order, filtered to the chosen field group. */
 export function visibleItems(queue: QueueOut, fields: string[] | null): QueueItem[] {
-  return queue.groups.flatMap((g) =>
-    g.causes.flatMap((c) => c.items.filter((i) => !fields || fields.includes(i.field))),
+  // display order (Bhargavi, Dec 1; 02 §4.3): what matters most first, the queue's order within a group
+  return inDisplayOrder(
+    queue.groups.flatMap((g) =>
+      g.causes.flatMap((c) => c.items.filter((i) => !fields || fields.includes(i.field))),
+    ),
   );
 }
 
@@ -173,6 +178,17 @@ export function ReviewQueue() {
               confirm.
             </b>
           </p>
+          <TechDetails>
+            <p className="m-0">
+              How the queue is ordered (display order only; no warning, count or claim changes):
+              explosion-proof or not first, then other enclosure differences, insulation class, service
+              factor, disagreements with your records, frame / poles / speed / voltage / power / current,
+              efficiency and power factor, numbers that don&apos;t add up, and last printed &quot;0&quot;
+              placeholders and generic &quot;OPEN&quot; headers against an open enclosure type. Within a
+              group, the queue&apos;s own order (warning type, then cause). Rules: web/src/lib/queueOrder.ts;
+              02 §4.3.
+            </p>
+          </TechDetails>
           <button
             type="button"
             onClick={() => setDrawer(true)}
@@ -330,39 +346,48 @@ function QueueList(props: {
         ))}
       </div>
       <div data-queue-list className="relative min-h-0 flex-1 overflow-y-auto pb-4">
-        {props.queue.groups.map((g) => {
-          const causes = g.causes
-            .map((c) => ({ ...c, shown: c.items.filter((i) => !fields || fields.includes(i.field)) }))
-            .filter((c) => c.shown.length || c.applied); // an applied pattern keeps its line (Undo)
-          const n = causes.reduce((s, c) => s + c.shown.length, 0);
-          return (
-            <div key={g.type}>
-              <div className="px-3.5 pt-3.5 pb-1.5 text-[13px] font-bold text-ink">
-                {TYPE_HEADING[g.type] ?? g.type} · {count(n)}
-              </div>
-              {causes.map((c) => (
-                <div key={c.cause}>
+        {/* the pattern actions, one per warning type and cause, unchanged (Phase 4 U3) */}
+        <details className="border-b border-rule px-3.5 py-2 text-[13px]" open>
+          <summary className="cursor-pointer font-bold text-ink">Accept many at once</summary>
+          {props.queue.groups.map((g) =>
+            g.causes
+              .filter((c) => c.items.some((i) => !fields || fields.includes(i.field)) || c.applied)
+              .map((c) => (
+                <div key={`${g.type}-${c.cause}`} className="-mx-3.5">
+                  <div className="px-3.5 pt-1.5 text-[12px] text-muted-2">
+                    {TYPE_HEADING[g.type] ?? g.type}
+                  </div>
                   <PatternLine runId={props.queue.run_id} type={g.type} cause={c} readOnly={props.readOnly} />
-                  {c.shown.map((i) => (
-                    <button
-                      key={i.key}
-                      ref={i.key === props.selected ? scrollIntoView : undefined}
-                      type="button"
-                      aria-current={i.key === props.selected}
-                      onClick={() => props.onSelect(i)}
-                      className={`flex w-full justify-between gap-2 border-l-[3px] px-3.5 py-[9px] text-left text-[13px] ${
-                        i.key === props.selected
-                          ? 'border-mark bg-selected'
-                          : 'border-transparent hover:bg-row-hover'
-                      }`}
-                    >
-                      <span className={`mono ${i.key === props.selected ? 'font-semibold' : ''}`}>
-                        {i.catalog}
-                      </span>
-                      <span>{fieldLabel(i.field)}</span>
-                    </button>
-                  ))}
                 </div>
+              )),
+          )}
+        </details>
+        {QUEUE_GROUPS.map((grp) => {
+          const shown = props.items.filter((i) => queueRank(i) === grp.rank);
+          if (!shown.length) return null;
+          return (
+            <div key={grp.rank}>
+              <div className="px-3.5 pt-3.5 pb-1.5 text-[13px] font-bold text-ink">
+                {grp.label} · {count(shown.length)}
+              </div>
+              {shown.map((i) => (
+                <button
+                  key={i.key}
+                  ref={i.key === props.selected ? scrollIntoView : undefined}
+                  type="button"
+                  aria-current={i.key === props.selected}
+                  onClick={() => props.onSelect(i)}
+                  className={`flex w-full justify-between gap-2 border-l-[3px] px-3.5 py-[9px] text-left text-[13px] ${
+                    i.key === props.selected
+                      ? 'border-mark bg-selected'
+                      : 'border-transparent hover:bg-row-hover'
+                  }`}
+                >
+                  <span className={`mono ${i.key === props.selected ? 'font-semibold' : ''}`}>
+                    {i.catalog}
+                  </span>
+                  <span>{fieldLabel(i.field)}</span>
+                </button>
               ))}
             </div>
           );
