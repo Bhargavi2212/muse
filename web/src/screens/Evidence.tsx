@@ -1,9 +1,12 @@
 // Evidence (02 §4.6, demo scene 7; Phase 4 U8): every number read from a committed eval file, each with a link
 // to that file in the public repo. Reached from the run summary, not the home screen. No charts (02 §6).
+// PHASE-4-plain-language §5: four sentences first (numbers from evidence.json's `plain`), the limits in
+// plain words, then every section under "Show the full numbers", each with a one-line plain title.
 import { useQuery } from '@tanstack/react-query';
 
 import { useAdapter } from '../data';
 import type { EvidenceOut, EvidenceSection, EvidenceTable } from '../data/types';
+import { money } from '../lib/format';
 
 function sourceUrl(repo: string, path: string): string {
   return `${repo}/blob/main/${path}`;
@@ -73,13 +76,32 @@ function Table({ repo, table }: { repo: string; table: EvidenceTable }) {
   );
 }
 
+/** One plain line above each section's own title (PHASE-4-plain-language §5). */
+export const SECTION_PLAIN: Record<string, string> = {
+  sealed: 'The hidden-answers test, field by field',
+  dev: 'The sheets we tuned on, run more than once',
+  flags: 'Every warning in the full run, by kind',
+  precision: 'The warnings we checked against the PDFs',
+  f12: "Ember's reasons when a sheet and your records differ",
+  revisions: 'Newer versions of the same datasheets',
+  baseline: "Ember against a parser built for Baldor's layout",
+  xvendor: 'Other brands',
+  cost: 'What it cost',
+  physics: 'Testing the number checks before any spend',
+  ablations: 'What we tried before building',
+  limits: 'Limits, in full',
+};
+
 function Section({ repo, section }: { repo: string; section: EvidenceSection }) {
   return (
     <section
       aria-labelledby={`ev-${section.id}`}
       className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface px-4 py-4"
     >
-      <h2 id={`ev-${section.id}`} className="m-0 text-lg">
+      {SECTION_PLAIN[section.id] && (
+        <p className="m-0 text-[15px] font-semibold">{SECTION_PLAIN[section.id]}</p>
+      )}
+      <h2 id={`ev-${section.id}`} className="m-0 text-base text-muted">
         {section.title}
       </h2>
       {(section.items ?? []).length > 0 && (
@@ -101,15 +123,66 @@ function Section({ repo, section }: { repo: string; section: EvidenceSection }) 
 }
 
 export function EvidenceView({ data }: { data: EvidenceOut }) {
+  const p = data.plain;
+  const all = p.human_agreed === p.human_checked ? `all ${p.human_agreed}` : `${p.human_agreed}`;
   return (
     <main className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 py-9 sm:px-7">
-      <h1 className="m-0 text-[28px] tracking-tight">Evidence</h1>
-      <p className="m-0 text-[15px] text-muted">
-        Every number below is read from a file committed in the public repo; each line links its source.
-      </p>
-      {data.sections.map((s) => (
-        <Section key={s.id} repo={data.repo_url} section={s} />
-      ))}
+      <h1 className="m-0 text-[28px] tracking-tight">How we know it&apos;s right</h1>
+      <ol className="m-0 flex max-w-[900px] flex-col gap-3 pl-6 text-[17px] leading-relaxed">
+        <li>
+          <b>
+            We hid the answers for {p.sealed_motors} Baldor motors before running. Ember got {p.sealed_per100}{' '}
+            of every 100 ratings exactly right
+          </b>{' '}
+          ({p.sealed_correct.toLocaleString('en-US')} of {p.sealed_scored.toLocaleString('en-US')}).
+        </li>
+        <li>
+          <b>
+            On {p.xv_sheets} datasheets from other brands it was never tuned on (WEG, TECO, AutomationDirect),
+            it got {p.xv_printed_per100} of 100 right. A parser built for Baldor&apos;s layout got{' '}
+            {p.xv_baseline_printed_per100}.
+          </b>{' '}
+          On Baldor&apos;s own layout that parser does almost as well as Ember ({p.sealed_baseline_pct} vs{' '}
+          {p.sealed_pct}), which is why the point of Ember is checking, not copying.
+        </li>
+        <li>
+          <b>
+            We checked {p.precision_n} of its warnings against the PDFs: {p.precision_real} were real problems
+            on the sheet, and {p.precision_worth} were worth a planner&apos;s time.
+          </b>{' '}
+          Bhargavi checked {p.human_checked} of them herself and agreed with {all}.
+        </li>
+        <li>
+          <b>
+            The whole run cost {money(p.full_run_usd, 2)}, about {money(p.per_1000_usd, 2)} per 1,000
+            datasheets.
+          </b>
+        </li>
+      </ol>
+      <section aria-labelledby="cant" className="flex max-w-[900px] flex-col gap-1.5">
+        <h2 id="cant" className="m-0 text-lg">
+          What it can&apos;t do yet
+        </h2>
+        <ul className="m-0 flex flex-col gap-1 pl-6 text-[15px]">
+          <li>
+            reads other brands well but flagged {p.xv_contradictions_flagged} of {p.xv_contradictions_found}{' '}
+            disagreements our checkers found on them
+          </li>
+          <li>can&apos;t tell when two plausible values (efficiency vs power factor) are swapped</li>
+          <li>{p.teco_unread} TECO explosion-proof PDFs couldn&apos;t be opened</li>
+        </ul>
+      </section>
+      <details className="flex flex-col gap-4">
+        <summary className="cursor-pointer text-[15px] font-semibold">Show the full numbers</summary>
+        <div className="mt-3 flex flex-col gap-4">
+          <p className="m-0 text-[15px] text-muted">
+            Every number below is read from a file committed in the public repo; each line links its source.
+          </p>
+          {data.sections.map((s) => (
+            <Section key={s.id} repo={data.repo_url} section={s} />
+          ))}
+        </div>
+      </details>
       <details className="text-sm">
         <summary>Source files and their SHA-256 ({data.sources.length})</summary>
         <ul className="mono text-xs">

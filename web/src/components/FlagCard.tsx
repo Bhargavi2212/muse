@@ -1,8 +1,11 @@
 // The flag card (ReviewQueue mockup, plan D3/D4/D11). Only stored or code-made text: the values with their
 // pages, "Means" from normalise for an enclosure, Ember's explanation exactly as stored, a register note from
 // a template, and for a check that failed, the check result the tool returned beside Ember's text.
+// PHASE-4-plain-language §3: "What Ember saw" and "Ember's pick" stay in view; the type badge, the value
+// table and the raw check results move into "Show technical details".
 import type { QueueItem } from '../data/types';
 import { TYPE_BADGE } from '../lib/fields';
+import { TechDetails } from './TechDetails';
 
 const pages = (ps: number[]) =>
   ps
@@ -103,66 +106,72 @@ export function FlagCard({ item }: { item: QueueItem }) {
   const cell = 'border-b border-rule px-3 py-[9px] text-left align-top';
   return (
     <div className="rounded-[10px] border border-border bg-surface p-[18px]">
-      <div className="inline-flex items-center gap-1.5 rounded-xl bg-queued-bg px-2.5 py-1 text-xs font-bold text-queued">
-        {TYPE_BADGE[item.type] ?? item.type} · {item.cause_label}
-      </div>
-      {revision && <p className="m-0 mt-3 text-sm font-semibold">{revision}</p>}
-      <div className="mt-3.5 overflow-hidden rounded-lg border border-rule">
-        <table className="w-full border-collapse text-[13px] [&_tr:last-child_td]:border-b-0">
-          <thead>
-            <tr className="bg-row-hover">
-              <th className={`${cell} font-semibold`}>Value</th>
-              <th className={`${cell} font-semibold`}>Where</th>
-              {showMeans && <th className={`${cell} font-semibold`}>Means</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                <td className={`${cell} mono font-bold`}>{r.value || '(blank)'}</td>
-                <td className={cell}>{r.where}</td>
-                {showMeans && <td className={cell}>{r.means}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {revision && <p className="m-0 text-sm font-semibold">{revision}</p>}
       {item.explanation && (
-        <p className="m-0 mt-3 text-sm leading-[1.55]">
+        <p className="m-0 mt-3 text-sm leading-[1.55] first:mt-0">
           {explanationLine(item)}{' '}
           <span className="text-muted">
             Ember, likely {REASON_LABEL[item.explanation.reason] ?? item.explanation.reason}
           </span>
         </p>
       )}
-      <div className="mt-4">
-        <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
-          {isRegister ? 'Register compare' : "Ember's explanation"}
-        </div>
-        {item.details.map((d, i) => (
-          <p key={i} className="m-0 mt-1.5 text-sm leading-[1.55]">
-            {d}
-          </p>
-        ))}
-        {!isRegister && (
+      {!isRegister && (
+        <div className="mt-3 first:mt-0">
+          <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">What Ember saw</div>
+          {item.details.map((d, i) => (
+            <p key={i} className="m-0 mt-1.5 text-sm leading-[1.55]">
+              {d}
+            </p>
+          ))}
           <p className="m-0 mt-1.5 text-sm">
-            Kept <b className="mono">{item.chosen_value || '(blank)'}</b>.
+            Ember&apos;s pick: <b className="mono">{item.chosen_value || '(blank)'}</b>.
           </p>
-        )}
-      </div>
-      {item.checks.length > 0 && (
-        <div className="mt-4">
-          <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
-            What the check returned to Ember
-          </div>
-          <CheckResults checks={item.checks} />
         </div>
       )}
       {note && (
-        <div className="mt-3.5 rounded-lg border border-register-border bg-register-bg p-3 text-[13.5px] leading-normal">
+        <div className="mt-3.5 rounded-lg border border-register-border bg-register-bg p-3 text-[13.5px] leading-normal first:mt-0">
           {note}
         </div>
       )}
+      <TechDetails className="mt-3.5">
+        <div className="inline-flex items-center gap-1.5 self-start rounded-xl bg-queued-bg px-2.5 py-1 text-xs font-bold text-queued">
+          {TYPE_BADGE[item.type] ?? item.type} · {item.cause_label} · {item.type}/{item.cause}
+        </div>
+        <div className="overflow-hidden rounded-lg border border-rule text-ink">
+          <table className="w-full border-collapse text-[13px] [&_tr:last-child_td]:border-b-0">
+            <thead>
+              <tr className="bg-row-hover">
+                <th className={`${cell} font-semibold`}>Value</th>
+                <th className={`${cell} font-semibold`}>Where</th>
+                {showMeans && <th className={`${cell} font-semibold`}>Means</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  <td className={`${cell} mono font-bold`}>{r.value || '(blank)'}</td>
+                  <td className={cell}>{r.where}</td>
+                  {showMeans && <td className={cell}>{r.means}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {isRegister &&
+          item.details.map((d, i) => (
+            <p key={i} className="m-0 text-[13px]">
+              Register compare: {d}
+            </p>
+          ))}
+        {item.checks.length > 0 && (
+          <div>
+            <div className="text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
+              What the check returned to Ember
+            </div>
+            <CheckResults checks={item.checks} />
+          </div>
+        )}
+      </TechDetails>
     </div>
   );
 }

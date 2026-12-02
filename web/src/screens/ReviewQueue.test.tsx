@@ -98,15 +98,16 @@ describe('ReviewQueue', () => {
       'Page B · p8 TEFC',
     ]);
     expect(await screen.findByRole('img')).toHaveAttribute('src', '/pages/1/2.png'); // after the vendor is known
-    await screen.findByTestId('highlight');
+    // both values circled wherever each is printed on the page shown (PHASE-4-plain-language §3)
+    expect(await screen.findAllByTestId('highlight')).toHaveLength(2);
     await userEvent.click(tabs[2]!);
     expect(screen.getByRole('img')).toHaveAttribute('src', '/pages/1/8.png');
     await waitFor(() => expect(boxesAsked).toContain('1:8:TEFC'));
-    expect(boxesAsked[0]).toBe('1:2:XPFC');
-    // the vendor's copyright notice in full beside the render, with the source link (eval/NOTICE.md)
+    expect(boxesAsked.slice(0, 2)).toEqual(['1:2:XPFC', '1:2:TEFC']);
+    // the vendor's copyright notice in full, once, at the bottom of the card (eval/NOTICE.md)
     expect(
-      screen.getByText(/Copyright © 2018 ABB Motors and Mechanical Inc\. All Rights Reserved\./),
-    ).toBeInTheDocument();
+      screen.getAllByText(/Copyright © 2018 ABB Motors and Mechanical Inc\. All Rights Reserved\./),
+    ).toHaveLength(1);
     expect(screen.getByText(/non-commercial evaluation only/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: f.sheet.sheet.source_url! })).toBeInTheDocument();
   });
@@ -126,7 +127,7 @@ describe('ReviewQueue', () => {
 
   it('keyboard: A accepts the whole item, the item leaves and the count drops; → and J/K only move', async () => {
     const { resolved } = setup('live');
-    await screen.findByText('2 open');
+    await screen.findByText('2 need a person');
     await userEvent.keyboard('{ArrowRight}');
     expect(await screen.findByRole('heading', { name: /CD1/ })).toBeInTheDocument();
     await userEvent.keyboard('k');
@@ -134,7 +135,7 @@ describe('ReviewQueue', () => {
     expect(resolved).toEqual([]); // Skip and J/K never write (03 §2)
     await userEvent.keyboard('a');
     await waitFor(() => expect(resolved).toEqual([[896, { action: 'accept' }]]));
-    expect(await screen.findByText('1 open')).toBeInTheDocument();
+    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /CD1/ })).toBeInTheDocument(); // the next item
   });
 
@@ -144,13 +145,13 @@ describe('ReviewQueue', () => {
       checkFail,
       { ...ccpx, key: '7', flag_ids: [7], catalog: 'X3' },
     ]);
-    await screen.findByText('3 open');
+    await screen.findByText('3 need a person');
     await userEvent.keyboard('o');
     await waitFor(() => expect(resolved.at(-1)).toEqual([896, { action: 'other' }]));
-    await screen.findByText('2 open');
+    await screen.findByText('2 need a person');
     await userEvent.keyboard('n');
     await waitFor(() => expect(resolved.at(-1)).toEqual([7, { action: 'not_in_doc' }])); // X3, the next contradiction
-    await screen.findByText('1 open');
+    await screen.findByText('1 need a person');
     await userEvent.keyboard('e');
     const input = await screen.findByRole('textbox', { name: 'New value' });
     await userEvent.keyboard('a'); // typing in the field is not a shortcut
@@ -171,8 +172,10 @@ describe('ReviewQueue', () => {
 
   it('replay is read-only: a badge, disabled actions, and A does nothing', async () => {
     const { resolved } = setup('replay');
-    expect(await screen.findByText('Replay: read-only')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Accept Ember/ })).toBeDisabled();
+    expect(
+      await screen.findByText('This is a recording of a real run. Buttons are off.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Keep / })).toBeDisabled();
     await userEvent.keyboard('a');
     expect(resolved).toEqual([]);
     expect(screen.getByRole('button', { name: /Skip/ })).toBeEnabled();
@@ -190,9 +193,9 @@ describe('ReviewQueue', () => {
 
   it('filters by field group', async () => {
     setup('live');
-    await screen.findByText('2 open');
+    await screen.findByText('2 need a person');
     await userEvent.click(screen.getByRole('button', { name: 'Enclosure' }));
-    expect(await screen.findByText('1 open')).toBeInTheDocument();
+    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /CD1/ })).toBeNull();
   });
 
@@ -229,7 +232,7 @@ describe('ReviewQueue', () => {
   it('a check that failed with nothing to compare: no blank second row, O is off', async () => {
     const { resolved } = setup('live', [checkFail]);
     await screen.findByText('Power balance fails (AC formula)');
-    const other = screen.getByRole('button', { name: /Use the other value.*no second value on the sheet/ });
+    const other = screen.getByRole('button', { name: /^Use .* instead.*no second value on the sheet/ });
     expect(other).toBeDisabled();
     expect(other.parentElement).toHaveAttribute('title', 'no second value on the sheet');
     expect(screen.getAllByRole('row')).toHaveLength(2); // header + Ember's value only
@@ -248,10 +251,10 @@ describe('ReviewQueue', () => {
       },
     });
     renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
-    await screen.findByText('2 open');
+    await screen.findByText('2 need a person');
     await userEvent.keyboard('a');
     expect(await screen.findByRole('alert')).toHaveTextContent('not all open queued flags');
-    expect(await screen.findByText('1 open')).toBeInTheDocument();
+    expect(await screen.findByText('1 need a person')).toBeInTheDocument();
   });
 });
 
@@ -294,7 +297,9 @@ describe('pattern action (Phase 4 U3)', () => {
 
   it('applies Ember’s choice to every open card of a pattern after a confirm, then offers Undo', async () => {
     const calls = patternSetup('live');
-    await userEvent.click(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: "Accept Ember's choice for all 2 like this" }),
+    );
     const dialog = screen.getByRole('dialog', { name: "Apply Ember's choice to all 2 cards?" });
     expect(within(dialog).getByText(/CCPX1 · enclosure: XPFC \(other: TEFC\)/)).toBeInTheDocument();
     expect(within(dialog).getByText(/X3 · enclosure/)).toBeInTheDocument();
@@ -304,7 +309,9 @@ describe('pattern action (Phase 4 U3)', () => {
     expect(await screen.findByText(/applied to 2/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(calls.at(-1)).toBe('undo bulk-1'));
-    expect(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: "Accept Ember's choice for all 2 like this" }),
+    ).toBeInTheDocument();
   });
 
   it('after Undo is gone and new cards come in, Apply is offered again next to the applied line', async () => {
@@ -319,7 +326,9 @@ describe('pattern action (Phase 4 U3)', () => {
     });
     renderAt(adapter, '/queue', `/queue?run=${f.RUN_ID}`, <ReviewQueue />);
     const line = (await screen.findByText(/applied to 2/)).closest('div')!; // the enclosure pattern's line
-    expect(within(line).getByRole('button', { name: "Apply Ember's choice to all 1" })).toBeEnabled();
+    expect(
+      within(line).getByRole('button', { name: "Accept Ember's choice for all 1 like this" }),
+    ).toBeEnabled();
     expect(within(line).getByRole('button', { name: 'Undo' })).toBeEnabled();
   });
 
@@ -339,7 +348,9 @@ describe('pattern action (Phase 4 U3)', () => {
 
   it('keys behind the confirm dialog do nothing, and the dialog says it is applying', async () => {
     const calls = patternSetup('live');
-    await userEvent.click(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: "Accept Ember's choice for all 2 like this" }),
+    );
     await userEvent.keyboard('a');
     expect(calls).toEqual([]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -347,7 +358,9 @@ describe('pattern action (Phase 4 U3)', () => {
 
   it('is disabled in replay', async () => {
     const calls = patternSetup('replay');
-    expect(await screen.findByRole('button', { name: "Apply Ember's choice to all 2" })).toBeDisabled();
+    expect(
+      await screen.findByRole('button', { name: "Accept Ember's choice for all 2 like this" }),
+    ).toBeDisabled();
     expect(calls).toEqual([]);
   });
 });

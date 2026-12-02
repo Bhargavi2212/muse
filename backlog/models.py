@@ -677,9 +677,36 @@ class EvidenceSource(ApiModel):
     sha256: str
 
 
+class EvidencePlain(ApiModel):
+    """The numbers in the plain-language sentences (PHASE-4-plain-language §5), each copied from the same
+    committed sources as the sections. `*_per100` are whole numbers: Ember's rounded down, the parser's
+    rounded to nearest (never in Ember's favour)."""
+
+    sealed_motors: int
+    sealed_correct: int
+    sealed_scored: int
+    sealed_per100: int
+    sealed_pct: str  # as printed, e.g. "96.1"
+    sealed_baseline_pct: str  # the template parser on the same sealed keys
+    xv_sheets: int
+    xv_printed_per100: int
+    xv_baseline_printed_per100: int
+    precision_n: int
+    precision_real: int
+    precision_worth: int
+    human_checked: int
+    human_agreed: int
+    full_run_usd: float
+    per_1000_usd: float
+    xv_contradictions_found: int
+    xv_contradictions_flagged: int
+    teco_unread: int
+
+
 class EvidenceOut(ApiModel):
     """Everything the Evidence screen shows, read from committed files only; `sources` hashes each one."""
 
     repo_url: str
+    plain: EvidencePlain
     sections: list[EvidenceSection]
     sources: list[EvidenceSource]

@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from backlog.errors import ConfigError
-from backlog.models import EvidenceItem, EvidenceOut, EvidenceSection, EvidenceSource, EvidenceTable
+from backlog.models import (
+    EvidenceItem,
+    EvidenceOut,
+    EvidencePlain,
+    EvidenceSection,
+    EvidenceSource,
+    EvidenceTable,
+)
 
 REPO_URL = "https://github.com/Bhargavi2212/muse"
 SEALED = "eval/sealed_results.md"
@@ -390,9 +397,45 @@ def _limits(r: _Reader) -> EvidenceSection:
     )
 
 
+def _plain(r: _Reader) -> EvidencePlain:
+    """The plain-language sentences' numbers (PHASE-4-plain-language §5), from the same sources."""
+    s = r.find(SEALED, r"^\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| ([\d.]+)%")
+    base_sealed = r.find(BASELINE, r"^\| sealed \|[^\n]*\| baseline \|[^\n]*\| ([\d.]+)% \|$")[1]
+    xb = r.find(BASELINE_XV, r"^\| all keyed sheets \| (\d+) \| baseline \| \*\*(\d+)/(\d+) ")
+    xa = r.find(BASELINE_XV, r"^\| all keyed sheets \| \d+ \| agent \| \*\*(\d+)/(\d+) ")
+    real = r.find(PRECISION, r"^\*\*Precision \(real\): (\d+) of (\d+) ")
+    worth = r.find(PRECISION, r"^\*\*Worth review: (\d+) of \d+ ")
+    human = r.find(PRECISION, r"^\*\*Bhargavi checked (\d+) of \d+ herself\*\*.*agreed on (\d+)/\d+")
+    cost = r.find(COST, r"^\*\*Full run `[^`]+` \(the agent's calls\): \$([\d.]+) .*= \$([\d.]+) per 1,000")
+    contra = r.find(XV_CONTRA, r"Ember flagged (\d) of the (\d) contradictions")
+    teco = r.find(XV, r"TECO submittals: (\d+) of (\d+) ran without error")
+    return EvidencePlain(
+        sealed_motors=int(s[1]),
+        sealed_correct=int(s[3]),
+        sealed_scored=int(s[2]),
+        sealed_per100=int(s[3]) * 100 // int(s[2]),  # rounded down
+        sealed_pct=s[6],
+        sealed_baseline_pct=base_sealed,
+        xv_sheets=int(xb[1]),
+        xv_printed_per100=int(xa[1]) * 100 // int(xa[2]),  # Ember's: rounded down
+        xv_baseline_printed_per100=round(int(xb[2]) * 100 / int(xb[3])),  # the parser's: to nearest
+        precision_n=int(real[2]),
+        precision_real=int(real[1]),
+        precision_worth=int(worth[1]),
+        human_checked=int(human[1]),
+        human_agreed=int(human[2]),
+        full_run_usd=float(cost[1]),
+        per_1000_usd=float(cost[2]),
+        xv_contradictions_found=int(contra[2]),
+        xv_contradictions_flagged=int(contra[1]),
+        teco_unread=int(teco[2]) - int(teco[1]),
+    )
+
+
 def build(repo: Path) -> EvidenceOut:
     """Every section, from committed files; ConfigError if a source is missing or no longer matches."""
     r = _Reader(repo)
+    plain = _plain(r)
     sections = [
         _sealed(r),
         _dev(r),
@@ -416,4 +459,4 @@ def build(repo: Path) -> EvidenceOut:
     sources = [
         EvidenceSource(path=p, sha256=hashlib.sha256(committed(p)).hexdigest()) for p in sorted(r.read)
     ]
-    return EvidenceOut(repo_url=REPO_URL, sections=sections, sources=sources)
+    return EvidenceOut(repo_url=REPO_URL, plain=plain, sections=sections, sources=sources)

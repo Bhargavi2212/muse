@@ -633,12 +633,59 @@ export interface components {
          * @description Everything the Evidence screen shows, read from committed files only; `sources` hashes each one.
          */
         EvidenceOut: {
+            plain: components["schemas"]["EvidencePlain"];
             /** Repo Url */
             repo_url: string;
             /** Sections */
             sections: components["schemas"]["EvidenceSection"][];
             /** Sources */
             sources: components["schemas"]["EvidenceSource"][];
+        };
+        /**
+         * EvidencePlain
+         * @description The numbers in the plain-language sentences (PHASE-4-plain-language §5), each copied from the same
+         *     committed sources as the sections. `*_per100` are whole numbers: Ember's rounded down, the parser's
+         *     rounded to nearest (never in Ember's favour).
+         */
+        EvidencePlain: {
+            /** Full Run Usd */
+            full_run_usd: number;
+            /** Human Agreed */
+            human_agreed: number;
+            /** Human Checked */
+            human_checked: number;
+            /** Per 1000 Usd */
+            per_1000_usd: number;
+            /** Precision N */
+            precision_n: number;
+            /** Precision Real */
+            precision_real: number;
+            /** Precision Worth */
+            precision_worth: number;
+            /** Sealed Baseline Pct */
+            sealed_baseline_pct: string;
+            /** Sealed Correct */
+            sealed_correct: number;
+            /** Sealed Motors */
+            sealed_motors: number;
+            /** Sealed Pct */
+            sealed_pct: string;
+            /** Sealed Per100 */
+            sealed_per100: number;
+            /** Sealed Scored */
+            sealed_scored: number;
+            /** Teco Unread */
+            teco_unread: number;
+            /** Xv Baseline Printed Per100 */
+            xv_baseline_printed_per100: number;
+            /** Xv Contradictions Flagged */
+            xv_contradictions_flagged: number;
+            /** Xv Contradictions Found */
+            xv_contradictions_found: number;
+            /** Xv Printed Per100 */
+            xv_printed_per100: number;
+            /** Xv Sheets */
+            xv_sheets: number;
         };
         /** EvidenceSection */
         EvidenceSection: {

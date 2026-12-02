@@ -72,7 +72,7 @@ describe('AppHeader', () => {
 
   it('labels the replay and drops Start run (02 §5)', async () => {
     renderHeader('replay');
-    expect(await screen.findByText(/Replay of a real run on 2026-11-29 · 2 sheets/)).toBeInTheDocument();
+    expect(await screen.findByText(/Recording of a real run · Nov 29 · 2 datasheets/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start run' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Run' })).toBeNull(); // one run: no switch
   });
@@ -90,7 +90,7 @@ describe('AppHeader', () => {
     renderHeader('replay', runs, `/queue?run=${f.RUN_ID}`);
     const pick = await screen.findByRole('combobox', { name: 'Run' });
     expect(pick).toHaveValue(f.RUN_ID);
-    expect(screen.getByRole('option', { name: 'Baldor full run · 3,433 sheets' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Baldor motors · 3,433 datasheets' })).toBeInTheDocument();
     await userEvent.selectOptions(pick, 'xvendor-6971416');
     expect(screen.getByRole('status', { name: 'where' })).toHaveTextContent('/queue?run=xvendor-6971416');
   });

@@ -6,14 +6,19 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
 import { StatStrip } from '../components/StatStrip';
+import { TechDetails } from '../components/TechDetails';
+import { VendorNotice } from '../components/VendorNotice';
 import { useAdapter } from '../data';
 import { rememberRun } from '../data/liveAdapter';
 import type { RunOut, RunStatus } from '../data/types';
-import { keys, useDefaultRunId, useRun } from '../hooks/useRun';
+import { keys, useDefaultRunId, useQueue, useRun } from '../hooks/useRun';
 import { useRunFeed } from '../hooks/useRunFeed';
 import { SheetsTable, sheetPath } from '../components/SheetsTable';
 import { count, money, percent, shortDay } from '../lib/format';
 import { CORPUS_LABEL, runStats } from '../lib/runStats';
+import { FIELD_LABEL } from '../lib/fields';
+import { noticeFor } from '../lib/notices';
+import { DEMO_CATALOG, TYPE_PLAIN } from '../lib/plain';
 
 const STATUS: Record<RunStatus, { text: string; style: string }> = {
   running: { text: 'Running', style: 'bg-image-bg text-image' },
@@ -21,11 +26,6 @@ const STATUS: Record<RunStatus, { text: string; style: string }> = {
   paused_budget: { text: 'Budget stop reached', style: 'bg-register-bg text-danger' },
   done: { text: 'Done', style: 'bg-accepted-bg text-accepted' },
   failed: { text: 'Failed', style: 'bg-register-bg text-danger' },
-};
-const TYPE_LABEL: Record<string, string> = {
-  contradiction: 'contradictions',
-  register_mismatch: 'register',
-  check_fail: 'check failed',
 };
 
 /** /run: the run the app opens on (the recorded run in replay, the last one opened here when live). */
@@ -45,6 +45,7 @@ export function LiveRun() {
   const { runId = null } = useParams();
   const adapter = useAdapter();
   const run = useRun(runId);
+  const queue = useQueue(runId);
   const [speed, setSpeed] = useState(20);
   const { feed, connection } = useRunFeed(adapter, runId, speed);
   const [errorsOnly, setErrorsOnly] = useState(false);
@@ -84,6 +85,7 @@ export function LiveRun() {
 
   return (
     <main className="mx-auto flex max-w-[1400px] flex-col gap-[18px] px-4 py-6 sm:px-7">
+      {info.corpus === 'baldor' && <Intro run={info} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
@@ -94,14 +96,17 @@ export function LiveRun() {
               {STATUS[status].text}
             </span>
           </div>
-          <div className="mt-1 text-sm text-muted">
-            Muse Ember · effort {info.effort} · prompt {info.prompt_version} · {shortDay(info.started_at)}
-          </div>
+          <TechDetails className="mt-1">
+            <span className="mono">
+              run {info.id} · Muse Ember · effort {info.effort} · prompt {info.prompt_version} ·{' '}
+              {shortDay(info.started_at)}
+            </span>
+          </TechDetails>
         </div>
         <div className="flex items-center gap-2 text-[13px] text-muted">
           {adapter.mode === 'replay' ? (
             <>
-              <span>Replay</span>
+              <span>Recording</span>
               {[1, 20].map((s) => (
                 <button
                   key={s}
@@ -132,7 +137,7 @@ export function LiveRun() {
         rateLimited={feed.rateLimited}
         action={action}
       />
-      <StatStrip stats={stats} />
+      <StatStrip stats={stats} needPerson={status === 'done' ? queue.data?.n_items : undefined} />
       {status === 'done' && <RunSummary run={info} />}
 
       <SheetsTable
@@ -228,11 +233,68 @@ function Banners(props: {
   );
 }
 
+/** PHASE-4-plain-language §1: three lines above everything on the full run, then the CCPX18346T page.
+ * Every number is the run's or its queue's. */
+function Intro({ run }: { run: RunOut }) {
+  const adapter = useAdapter();
+  const queue = useQueue(run.id);
+  const demo = queue.data?.groups
+    .flatMap((g) => g.causes.flatMap((c) => c.items))
+    .find((i) => i.catalog === DEMO_CATALOG);
+  // the page-2 render of the demo sheet, only when the replay holds it (and with the vendor's notice)
+  const img = demo ? adapter.pageUrl(demo.sheet_id, 2) : null;
+  const notice = noticeFor('Baldor');
+  const queueLink = `/queue?run=${encodeURIComponent(run.id)}`;
+  return (
+    <section aria-label="What this is" className="flex flex-col gap-3">
+      <p className="m-0 max-w-[900px] text-[17px] leading-relaxed">
+        <b>
+          Every plant keeps a list of its motors and their ratings, typed by hand from manufacturer PDFs. When
+          that list is wrong, the wrong spare gets ordered or a motor that isn&apos;t explosion-proof goes
+          into a hazardous area.
+        </b>
+      </p>
+      <p className="m-0 max-w-[900px] text-[17px] leading-relaxed">
+        <b>
+          Ember, Meta&apos;s model, read {count(run.n_sheets)} Baldor motor datasheets for{' '}
+          {money(run.spent_usd, 2)}, checked every number, and found{' '}
+          {queue.data ? count(queue.data.n_items) : '…'} places that need a person.
+        </b>
+      </p>
+      <p className="m-0 text-[17px]">
+        <b>
+          <Link to={queueLink}>See the most important one →</Link> ·{' '}
+          <Link to="/evidence">How we know it&apos;s right →</Link>
+        </b>
+      </p>
+      {img && (
+        <figure className="m-0 flex max-w-[420px] flex-col gap-1.5">
+          <Link to={queueLink}>
+            <img
+              src={img}
+              alt={`Page 2 of the ${DEMO_CATALOG} datasheet`}
+              className="block h-auto w-full rounded border border-border"
+            />
+          </Link>
+          <figcaption className="text-[13px] text-muted">
+            A real datasheet page. Ember reads {Object.keys(FIELD_LABEL).length} ratings like these from each
+            one.
+          </figcaption>
+          {notice && <VendorNotice notice={notice} sourceUrl={null} compact />}
+        </figure>
+      )}
+    </section>
+  );
+}
+
 /** 02 §4.2: when the run finishes, its summary with links to the queue, the export and Evidence (02 §4.6). */
 function RunSummary({ run }: { run: RunOut }) {
+  // the queue's places per type (as the queue and the intro count them), else the run's open warnings
+  const queue = useQueue(run.id);
   const open = new Map<string, number>();
-  for (const f of run.flags) if (f.status === 'open') open.set(f.type, (open.get(f.type) ?? 0) + f.n);
-  const flags = [...open].map(([type, n]) => `${count(n)} ${TYPE_LABEL[type] ?? type}`).join(' · ');
+  if (queue.data) for (const g of queue.data.groups) open.set(g.type, g.n_items);
+  else for (const f of run.flags) if (f.status === 'open') open.set(f.type, (open.get(f.type) ?? 0) + f.n);
+  const flags = [...open].map(([type, n]) => `${TYPE_PLAIN[type] ?? type}: ${count(n)}`).join(' · ');
   return (
     <section
       aria-label="Run summary"
@@ -240,16 +302,20 @@ function RunSummary({ run }: { run: RunOut }) {
     >
       <span className="font-semibold">Run finished</span>
       <span className="mono">
-        {count(run.n_sheets)} sheets · {money(run.spent_usd)} · {money(run.per_sheet_usd)}/sheet ·{' '}
-        {percent(run.cached_share)} cached
+        {count(run.n_sheets)} datasheets · {money(run.spent_usd)} · {money(run.per_sheet_usd)} per sheet
       </span>
-      <span>Waiting for a person: {flags || 'none'}</span>
+      <span>Need a person: {flags || 'none'}</span>
       <span>Errors: {count(run.by_status.error ?? 0)}</span>
       <span className="ml-auto flex gap-3">
         <Link to={`/queue?run=${encodeURIComponent(run.id)}`}>Review queue</Link>
         <Link to={`/export?run=${encodeURIComponent(run.id)}`}>Export</Link>
         <Link to="/evidence">Evidence</Link>
       </span>
+      <TechDetails className="w-full">
+        <span className="mono">
+          {run.id} · {percent(run.cached_share)} of input from cache
+        </span>
+      </TechDetails>
     </section>
   );
 }

@@ -1,5 +1,26 @@
 {
  "repo_url": "https://github.com/Bhargavi2212/muse",
+ "plain": {
+  "sealed_motors": 200,
+  "sealed_correct": 2707,
+  "sealed_scored": 2817,
+  "sealed_per100": 96,
+  "sealed_pct": "96.1",
+  "sealed_baseline_pct": "95.5",
+  "xv_sheets": 50,
+  "xv_printed_per100": 98,
+  "xv_baseline_printed_per100": 10,
+  "precision_n": 30,
+  "precision_real": 23,
+  "precision_worth": 11,
+  "human_checked": 5,
+  "human_agreed": 5,
+  "full_run_usd": 4.4158,
+  "per_1000_usd": 1.29,
+  "xv_contradictions_found": 4,
+  "xv_contradictions_flagged": 0,
+  "teco_unread": 9
+ },
  "sections": [
   {
    "id": "sealed",

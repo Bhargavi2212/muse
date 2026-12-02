@@ -9,7 +9,7 @@ import type { SourceLines } from '../data/adapter';
 import { noticeFor } from '../lib/notices';
 import { VendorNotice } from './VendorNotice';
 
-const PAD = 0.004; // of the page width/height: room around the text so the box marks it without covering it
+const CIRCLE = 0.012; // of the page width/height: room around the text so the circle marks it without covering it
 
 export interface PageTab {
   label: string; // "Page A"
@@ -31,6 +31,10 @@ export function PageView(props: {
   caption?: string;
   /** shown when there is no page to show (a register value, or a blank one) */
   noPage?: string;
+  /** false: the caller shows the vendor's notice once, elsewhere (the queue card, at its bottom) */
+  showNotice?: boolean;
+  /** a cross-vendor sheet: no page image may be shown (02 §5), so it says why and links the original */
+  otherBrand?: boolean;
 }) {
   const adapter = useAdapter();
   const [picked, setPicked] = useState(0);
@@ -87,7 +91,9 @@ export function PageView(props: {
         </span>
       </div>
       <div className="bg-page-bg p-3.5">
-        {!tab ? (
+        {!tab && props.otherBrand ? (
+          <OtherBrand pdf={pdf} />
+        ) : !tab ? (
           <p className="m-0 text-sm text-muted">{props.noPage ?? 'No page to show for this value.'}</p>
         ) : src ? (
           <>
@@ -101,22 +107,25 @@ export function PageView(props: {
                 <div
                   key={i}
                   data-testid="highlight"
-                  className="pointer-events-none absolute rounded border-[2.5px] border-mark bg-[rgba(255,200,90,.18)]"
+                  className="pointer-events-none absolute rounded-[50%] border-[3px] border-mark bg-[rgba(255,200,90,.14)]"
                   style={{
-                    left: `${(r.x0 - PAD) * 100}%`,
-                    top: `${(r.y0 - PAD) * 100}%`,
-                    width: `${(r.x1 - r.x0 + 2 * PAD) * 100}%`,
-                    height: `${(r.y1 - r.y0 + 2 * PAD) * 100}%`,
+                    // circled (PHASE-4-plain-language §3): an ellipse a little wider than the printed text
+                    left: `${(r.x0 - CIRCLE) * 100}%`,
+                    top: `${(r.y0 - CIRCLE) * 100}%`,
+                    width: `${(r.x1 - r.x0 + 2 * CIRCLE) * 100}%`,
+                    height: `${(r.y1 - r.y0 + 2 * CIRCLE) * 100}%`,
                   }}
                 />
               ))}
             </div>
-            {notice && (
+            {notice && props.showNotice !== false && (
               <div className="mt-2">
                 <VendorNotice notice={notice} sourceUrl={props.sourceUrl} compact />
               </div>
             )}
           </>
+        ) : props.otherBrand ? (
+          <OtherBrand pdf={pdf} />
         ) : (
           <SourceLine tab={tab} lines={lines.data ?? {}} pdf={pdf} />
         )}
@@ -134,7 +143,7 @@ function SourceLine(props: { tab: PageTab; lines: SourceLines; pdf: string | nul
   return (
     <div className="rounded bg-surface p-4 text-sm">
       <p className="m-0 mb-2 text-muted">
-        No page render in the replay for this sheet.
+        No page image of this sheet in the recording.
         {exported ? ` The line on page ${page} where it is printed:` : ''}
       </p>
       {!exported ? null : found.length ? (
@@ -157,5 +166,19 @@ function SourceLine(props: { tab: PageTab; lines: SourceLines; pdf: string | nul
         </p>
       )}
     </div>
+  );
+}
+
+/** PHASE-4-plain-language §4: a cross-vendor sheet, whose pages may not be reproduced (02 §5). */
+export function OtherBrand({ pdf }: { pdf: string | null }) {
+  return (
+    <p className="m-0 rounded bg-surface p-4 text-sm">
+      WEG and AutomationDirect don&apos;t allow copying their documents, so this sheet is shown as text.{' '}
+      {pdf && (
+        <a href={pdf} target="_blank" rel="noreferrer">
+          Open the original PDF →
+        </a>
+      )}
+    </p>
   );
 }

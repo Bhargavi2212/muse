@@ -1,13 +1,16 @@
 // The header of every mockup: logo + name, nav (Start run · Live run · Review queue [count] · Export),
-// budget meter. Replay adds the label of 02 §5 ("Replay of a real run on <date> · N sheets · $X").
+// budget meter. Replay adds the label of 02 §5 in plain words (PHASE-4-plain-language §6: "Recording of a real
+// run · Nov 29 · 3,433 datasheets · $4.42"); there the budget bar and run id are technical details.
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 
 import { useAdapter } from '../data';
 import { useBudget, useDefaultRunId, useQueue, useRun } from '../hooks/useRun';
 import { count, day, money } from '../lib/format';
+import { monthDay, runChoiceLabel } from '../lib/plain';
 import { isReplayRun } from '../data/replayAdapter';
 import { BudgetMeter } from './BudgetMeter';
+import { TechDetails } from './TechDetails';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-2 text-sm font-medium no-underline ${
@@ -92,18 +95,18 @@ export function AppHeader() {
           Export
         </NavLink>
       </nav>
-      <div className="ml-auto flex flex-wrap items-center gap-4">
+      <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-4">
         {runs.data && runs.data.length > 1 && runId && (
-          <label className="flex items-center gap-2 text-[13px] text-muted">
+          <label className="flex max-w-full min-w-0 items-center gap-2 text-[13px] text-muted">
             Run
             <select
               value={runId}
               onChange={(e) => void navigate(switchRunPath(pathname, e.target.value))}
-              className="rounded-md border border-border bg-surface px-2 py-1 text-[13px] text-ink"
+              className="max-w-full min-w-0 rounded-md border border-border bg-surface px-2 py-1 text-[13px] text-ink"
             >
               {runs.data.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.label} · {count(r.n_sheets)} sheets
+                  {runChoiceLabel(r.corpus, r.label)} · {count(r.n_sheets)} datasheets
                 </option>
               ))}
             </select>
@@ -111,11 +114,22 @@ export function AppHeader() {
         )}
         {replay && (
           <span className="text-[13px] text-muted">
-            Replay of a real run on {day(replay.replay.recorded_at)} · {count(replay.n_sheets)} sheets ·{' '}
-            <span className="mono">{money(replay.spent_usd, 2)}</span>
+            Recording of a real run · {monthDay(replay.replay.recorded_at)} · {count(replay.n_sheets)}{' '}
+            datasheets · <span className="mono">{money(replay.spent_usd, 2)}</span>
           </span>
         )}
-        {budget.data && <BudgetMeter spent={budget.data.spent_usd} stop={budget.data.stop_usd} />}
+        {/* the budget bar is for the person running it; on the public recording it is a technical detail */}
+        {budget.data &&
+          (replay ? (
+            <TechDetails>
+              <span className="mono">
+                run {replay.id} · recorded {day(replay.replay.recorded_at)}
+              </span>
+              <BudgetMeter spent={budget.data.spent_usd} stop={budget.data.stop_usd} />
+            </TechDetails>
+          ) : (
+            <BudgetMeter spent={budget.data.spent_usd} stop={budget.data.stop_usd} />
+          ))}
       </div>
     </header>
   );

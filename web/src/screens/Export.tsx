@@ -6,6 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { TechDetails } from '../components/TechDetails';
+import { runName } from '../lib/plain';
+
 import { useAdapter } from '../data';
 import type { ExportKind } from '../data/adapter';
 import type { MaximoRowOut } from '../data/types';
@@ -44,12 +47,13 @@ const DOWNLOADS: { title: string; note: string; files: { kind: ExportKind; label
   },
   {
     title: 'Review queue + audit trail',
-    note: 'every flag, every decision, before / after',
+    note: 'every warning, every decision, before / after',
     files: [{ kind: 'queue.csv', label: 'CSV ↓' }],
   },
   {
-    title: 'Run report + token trace',
-    note: 'cost, cache share, every Ember call (sheet text hashed)',
+    // PHASE-4-plain-language: tokens and cache share are technical details (report.md and the trace hold them)
+    title: 'Run report + full trace',
+    note: 'cost, and every Ember call (sheet text hashed)',
     files: [
       { kind: 'report.md', label: 'MD ↓' },
       { kind: 'trace.jsonl', label: 'JSONL ↓' },
@@ -91,13 +95,13 @@ export function Export() {
                 ? 'Nothing is waiting in the review queue.'
                 : `${count(waiting)} ${waiting === 1 ? 'item is' : 'items are'} still waiting in the review queue.`
             }`}
-          {runId && (
-            <>
-              {' '}
-              Run <span className="mono">{runId}</span>.
-            </>
-          )}
+          {run.data && <> From {runName(run.data)}.</>}
         </p>
+        {runId && (
+          <TechDetails>
+            <span className="mono">run {runId}</span>
+          </TechDetails>
+        )}
       </div>
       <div className="flex flex-wrap items-start gap-6">
         <section className="flex min-w-0 flex-[1_1_420px] flex-col gap-3" aria-label="Downloads">
@@ -135,10 +139,12 @@ export function Export() {
             </div>
           ))}
           {adapter.mode === 'replay' && (
-            <p className="m-0 text-[13px] text-muted">
-              Replay: the files as exported from the recorded run. The full token trace stays with the local
-              app; each demo sheet&apos;s public trace is linked from its Sheet detail.
-            </p>
+            <TechDetails>
+              <p className="m-0">
+                Replay: the files as exported from the recorded run. The full token trace stays with the local
+                app; each demo sheet&apos;s public trace is linked from its Sheet detail.
+              </p>
+            </TechDetails>
           )}
           <fieldset className="m-0 rounded-[10px] border border-border bg-surface px-5 py-3.5 text-sm">
             <legend className="label-k px-1">Include (Maximo files)</legend>
@@ -148,7 +154,8 @@ export function Export() {
             </label>
             <label className="flex items-center gap-2 py-1">
               <input type="radio" name="include" checked={queued} onChange={() => setQueued(true)} />
-              Also queued values, marked &quot;unverified&quot; (separate files with a REVIEW_STATUS column)
+              Also values that need a person, marked &quot;unverified&quot; (separate files with a
+              REVIEW_STATUS column)
             </label>
           </fieldset>
         </section>

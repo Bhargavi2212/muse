@@ -42,16 +42,16 @@ export const FIELD_GROUPS: { label: string; fields: string[] | null }[] = [
 
 /** How the queue groups types (ReviewQueue mockup headings). */
 export const TYPE_HEADING: Record<string, string> = {
-  contradiction: 'Sheet contradicts itself',
-  register_mismatch: 'Disagrees with your register',
-  check_fail: 'Check failed',
-};
+  contradiction: 'The sheet disagrees with itself',
+  register_mismatch: 'The sheet disagrees with your records',
+  check_fail: "The numbers don't add up",
+}; // PHASE-4-plain-language word table
 
 /** The item header's type word (ReviewQueue mockup: "Contradiction · 1 of 10"). */
 export const TYPE_NAME: Record<string, string> = {
-  contradiction: 'Contradiction',
-  register_mismatch: 'Register mismatch',
-  check_fail: 'Check failed',
+  contradiction: 'The sheet disagrees with itself',
+  register_mismatch: 'The sheet disagrees with your records',
+  check_fail: "The numbers don't add up",
 };
 
 export function capitalise(text: string): string {
@@ -59,7 +59,7 @@ export function capitalise(text: string): string {
 }
 
 export const TYPE_BADGE: Record<string, string> = {
-  contradiction: 'CONTRADICTION',
-  register_mismatch: 'REGISTER',
-  check_fail: 'CHECK FAILED',
+  contradiction: 'The sheet disagrees with itself',
+  register_mismatch: 'The sheet disagrees with your records',
+  check_fail: "The numbers don't add up",
 };

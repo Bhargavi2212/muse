@@ -69,7 +69,7 @@ export function SheetsTable(props: {
         <table className="w-full border-collapse text-[13px]">
           <thead className="sticky top-0 bg-surface">
             <tr>
-              {['Catalog', ...COLUMNS.map(([, h]) => h), 'Agent trail'].map((h) => (
+              {['Catalog', ...COLUMNS.map(([, h]) => h), 'What Ember did'].map((h) => (
                 <Th key={h}>{h}</Th>
               ))}
               <Th right>Cost</Th>

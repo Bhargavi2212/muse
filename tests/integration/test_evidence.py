@@ -82,3 +82,33 @@ def test_the_replay_copy_is_current() -> None:
     eval file changes)."""
     committed = (REPO / "web/public/replay/evidence.json").read_text(encoding="utf-8")
     assert committed == evidence.build(REPO).model_dump_json(indent=1) + "\n"
+
+
+def test_the_plain_sentences_numbers_come_from_the_sources() -> None:
+    """PHASE-4-plain-language §5: every number in the four sentences is copied from a committed file."""
+    p = evidence.build(REPO).plain
+    sealed = _sources_text([evidence.SEALED])
+    assert f"| {p.sealed_motors} | {p.sealed_scored} | {p.sealed_correct} |" in sealed
+    assert f"{p.sealed_pct}%" in sealed and p.sealed_per100 == p.sealed_correct * 100 // p.sealed_scored
+    assert re.search(
+        rf"^\| sealed \|[^\n]*\| baseline \|[^\n]*\| {re.escape(p.sealed_baseline_pct)}% \|$",
+        _sources_text([evidence.BASELINE]),
+        re.MULTILINE,
+    )
+    xv = _sources_text([evidence.BASELINE_XV])
+    agent = re.search(r"\| all keyed sheets \| (\d+) \| agent \| \*\*(\d+)/(\d+) ", xv)
+    base = re.search(r"\| all keyed sheets \| \d+ \| baseline \| \*\*(\d+)/(\d+) ", xv)
+    assert agent and base and int(agent[1]) == p.xv_sheets
+    assert p.xv_printed_per100 == int(agent[2]) * 100 // int(agent[3])  # Ember's: rounded down
+    assert p.xv_baseline_printed_per100 == round(int(base[1]) * 100 / int(base[2]))  # the parser's: nearest
+    prec = _sources_text([evidence.PRECISION])
+    assert f"{p.precision_real} of {p.precision_n} marked flags are real" in prec
+    assert f"{p.precision_worth} of {p.precision_n} marked flags are worth" in prec
+    assert f"checked {p.human_checked} of {p.precision_n} herself" in prec
+    assert f"agreed on {p.human_agreed}/{p.human_checked}" in prec
+    cost = _sources_text([evidence.COST])
+    assert f"${p.full_run_usd}" in cost and f"${p.per_1000_usd} per 1,000" in cost
+    contra = _sources_text([evidence.XV_CONTRA])
+    assert f"Ember flagged {p.xv_contradictions_flagged} of the {p.xv_contradictions_found}" in contra
+    teco = re.search(r"TECO submittals: (\d+) of (\d+) ran", _sources_text([evidence.XV]))
+    assert teco and p.teco_unread == int(teco[2]) - int(teco[1])

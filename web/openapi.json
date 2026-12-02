@@ -404,6 +404,9 @@
         "additionalProperties": false,
         "description": "Everything the Evidence screen shows, read from committed files only; `sources` hashes each one.",
         "properties": {
+          "plain": {
+            "$ref": "#/components/schemas/EvidencePlain"
+          },
           "repo_url": {
             "title": "Repo Url",
             "type": "string"
@@ -425,10 +428,116 @@
         },
         "required": [
           "repo_url",
+          "plain",
           "sections",
           "sources"
         ],
         "title": "EvidenceOut",
+        "type": "object"
+      },
+      "EvidencePlain": {
+        "additionalProperties": false,
+        "description": "The numbers in the plain-language sentences (PHASE-4-plain-language \u00a75), each copied from the same\ncommitted sources as the sections. `*_per100` are whole numbers: Ember's rounded down, the parser's\nrounded to nearest (never in Ember's favour).",
+        "properties": {
+          "full_run_usd": {
+            "title": "Full Run Usd",
+            "type": "number"
+          },
+          "human_agreed": {
+            "title": "Human Agreed",
+            "type": "integer"
+          },
+          "human_checked": {
+            "title": "Human Checked",
+            "type": "integer"
+          },
+          "per_1000_usd": {
+            "title": "Per 1000 Usd",
+            "type": "number"
+          },
+          "precision_n": {
+            "title": "Precision N",
+            "type": "integer"
+          },
+          "precision_real": {
+            "title": "Precision Real",
+            "type": "integer"
+          },
+          "precision_worth": {
+            "title": "Precision Worth",
+            "type": "integer"
+          },
+          "sealed_baseline_pct": {
+            "title": "Sealed Baseline Pct",
+            "type": "string"
+          },
+          "sealed_correct": {
+            "title": "Sealed Correct",
+            "type": "integer"
+          },
+          "sealed_motors": {
+            "title": "Sealed Motors",
+            "type": "integer"
+          },
+          "sealed_pct": {
+            "title": "Sealed Pct",
+            "type": "string"
+          },
+          "sealed_per100": {
+            "title": "Sealed Per100",
+            "type": "integer"
+          },
+          "sealed_scored": {
+            "title": "Sealed Scored",
+            "type": "integer"
+          },
+          "teco_unread": {
+            "title": "Teco Unread",
+            "type": "integer"
+          },
+          "xv_baseline_printed_per100": {
+            "title": "Xv Baseline Printed Per100",
+            "type": "integer"
+          },
+          "xv_contradictions_flagged": {
+            "title": "Xv Contradictions Flagged",
+            "type": "integer"
+          },
+          "xv_contradictions_found": {
+            "title": "Xv Contradictions Found",
+            "type": "integer"
+          },
+          "xv_printed_per100": {
+            "title": "Xv Printed Per100",
+            "type": "integer"
+          },
+          "xv_sheets": {
+            "title": "Xv Sheets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sealed_motors",
+          "sealed_correct",
+          "sealed_scored",
+          "sealed_per100",
+          "sealed_pct",
+          "sealed_baseline_pct",
+          "xv_sheets",
+          "xv_printed_per100",
+          "xv_baseline_printed_per100",
+          "precision_n",
+          "precision_real",
+          "precision_worth",
+          "human_checked",
+          "human_agreed",
+          "full_run_usd",
+          "per_1000_usd",
+          "xv_contradictions_found",
+          "xv_contradictions_flagged",
+          "teco_unread"
+        ],
+        "title": "EvidencePlain",
         "type": "object"
       },
       "EvidenceSection": {

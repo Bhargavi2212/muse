@@ -17,7 +17,7 @@ describe('LiveRun', () => {
     expect(within(row).getByText('XPFC')).toHaveClass('text-queued'); // the flagged enclosure cell
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByText('page 2')).toBeInTheDocument();
-    expect(within(row).getByText('⚠ contradiction · enclosure')).toBeInTheDocument();
+    expect(within(row).getByText('⚠ disagrees with itself · enclosure')).toBeInTheDocument();
     expect(within(row).getByText('⚖ judgement ×1')).toBeInTheDocument();
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows.map((r) => within(r).getAllByRole('link')[0]!.textContent)).toEqual(['TEST2', 'TEST1']); // newest first
@@ -28,12 +28,14 @@ describe('LiveRun', () => {
     const strip = await screen.findByRole('region', { name: 'Run numbers' });
     await within(strip).findByText('2 / 2');
     const stat = (label: string) => within(strip).getByText(label).nextElementSibling?.textContent;
-    expect(stat('Per sheet')).toBe('$0.00130'); // from the cost event
-    expect(stat('In queue')).toBe('1'); // TEST1's queued enclosure chip
+    expect(stat('Cost per sheet')).toBe('$0.00130'); // from the cost event
+    expect(stat('Need a person')).toBe('2'); // run done: the queue's places (the fixture queue holds 2)
     expect(stat('Logged, not queued')).toBe('1 ⚖ · 0 image');
     expect(stat('Tool calls')).toBe('4'); // 2 per finished sheet in the fixture
     const summary = await screen.findByRole('region', { name: 'Run summary' });
-    expect(within(summary).getByText(/Waiting for a person: 2 contradictions/)).toBeInTheDocument();
+    expect(
+      within(summary).getByText(/Need a person: The sheet disagrees with itself: 2/),
+    ).toBeInTheDocument();
     expect(within(summary).getByRole('link', { name: 'Review queue' })).toHaveAttribute(
       'href',
       `/queue?run=${f.RUN_ID}`,

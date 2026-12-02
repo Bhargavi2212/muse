@@ -20,10 +20,34 @@ describe('Evidence', () => {
   });
 });
 
+describe('Evidence in plain words (PHASE-4-plain-language §5)', () => {
+  it('opens with the four sentences, numbers from evidence.json, the rest behind "Show the full numbers"', () => {
+    render(<EvidenceView data={data} />);
+    const p = data.plain;
+    expect(screen.getByRole('heading', { level: 1, name: "How we know it's right" })).toBeTruthy();
+    const list = screen.getAllByRole('list')[0]!;
+    expect(list.textContent).toContain(
+      `We hid the answers for ${p.sealed_motors} Baldor motors before running. Ember got ${p.sealed_per100} of every 100 ratings exactly right`,
+    );
+    expect(list.textContent).toContain(`it got ${p.xv_printed_per100} of 100 right`);
+    expect(list.textContent).toContain(`(${p.sealed_baseline_pct} vs ${p.sealed_pct})`);
+    expect(list.textContent).toContain(
+      `${p.precision_real} were real problems on the sheet, and ${p.precision_worth} were worth a planner's time.`,
+    );
+    expect(list.textContent).toContain(`Bhargavi checked ${p.human_checked} of them herself`);
+    expect(list.textContent).toContain('per 1,000 datasheets.');
+    expect(screen.getByText(/flagged 0 of 4 disagreements our checkers found/)).toBeTruthy();
+    const full = screen.getByText('Show the full numbers').closest('details')!;
+    expect(full.open).toBe(false);
+    expect(within(full).getByRole('heading', { name: 'Honest limits' })).toBeTruthy();
+  });
+});
+
 describe('Evidence table cells', () => {
   it('turns a markdown PDF link into a link and keeps escaped pipes as text', () => {
     const one: EvidenceOut = {
       repo_url: 'https://github.com/x/y',
+      plain: data.plain,
       sources: [],
       sections: [
         {

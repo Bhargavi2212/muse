@@ -1,12 +1,15 @@
 // Review queue (02 §4.3, ReviewQueue mockup, plan D3/D4/D11): left, the open items grouped type → cause with
 // pattern lines and field filters; right, the item with Page A / Page B and the flag card; actions Accept (A),
 // Other (O), Edit (E), Not in document (N), Skip (→), J / K to move. The selected item is in the URL
-// (?item=<key>). Replay is read-only.
+// (?item=<key>). Replay is read-only. Words: PHASE-4-plain-language §2-3 (the card's top line, why it
+// matters, the page larger with both values circled, the vendor notice once at the bottom). The queue opens
+// on CCPX18346T; below the md breakpoint the list is a drawer, so the card is always on screen.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { FlagCard } from '../components/FlagCard';
+import { VendorNotice } from '../components/VendorNotice';
 import type { PageTab } from '../components/PageView';
 import { PageView } from '../components/PageView';
 import { PatternLine } from '../components/PatternLine';
@@ -16,6 +19,8 @@ import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { keys, useDefaultRunId, useQueue } from '../hooks/useRun';
 import { FIELD_GROUPS, TYPE_HEADING, TYPE_NAME, capitalise, fieldLabel } from '../lib/fields';
 import { count } from '../lib/format';
+import { noticeFor } from '../lib/notices';
+import { DEMO_CATALOG, REPLAY_NOTE, cardHeadline, whyItMatters } from '../lib/plain';
 
 type Action = ResolveIn['action'];
 
@@ -27,13 +32,23 @@ export function visibleItems(queue: QueueOut, fields: string[] | null): QueueIte
 }
 
 export function pageTabs(item: QueueItem): PageTab[] {
+  // both values circled wherever each is printed on the page shown (PHASE-4-plain-language §3)
+  const both = [item.chosen_value, item.other_value];
   const tabs: PageTab[] = item.chosen_pages
     .filter((p) => p > 0)
-    .map((page) => ({ label: 'Page A', page, value: item.chosen_value, field: item.field }));
+    .map((page) => ({ label: 'Page A', page, value: item.chosen_value, field: item.field, boxValues: both }));
   if (item.type !== 'register_mismatch')
     for (const page of item.other_pages.filter((p) => p > 0))
-      tabs.push({ label: 'Page B', page, value: item.other_value, field: item.field });
+      tabs.push({ label: 'Page B', page, value: item.other_value, field: item.field, boxValues: both });
   return tabs;
+}
+
+/** With no item in the URL, the queue opens on the demo sheet (CCPX18346T), else on its first item. */
+export function openingIndex(items: QueueItem[]): number {
+  return Math.max(
+    0,
+    items.findIndex((i) => i.catalog === DEMO_CATALOG),
+  );
 }
 
 export function ReviewQueue() {
@@ -63,10 +78,12 @@ export function ReviewQueue() {
   const found = items.findIndex(
     (i) => i.key === selectedKey || i.flag_ids.some((id) => String(id) === selectedKey),
   );
-  const index = Math.max(0, found);
+  const index = found >= 0 ? found : selectedKey ? 0 : openingIndex(items);
+  const [drawer, setDrawer] = useState(false); // the list on narrow screens
   const gone = !!selectedKey && !!queue.data && found < 0 && items.length > 0; // resolved, or filtered out
   const item = items[index];
   const select = (target: QueueItem | undefined) => {
+    setDrawer(false);
     setEditing(null);
     setProblem(null);
     if (!target) return;
@@ -128,8 +145,10 @@ export function ReviewQueue() {
     return <p className="p-7 text-danger">Can&apos;t load the queue: {String(queue.error)}</p>;
   if (!queue.data) return null;
 
+  const notice = noticeFor(sheet.data?.sheet.vendor ?? null);
+  const why = item ? whyItMatters(item.field) : null;
   return (
-    <div className="flex min-h-[calc(100vh-61px)] flex-wrap items-stretch">
+    <div className="min-h-[calc(100vh-61px)] md:grid md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
       <QueueList
         queue={queue.data}
         group={group}
@@ -141,18 +160,39 @@ export function ReviewQueue() {
         selected={item?.key ?? null}
         onSelect={select}
         readOnly={readOnly}
+        open={drawer}
+        onClose={() => setDrawer(false)}
       />
-      <section className="flex min-w-0 flex-[999_1_620px] flex-wrap content-start gap-5 px-4 py-5 sm:px-6">
+      <section className="min-w-0 px-4 py-5 sm:px-6">
+        <div className="mb-3 flex flex-col gap-2">
+          <p className="m-0 max-w-[820px] text-[15px] leading-normal">
+            <b>
+              {count(queue.data.n_items)} places where a datasheet disagrees with itself, with your records,
+              or where its numbers don&apos;t add up. Ember picked the likely right value for each; you
+              confirm.
+            </b>
+          </p>
+          <button
+            type="button"
+            onClick={() => setDrawer(true)}
+            className="self-start rounded-md border border-control bg-surface px-3 py-1.5 text-[13px] md:hidden"
+          >
+            Show the list ({count(items.length)})
+          </button>
+        </div>
         {!item ? (
           <p className="text-[15px] text-muted">Nothing waiting for a person here.</p>
         ) : (
-          <>
-            <div className="flex w-full flex-wrap items-baseline justify-between gap-2">
+          <article
+            aria-label="Card"
+            className="flex flex-col gap-4 rounded-[10px] border border-border bg-surface p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <div className="text-[13px] text-muted">
                   {TYPE_NAME[item.type] ?? item.type} · {count(index + 1)} of {count(items.length)}
                 </div>
-                <h1 className="m-0 mt-0.5 text-[22px] tracking-tight">
+                <h1 className="m-0 mt-0.5 text-[18px] tracking-tight">
                   <span className="mono">{item.catalog}</span> · {capitalise(fieldLabel(item.field))}
                 </h1>
                 <div className="mt-0.5 text-[13px] text-muted">
@@ -163,52 +203,67 @@ export function ReviewQueue() {
               <div className="flex items-center gap-2 text-[13px] text-muted">
                 {readOnly && (
                   <span className="rounded-xl bg-hover px-2.5 py-1 text-xs font-semibold text-ink">
-                    Replay: read-only
+                    {REPLAY_NOTE}
                   </span>
                 )}
-                <Kbd>J</Kbd> <Kbd>K</Kbd> next / previous
+                <span className="hidden sm:inline">
+                  <Kbd>J</Kbd> <Kbd>K</Kbd> next / previous
+                </span>
               </div>
             </div>
-            <div className="min-w-0 flex-[999_1_560px]">
+            <div>
+              <p className="m-0 text-[21px] leading-snug font-semibold tracking-tight">
+                {cardHeadline(item)}
+              </p>
+              {why && <p className="m-0 mt-1.5 text-[15px] text-muted">{why}</p>}
+            </div>
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
               <PageView
                 key={item.key}
                 sheetId={item.sheet_id}
                 tabs={pageTabs(item)}
                 sourceUrl={sheet.data?.sheet.source_url ?? null}
                 vendor={sheet.data?.sheet.vendor ?? null}
+                showNotice={false}
+                otherBrand={!!sheet.data && !notice && !!sheet.data.sheet.source_url}
                 noPage={
                   item.chosen_value
                     ? 'The other value is your register’s, not the sheet’s.'
                     : 'Ember found no value for this field on the sheet; your register has one.'
                 }
               />
-            </div>
-            <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5">
-              <FlagCard item={item} />
-              <Actions
-                item={item}
-                readOnly={readOnly}
-                busy={resolve.isPending}
-                editing={editing}
-                onEditing={setEditing}
-                onAct={act}
-                onSkip={() => move(1)}
-              />
-              {gone && (
-                <p role="status" className="m-0 text-[13px] text-muted">
-                  The item you opened is no longer open in this view (resolved, or hidden by the filter).
+              <div className="flex min-w-0 flex-col gap-3.5">
+                <FlagCard item={item} />
+                <Actions
+                  item={item}
+                  readOnly={readOnly}
+                  busy={resolve.isPending}
+                  editing={editing}
+                  onEditing={setEditing}
+                  onAct={act}
+                  onSkip={() => move(1)}
+                />
+                {gone && (
+                  <p role="status" className="m-0 text-[13px] text-muted">
+                    The item you opened is no longer open in this view (resolved, or hidden by the filter).
+                  </p>
+                )}
+                {problem && (
+                  <p role="alert" className="m-0 text-[13px] text-danger">
+                    {problem}
+                  </p>
+                )}
+                <p className="m-0 text-[12.5px] text-muted">
+                  Every action is logged with before / after values and goes into the export&apos;s audit
+                  trail.
                 </p>
-              )}
-              {problem && (
-                <p role="alert" className="m-0 text-[13px] text-danger">
-                  {problem}
-                </p>
-              )}
-              <p className="m-0 text-[12.5px] text-muted">
-                Every action is logged with before / after values and goes into the export&apos;s audit trail.
-              </p>
+              </div>
             </div>
-          </>
+            {/* the vendor's copyright notice: once, small, at the bottom of the card */}
+            {notice && pageTabs(item).length > 0 && (
+              <VendorNotice notice={notice} sourceUrl={sheet.data?.sheet.source_url ?? null} compact />
+            )}
+          </article>
         )}
       </section>
     </div>
@@ -233,16 +288,28 @@ function QueueList(props: {
   selected: string | null;
   onSelect: (item: QueueItem) => void;
   readOnly: boolean;
+  /** narrow screens: the list is a drawer over the card, opened by "Show the list" */
+  open: boolean;
+  onClose: () => void;
 }) {
   const fields = FIELD_GROUPS[props.group]!.fields;
   return (
     <aside
-      className="sticky top-0 flex max-h-[calc(100vh-61px)] w-full min-w-0 flex-[1_1_300px] flex-col self-start border-r border-border bg-surface sm:max-w-[340px]"
+      className={`${
+        props.open ? 'fixed inset-0 z-30 flex' : 'hidden'
+      } min-w-0 flex-col border-r border-border bg-surface md:sticky md:top-0 md:z-auto md:flex md:max-h-[calc(100vh-61px)] md:self-start`}
       aria-label="Queue"
     >
       <div className="flex items-baseline justify-between px-3.5 pt-4 pb-2">
         <span className="text-base font-bold">Needs a person</span>
-        <span className="mono text-[13px] text-muted">{count(props.items.length)} open</span>
+        <span className="flex items-baseline gap-3">
+          <span className="mono text-[13px] text-muted">{count(props.items.length)} need a person</span>
+          {props.open && (
+            <button type="button" onClick={props.onClose} className="text-[13px] underline md:hidden">
+              Close
+            </button>
+          )}
+        </span>
       </div>
       <div className="flex flex-wrap gap-1.5 px-3.5 pb-2.5" role="group" aria-label="Fields">
         {FIELD_GROUPS.map((g, i) => (
@@ -267,7 +334,7 @@ function QueueList(props: {
           const n = causes.reduce((s, c) => s + c.shown.length, 0);
           return (
             <div key={g.type}>
-              <div className="px-3.5 pt-3.5 pb-1.5 text-xs font-bold tracking-[0.05em] text-muted-2 uppercase">
+              <div className="px-3.5 pt-3.5 pb-1.5 text-[13px] font-bold text-ink">
                 {TYPE_HEADING[g.type] ?? g.type} · {count(n)}
               </div>
               {causes.map((c) => (
@@ -328,7 +395,7 @@ function Actions(props: {
         className={`${base} border-accent bg-accent font-semibold text-surface`}
       >
         <span>
-          Accept Ember&apos;s value · <span className="mono">{props.item.chosen_value || '(blank)'}</span>
+          Keep <span className="mono">{props.item.chosen_value || '(blank)'}</span>
         </span>
         <Kbd dark>A</Kbd>
       </button>
@@ -336,7 +403,7 @@ function Actions(props: {
       <span className="flex flex-col" title={noOther ? NO_OTHER : undefined}>
         <button type="button" disabled={off || noOther} onClick={() => props.onAct('other')} className={btn}>
           <span>
-            Use the other value · <span className="mono">{props.item.other_value || '(blank)'}</span>
+            Use <span className="mono">{props.item.other_value || '(blank)'}</span> instead
             {noOther && <span className="sr-only"> ({NO_OTHER})</span>}
           </span>
           <Kbd>O</Kbd>
@@ -349,7 +416,7 @@ function Actions(props: {
           onClick={() => props.onEditing(props.item.chosen_value)}
           className={btn}
         >
-          <span>Edit value</span>
+          <span>Type the right value</span>
           <Kbd>E</Kbd>
         </button>
       ) : (
@@ -374,7 +441,7 @@ function Actions(props: {
         </form>
       )}
       <button type="button" disabled={off} onClick={() => props.onAct('not_in_doc')} className={btn}>
-        <span>Not in document</span>
+        <span>Not on this sheet</span>
         <Kbd>N</Kbd>
       </button>
       <button

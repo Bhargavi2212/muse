@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router';
 
 import { FieldsTable } from '../components/FieldsTable';
 import { PageView, type PageTab } from '../components/PageView';
+import { TechDetails } from '../components/TechDetails';
 import { Timeline } from '../components/Timeline';
 import { useAdapter } from '../data';
 import type { SheetDetail as Detail } from '../data/types';
@@ -14,11 +15,13 @@ import { ApiError } from '../data/liveAdapter';
 import { capitalise, fieldLabel } from '../lib/fields';
 import { count, duration, money } from '../lib/format';
 import { askedPages, orderedFlags } from '../lib/timeline';
+import { runName, sheetSteps } from '../lib/plain';
+import { useRun } from '../hooks/useRun';
 import { NotFound } from './NotFound';
 
 const TEXT_SOURCE: Record<string, string> = {
   layout: 'text layer',
-  rebuilt: 'text rebuilt from positions (agent-v4.1)',
+  rebuilt: 'text rebuilt from positions',
   image_only: 'image only, no text layer',
 };
 
@@ -76,6 +79,7 @@ export function SheetDetail() {
     enabled: Number.isInteger(sheetId) && sheetId > 0,
     retry: (n, e) => !(e instanceof ApiError && e.status === 404) && !/: 404$/.test(String(e)) && n < 1,
   });
+  const run = useRun(detail.data?.sheet.run_id ?? null); // its date and brand, for the plain words
 
   if (!Number.isInteger(sheetId) || sheetId <= 0) return <NotFound />;
   if (detail.isError) {
@@ -96,6 +100,7 @@ export function SheetDetail() {
     return <main className="mx-auto max-w-[1400px] px-4 py-6 text-muted sm:px-7">Loading…</main>;
 
   const { sheet, fields, flags, tool_calls: calls } = detail.data;
+  const otherBrand = run.data?.corpus === 'xvendor';
   const focus = selected ?? focusField(detail.data);
   const tabs = sheetTabs(detail.data, focus);
   const trace = adapter.traceUrl(sheet.id);
@@ -112,31 +117,46 @@ export function SheetDetail() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <nav aria-label="Breadcrumb" className="text-[13px]">
-            <Link to={`/run/${encodeURIComponent(sheet.run_id)}`}>{sheet.run_id}</Link>{' '}
+            <Link to={`/run/${encodeURIComponent(sheet.run_id)}`}>
+              {run.data ? runName(run.data) : 'the run'}
+            </Link>{' '}
             <span className="text-muted-2">/</span> sheet
           </nav>
           <h1 className="mono m-0 mt-1 mb-0.5 text-2xl">{sheet.catalog_file}</h1>
           <div className="text-sm text-muted">{header.join(' · ')}</div>
         </div>
-        <div className="mono text-right text-[13px] leading-relaxed text-muted">
-          <div>
-            {sheet.cost_usd !== null && money(sheet.cost_usd)}
-            {sheet.seconds !== null && ` · ${duration(sheet.seconds)}`}
-            {sheet.turns !== null && ` · ${sheet.turns} ${sheet.turns === 1 ? 'turn' : 'turns'}`}
+        <div className="text-right text-[13px] leading-relaxed text-muted">
+          {/* PHASE-4-plain-language §4: "Cost $0.0009 · 6 seconds"; the rest is a technical detail */}
+          <div className="text-[15px] text-ink">
+            {[
+              sheet.cost_usd !== null ? `Cost ${money(sheet.cost_usd, 4)}` : null,
+              sheet.seconds !== null ? `${Math.round(sheet.seconds)} seconds` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </div>
-          {sheet.input_tokens !== null && (
+          <TechDetails className="mono text-left">
             <div>
-              in {count(sheet.input_tokens)} tok ({count(sheet.cached_tokens ?? 0)} cached) · out{' '}
-              {count(sheet.output_tokens ?? 0)} · reasoning {count(sheet.reasoning_tokens ?? 0)}
+              {sheet.text_source === 'rebuilt' && 'text rebuilt by agent-v4.1 · '}
+              run {sheet.run_id}
+              {sheet.cost_usd !== null && ` · ${money(sheet.cost_usd)}`}
+              {sheet.seconds !== null && ` · ${duration(sheet.seconds)}`}
+              {sheet.turns !== null && ` · ${sheet.turns} ${sheet.turns === 1 ? 'turn' : 'turns'}`}
             </div>
-          )}
-          {trace && (
-            <div className="font-sans">
-              <a href={trace} target="_blank" rel="noreferrer">
-                Raw trace (JSON)
-              </a>
-            </div>
-          )}
+            {sheet.input_tokens !== null && (
+              <div>
+                in {count(sheet.input_tokens)} tok ({count(sheet.cached_tokens ?? 0)} cached) · out{' '}
+                {count(sheet.output_tokens ?? 0)} · reasoning {count(sheet.reasoning_tokens ?? 0)}
+              </div>
+            )}
+            {trace && (
+              <div className="font-sans">
+                <a href={trace} target="_blank" rel="noreferrer">
+                  Raw trace (JSON)
+                </a>
+              </div>
+            )}
+          </TechDetails>
         </div>
       </div>
       {sheet.error && (
@@ -149,7 +169,17 @@ export function SheetDetail() {
       )}
       <div className="flex flex-wrap items-start gap-5">
         <section className="flex min-w-0 flex-[1_1_520px] flex-col gap-[18px]">
-          <Timeline runId={sheet.run_id} calls={calls} fields={fields} flags={flags} />
+          <section className="rounded-[10px] border border-border bg-surface p-[18px]" aria-label="Steps">
+            <h2 className="m-0 mb-2 text-[15px] font-bold">What Ember did</h2>
+            <ol className="m-0 flex flex-col gap-1.5 pl-5 text-[15px]">
+              {sheetSteps(detail.data).map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+            <TechDetails className="mt-3">
+              <Timeline runId={sheet.run_id} calls={calls} fields={fields} flags={flags} />
+            </TechDetails>
+          </section>
           <FieldsTable fields={fields} flags={flags} selected={focus} onSelect={setSelected} />
         </section>
         <section className="min-w-0 flex-[1_1_520px] lg:sticky lg:top-3" aria-label="Page">
@@ -159,6 +189,7 @@ export function SheetDetail() {
             tabs={tabs}
             sourceUrl={sheet.source_url}
             vendor={sheet.vendor}
+            otherBrand={otherBrand}
             noPage="Ember didn't ask to see a page of this sheet. Click a field to see the page it was read from."
           />
         </section>

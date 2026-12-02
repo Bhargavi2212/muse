@@ -62,7 +62,7 @@ describe('Export', () => {
 
   it('include queued values: the Maximo links carry include_queued, the others do not', async () => {
     setup();
-    await userEvent.click(await screen.findByRole('radio', { name: /Also queued values/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: /Also values that need a person/ }));
     const xlsx = await link('Maximo spec import: maximo_incl_unverified.xlsx');
     expect(xlsx).toHaveAttribute('href', `/exports/${f.RUN_ID}/maximo.xlsx?include_queued=true`);
     expect(xlsx).toHaveAttribute('download', 'maximo_incl_unverified.xlsx');
@@ -124,7 +124,7 @@ describe('Export', () => {
       `/replay/runs/${f.RUN_ID}/exports/maximo.xlsx`,
     );
     expect(screen.queryByRole('link', { name: /trace\.jsonl/ })).toBeNull();
-    await userEvent.click(screen.getByRole('radio', { name: /Also queued values/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /Also values that need a person/ }));
     expect(await link('Maximo spec import: maximo_incl_unverified.csv')).toHaveAttribute(
       'href',
       `/replay/runs/${f.RUN_ID}/exports/maximo_incl_unverified.csv`,

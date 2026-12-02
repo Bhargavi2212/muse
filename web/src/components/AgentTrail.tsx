@@ -1,6 +1,7 @@
 // The agent trail (02 §4.2, TRD §3 chip text, plan D7): Ember's tool calls in the order it made them, then
 // one chip per queued flag, then the info flags grouped with a count. Colours: the LiveRun mockup's chips.
 import type { TrailChip } from '../data/types';
+import { fieldLabel } from '../lib/fields';
 
 const STYLE = {
   check: 'bg-accepted-bg text-accepted border-accepted-border',
@@ -12,17 +13,17 @@ const STYLE = {
 } as const;
 
 const TYPE_LABEL: Record<string, string> = {
-  contradiction: 'contradiction',
-  register_mismatch: 'register',
-  check_fail: 'check failed',
-};
+  contradiction: 'disagrees with itself',
+  register_mismatch: 'disagrees with your records',
+  check_fail: "numbers don't add up",
+}; // PHASE-4-plain-language word table
 
 const INFO: Record<string, { icon: string; label: string; style: keyof typeof STYLE }> = {
   judgement: { icon: '⚖', label: 'judgement', style: 'judge' },
   image_read: { icon: '🖼', label: 'image', style: 'page' },
   expected_variation: { icon: '≈', label: 'expected variation', style: 'info' },
   filtered: { icon: 'ⓘ', label: 'filtered', style: 'info' },
-  'register info': { icon: 'ⓘ', label: 'register info', style: 'info' },
+  'register info': { icon: 'ⓘ', label: 'records, info only', style: 'info' },
 };
 
 /** Text and colour of one chip. */
@@ -37,7 +38,7 @@ export function chipView(chip: TrailChip): { text: string; style: string } {
   }
   if (chip.kind === 'queued') {
     const type = TYPE_LABEL[chip.type ?? ''] ?? chip.type ?? 'flag';
-    return { text: `⚠ ${type} · ${chip.field ?? ''}`, style: STYLE.flag };
+    return { text: `⚠ ${type} · ${fieldLabel(chip.field ?? '')}`, style: STYLE.flag };
   }
   const info = INFO[chip.type ?? ''] ?? { icon: 'ⓘ', label: chip.label, style: 'info' as const };
   return {

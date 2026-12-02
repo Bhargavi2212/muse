@@ -8,6 +8,7 @@ import { useCallback, useState } from 'react';
 import { useAdapter } from '../data';
 import type { QueueCause, QueueOut } from '../data/types';
 import { fieldLabel } from '../lib/fields';
+import { causePlain } from '../lib/plain';
 import { count } from '../lib/format';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -50,15 +51,16 @@ export function PatternLine(props: {
 
   return (
     <div className="px-3.5 pt-1 pb-1.5 text-[12.5px] leading-[1.4] text-muted">
-      <b className="text-ink">{c.label}</b>:{' '}
-      <span className="mono">
-        {count(c.sheets_with_cause)} of {count(c.sheets_in_run)}
+      {/* PHASE-4-plain-language §2: "Nameplate and spec page disagree · on 451 sheets" */}
+      <b className="text-ink">{causePlain(c.cause, c.label)}</b> · on{' '}
+      <span className="mono" title={`${count(c.sheets_with_cause)} of ${count(c.sheets_in_run)} sheets`}>
+        {count(c.sheets_with_cause)}
       </span>{' '}
       sheets
       <div className="mt-0.5">
         {c.n_items >= 1 && (
           <button type="button" className={link} disabled={props.readOnly} onClick={() => setConfirm(true)}>
-            Apply Ember&apos;s choice to all {count(c.n_items)}
+            Accept Ember&apos;s choice for all {count(c.n_items)} like this
           </button>
         )}
         {c.applied && (

@@ -152,13 +152,27 @@ describe('SheetDetail', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'TEST1' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        /3HP, 1755RPM.* · Baldor · 11 pages · AC motor · text rebuilt from positions \(agent-v4\.1\)/,
+        /3HP, 1755RPM.* · Baldor · 11 pages · AC motor · text rebuilt from positions$/, // the prompt version: technical details
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/\$0\.00130 · 4\.1 s · 2 turns/)).toBeInTheDocument();
     expect(screen.getByText(/in 19,655 tok \(12,380 cached\) · out 1,046 · reasoning 0/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Raw trace (JSON)' })).toHaveAttribute('href', '/sheets/1/trace');
-    expect(screen.getByRole('link', { name: f.RUN_ID })).toHaveAttribute('href', `/run/${f.RUN_ID}`);
+    expect(
+      await screen.findByRole('link', { name: 'the full run (Nov 29)' }), // the run in plain words
+    ).toHaveAttribute('href', `/run/${f.RUN_ID}`);
+    expect(screen.getByText('Cost $0.0013 · 4 seconds')).toBeInTheDocument(); // PHASE-4-plain-language §4
+  });
+
+  it('says what Ember did in plain steps; the raw calls are behind "Show technical details"', async () => {
+    setup();
+    const steps = await screen.findByRole('region', { name: 'Steps' });
+    const items = [...steps.querySelector('ol')!.children].map((li) => li.textContent); // the plain steps
+    expect(items[0]).toBe('Read the 11-page datasheet.');
+    expect(items).toContain('Looked at page 4 as an image, because the text there was unclear.');
+    expect(items.at(-1)).toMatch(/^Result: \d+ ratings read, \d+ need a person\.$/);
+    const raw = within(steps).getByText('Show technical details').closest('details')!;
+    expect(raw.open).toBe(false);
   });
 
   it('timeline: calls in tool_calls order by turn, code captions, every check with its detail', async () => {

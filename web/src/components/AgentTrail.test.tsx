@@ -25,7 +25,7 @@ describe('AgentTrail chips (TRD §3 text, plan D7, LiveRun mockup colours)', () 
       field: 'rated_power_hp',
       count: 1,
     };
-    expect(chipView(queued)).toMatchObject({ text: '⚠ check failed · rated_power_hp' });
+    expect(chipView(queued)).toMatchObject({ text: "⚠ numbers don't add up · rated power" });
     const info = (type: string, count: number): TrailChip => ({
       kind: 'info',
       label: type,
@@ -37,7 +37,7 @@ describe('AgentTrail chips (TRD §3 text, plan D7, LiveRun mockup colours)', () 
     expect(chipView(info('image_read', 7)).text).toBe('🖼 image ×7');
     expect(chipView(info('expected_variation', 3)).text).toBe('≈ expected variation ×3');
     expect(chipView(info('filtered', 1)).text).toBe('ⓘ filtered ×1');
-    expect(chipView(info('register info', 2)).text).toBe('ⓘ register info ×2');
+    expect(chipView(info('register info', 2)).text).toBe('ⓘ records, info only ×2');
     expect(chipView(info('something_new', 1)).text).toBe('ⓘ something_new ×1');
   });
 
