@@ -35,3 +35,7 @@ web/test-results/
 web/playwright-report/
 web/openapi.json.tmp
 *.tsbuildinfo
+
+# Bhargavi's submission drafts: never committed (copies in ../docs-private/)
+docs/VIDEO-SCRIPT.md
+docs/WRITEUP.md

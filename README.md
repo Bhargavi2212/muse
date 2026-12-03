@@ -2,7 +2,7 @@
 
 **One Muse Ember agent per motor datasheet: it reads the ratings, checks that they add up, and hands a planner only the values a person has to decide. 3,433 Baldor motor datasheets checked for $4.42.**
 
-[**Live demo**](https://bhargavi2212.github.io/muse/) (a real run, played back in your browser; nothing there spends money) · [**Token trace**](https://github.com/Bhargavi2212/muse/releases/tag/submission) (every Ember call: tokens, cost, tool calls) · [**Meta's Usage page**](docs/usage-meta.png) (matches our ledger) · [**Evidence**](https://bhargavi2212.github.io/muse/#/evidence) (every number with its source)
+[**Video**](https://youtu.be/DvLBw7Fa3x0) · [**Live demo**](https://bhargavi2212.github.io/muse/) (a real run, played back in your browser; nothing there spends money) · [**Token trace**](https://github.com/Bhargavi2212/muse/releases/tag/submission) (every Ember call: tokens, cost, tool calls) · [**Meta's Usage page**](docs/usage-meta.png) (matches our ledger) · [**Evidence**](https://bhargavi2212.github.io/muse/#/evidence) (every number with its source)
 
 <table>
 <tr>
